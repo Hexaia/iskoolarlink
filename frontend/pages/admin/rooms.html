@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Rooms – IskoolarLink Administrator</title>
+  <link rel="icon" href="/assets/images/logo-mark.svg" type="image/svg+xml">
+
+  <link rel="stylesheet" href="/css/tokens.css">
+  <link rel="stylesheet" href="/css/base.css">
+  <link rel="stylesheet" href="/css/components.css">
+  <link rel="stylesheet" href="/css/layout.css">
+  <link rel="stylesheet" href="/css/pages/dashboard.css">
+  <link rel="stylesheet" href="/css/pages/users.css">
+  <link rel="stylesheet" href="/css/pages/sections.css">
+
+  <script type="module" src="/js/admin/rooms.js"></script>
+</head>
+<body class="portal is-loading" data-role="admin">
+  <div class="portal-shell">
+    <aside class="portal-sidebar" id="portal-sidebar"></aside>
+
+    <div class="portal-body">
+      <header class="portal-mobilebar" id="portal-mobilebar"></header>
+      <header class="portal-topbar" id="portal-topbar"></header>
+
+      <main class="portal-main" id="main">
+        <div class="dash">
+          <div class="page-head">
+            <div>
+              <h1 class="page-title">Rooms</h1>
+              <p class="page-subtitle">Where classes meet, and when each room is not available.</p>
+            </div>
+            <button type="button" class="btn btn-primary page-head-action" id="add-button">+ Add room</button>
+          </div>
+
+          <nav class="page-tabs" aria-label="Class and section management">
+            <a href="/pages/admin/sections.html">Sections</a>
+            <a href="/pages/admin/subjects.html">Subjects</a>
+            <a href="/pages/admin/rooms.html" aria-current="page">Rooms</a>
+                        <a href="/pages/admin/grades.html">Grades</a>
+          </nav>
+
+          <section class="card dash-card" aria-labelledby="rooms-title">
+            <h2 class="dash-card-title section-directory-title" id="rooms-title">Campus rooms</h2>
+            <div class="table-wrap">
+              <table class="data-table accounts-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Room</th>
+                    <th scope="col">Name</th>
+                    <th scope="col">Building</th>
+                    <th scope="col">Type</th>
+                    <th scope="col">Capacity</th>
+                    <th scope="col">Unavailable times</th>
+                    <th scope="col">Action</th>
+                  </tr>
+                </thead>
+                <tbody id="rooms"></tbody>
+              </table>
+            </div>
+            <p class="dash-empty" id="rooms-empty" hidden>No rooms yet. Use “+ Add room” to add the first one.</p>
+          </section>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- ============ ADD / EDIT ROOM ============ -->
+  <dialog class="dialog dialog-wide" id="room-dialog" aria-labelledby="room-title">
+    <div class="dialog-header">
+      <h2 class="dialog-title" id="room-title">Add room</h2>
+      <button type="button" class="dialog-close" data-dialog-close aria-label="Close">×</button>
+    </div>
+    <form id="room-form" novalidate>
+      <div class="dialog-body">
+        <div class="field-row">
+          <div class="field">
+            <label class="label" for="room-code">Room code</label>
+            <input class="input" id="room-code" name="code" maxlength="30" placeholder="e.g. DIT 201" autocomplete="off"
+                   aria-describedby="code-error" required>
+            <p class="field-error" id="code-error"></p>
+          </div>
+          <div class="field">
+            <label class="label" for="room-type">Type</label>
+            <select class="input" id="room-type" name="roomType" aria-describedby="roomType-error">
+              <option value="lecture">Lecture room</option>
+              <option value="laboratory">Laboratory</option>
+              <option value="gymnasium">Gymnasium</option>
+              <option value="field">Field</option>
+              <option value="other">Other</option>
+            </select>
+            <p class="field-error" id="roomType-error"></p>
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label class="label" for="room-name">Name <span class="optional">(optional)</span></label>
+            <input class="input" id="room-name" name="name" maxlength="120" placeholder="e.g. Computer Laboratory 1"
+                   autocomplete="off" aria-describedby="name-error">
+            <p class="field-error" id="name-error"></p>
+          </div>
+          <div class="field">
+            <label class="label" for="room-building">Building <span class="optional">(optional)</span></label>
+            <input class="input" id="room-building" name="building" maxlength="120" autocomplete="off"
+                   aria-describedby="building-error">
+            <p class="field-error" id="building-error"></p>
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label class="label" for="room-capacity">Seats <span class="optional">(optional)</span></label>
+            <input class="input" id="room-capacity" name="capacity" type="number" min="1" max="2000" inputmode="numeric"
+                   aria-describedby="capacity-error">
+            <p class="field-error" id="capacity-error"></p>
+          </div>
+          <div class="field">
+            <label class="label" for="room-notes">Notes <span class="optional">(optional)</span></label>
+            <input class="input" id="room-notes" name="notes" maxlength="255" autocomplete="off" aria-describedby="notes-error">
+            <p class="field-error" id="notes-error"></p>
+          </div>
+        </div>
+        <div class="field" id="active-field" hidden>
+          <label class="checkbox"><input type="checkbox" name="isActive"> Room can receive new class schedules</label>
+        </div>
+      </div>
+      <div class="dialog-actions is-stacked">
+        <button type="submit" class="btn btn-primary" id="room-submit">Save room</button>
+      </div>
+    </form>
+
+    <!-- Unavailable times (only for a room that already exists) -->
+    <div class="dialog-body room-blocks" id="blocks-area" hidden>
+      <h3 class="manage-subtitle">Unavailable times</h3>
+      <ul class="manage-history" id="blocks"></ul>
+      <form id="block-form" class="block-form" novalidate>
+        <div class="field-row-3">
+          <div class="field">
+            <label class="label" for="block-day">Day</label>
+            <select class="input" id="block-day" name="day">
+              <option value="1">Monday</option><option value="2">Tuesday</option><option value="3">Wednesday</option>
+              <option value="4">Thursday</option><option value="5">Friday</option><option value="6">Saturday</option>
+              <option value="7">Sunday</option>
+            </select>
+          </div>
+          <div class="field">
+            <label class="label" for="block-start">From</label>
+            <input class="input" id="block-start" name="start" type="time" min="06:00" max="22:00" step="900" value="07:00"
+                   aria-describedby="start-error">
+            <p class="field-error" id="start-error"></p>
+          </div>
+          <div class="field">
+            <label class="label" for="block-end">To</label>
+            <input class="input" id="block-end" name="end" type="time" min="06:00" max="22:00" step="900" value="12:00"
+                   aria-describedby="end-error">
+            <p class="field-error" id="end-error"></p>
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label class="label" for="block-term">Applies to</label>
+            <select class="input" id="block-term" name="termId"></select>
+          </div>
+          <div class="field">
+            <label class="label" for="block-reason">Reason <span class="optional">(optional)</span></label>
+            <input class="input" id="block-reason" name="reason" maxlength="255" placeholder="e.g. Maintenance" autocomplete="off">
+          </div>
+        </div>
+        <button type="submit" class="btn btn-secondary btn-block block-add" id="block-submit">Mark as unavailable</button>
+      </form>
+    </div>
+
+    <div class="dialog-actions is-stacked">
+      <button type="button" class="btn btn-secondary" data-dialog-close>Close</button>
+    </div>
+  </dialog>
+</body>
+</html>

@@ -1,0 +1,332 @@
+﻿// frontend/js/core/layout.js
+// Builds the portal shell around every signed-in page and guards it.
+//
+//   import { initPortal } from '/js/core/layout.js';
+//   const context = await initPortal({ role: 'admin', active: 'dashboard' });
+//
+// What it does:
+//   1. Asks the server who is signed in (GET /api/portal/context).
+//      - Nobody signed in  -> back to the sign-in page
+//      - Wrong role        -> to that person's own dashboard
+//   2. Draws the sidebar, top bar, mobile bar and mobile menu.
+//   3. Wires the notification bell, Logout and the help link.
+//   4. Returns the context (user, term, campus) for the page to use.
+
+import { api } from '/js/core/api.js';
+import { openStaticDialog } from '/js/core/dialog.js';
+
+const HOME = { admin: '/pages/admin/dashboard.html', student: '/pages/student/dashboard.html' };
+
+// Menu entries, in the order of the design. `href: null` = module not
+// built yet: shown greyed out with a "Soon" tag instead of a dead link.
+const MENUS = {
+  student: {
+    portalName: 'Student portal',
+    sectionLabel: 'Student workspace',
+    items: [
+      { key: 'dashboard', label: 'Dashboard', icon: 'grid', href: HOME.student },
+            { key: 'profile', label: 'My Profile', icon: 'user', href: '/pages/student/profile.html' },
+      { key: 'enrollment', label: 'Enrollment', icon: 'file', href: '/pages/student/enrollment.html' },
+            { key: 'documents', label: 'My Documents', icon: 'clipboard', href: '/pages/student/documents.html' },
+            { key: 'academic', label: 'Academic Information', icon: 'building', href: '/pages/student/academic.html' },
+            { key: 'grades', label: 'Grades', icon: 'award', href: '/pages/student/grades.html' },
+            { key: 'registration', label: 'Registration Form', icon: 'clipboard', href: '/pages/student/registration.html' },
+            { key: 'settings', label: 'Settings', icon: 'sliders', href: '/pages/student/settings.html' },
+    ],
+  },
+  admin: {
+    portalName: 'Administrator portal',
+    sectionLabel: 'Administration',
+    items: [
+      { key: 'dashboard', label: 'Dashboard', icon: 'grid', href: HOME.admin },
+            { key: 'students', label: 'Student Management', icon: 'users', href: '/pages/admin/students.html' },
+            { key: 'applications', label: 'Enrollment Management', icon: 'file', href: '/pages/admin/applications.html' },
+            { key: 'departments', label: 'Departments and Programs', icon: 'building', href: '/pages/admin/departments.html' },
+            { key: 'documents', label: 'Document Verification', icon: 'clipboard', href: '/pages/admin/documents.html' },
+            { key: 'sections', label: 'Class and Section Management', icon: 'calendar', href: '/pages/admin/sections.html' },
+      { key: 'users', label: 'User Management', icon: 'userCog', href: '/pages/admin/users.html' },
+            { key: 'reports', label: 'Reports', icon: 'chart', href: '/pages/admin/reports.html' },
+      { key: 'settings', label: 'Settings', icon: 'sliders', href: '/pages/admin/settings.html' },
+    ],
+  },
+};
+
+// Simple line icons (fixed text written by us, never user input).
+const ICONS = {
+  grid: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
+  user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/>',
+  users: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7"/><path d="M18 14.3c2.1.7 3.5 2.6 3.5 5.7"/>',
+  userCog: '<circle cx="10" cy="8" r="4"/><path d="M3 21c0-4 3.1-7 7-7 1.2 0 2.3.3 3.3.8"/><circle cx="18" cy="17" r="2.5"/><path d="M18 13v1.5M18 19.5V21M14 17h1.5M20.5 17H22"/>',
+  file: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/>',
+  clipboard: '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 12l2 2 4-4"/>',
+  building: '<path d="M3 21h18M5 21V10M19 21V10M9 21v-6h6v6M2 10l10-6 10 6"/>',
+  award: '<path d="M3 21h18M5 21V10M19 21V10M12 4l9 5H3z"/><path d="M9 14h6"/>',
+  calendar: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M8 14h2M14 14h2M8 17h2"/>',
+    chart: '<path d="M4 20V4M4 20h16"/><path d="M8 16v-5M12 16V8M16 16v-3"/>',
+  sliders: '<path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/>',
+  logout: '<path d="M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4"/><path d="M15 16l4-4-4-4M19 12H9"/>',
+  bell: '<path d="M6 9a6 6 0 1 1 12 0c0 6 2 7 2 7H4s2-1 2-7"/><path d="M10 20a2 2 0 0 0 4 0"/>',
+  menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
+};
+
+function icon(name) {
+  return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name]}</svg>`;
+}
+
+/** Creates an element with a class and (safe) text. */
+function el(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+
+function brandMark() {
+  const mark = el('span', 'portal-brand-mark');
+  const img = el('img');
+  img.src = '/assets/images/logo-mark.svg';
+  img.alt = '';
+  mark.append(img);
+  return mark;
+}
+
+/** One menu entry: a link, or a disabled "Soon" entry. */
+function navItem(item, active) {
+  if (!item.href) {
+    const soon = el('span', 'portal-nav-item is-soon');
+    soon.setAttribute('aria-disabled', 'true');
+    soon.title = 'Available in a later phase';
+    soon.innerHTML = icon(item.icon);
+    soon.append(el('span', '', item.label), el('span', 'soon-tag', 'Soon'));
+    return soon;
+  }
+  const link = el('a', 'portal-nav-item');
+  link.href = item.href;
+  if (item.key === active) link.setAttribute('aria-current', 'page');
+  link.innerHTML = icon(item.icon);
+  link.append(el('span', '', item.label));
+  return link;
+}
+
+function buildSidebar(menu, active, context) {
+  const sidebar = document.getElementById('portal-sidebar');
+  sidebar.replaceChildren();
+
+  const brand = el('div', 'portal-brand');
+  const names = el('div');
+  names.append(el('p', 'portal-brand-name', 'CvSU'), el('p', 'portal-brand-campus', context.campus.campus));
+  brand.append(brandMark(), names);
+
+  const nav = el('nav', 'portal-nav');
+  nav.setAttribute('aria-label', 'Main menu');
+  menu.items.forEach((item) => nav.append(navItem(item, active)));
+
+  const logout = el('button', 'portal-nav-item');
+  logout.type = 'button';
+  logout.dataset.action = 'logout';
+  logout.innerHTML = icon('logout');
+  logout.append(el('span', '', 'Logout'));
+  nav.append(logout);
+
+  const help = el('div', 'portal-help');
+  const helpLink = el('a', '', 'Contact the registrar ↗');
+  helpLink.href = `mailto:${context.campus.registrarEmail}`;
+  help.append(el('p', 'portal-help-title', 'Need a little help?'), helpLink);
+
+  sidebar.append(brand, el('p', 'portal-brand-label', 'University portal'), el('p', 'portal-nav-label', menu.sectionLabel), nav, help);
+}
+
+function bellButton(count) {
+  const bell = el('button', 'portal-bell');
+  bell.type = 'button';
+  bell.dataset.action = 'notifications';
+  updateBell(bell, count);
+  return bell;
+}
+
+function updateBell(bell, count) {
+  bell.replaceChildren();
+  if (count > 0) {
+    bell.textContent = String(count);
+  } else {
+    bell.innerHTML = icon('bell');
+  }
+  bell.setAttribute('aria-label', count > 0 ? `Notifications, ${count} unread` : 'Notifications, none unread');
+}
+
+function displayName(user) {
+  return user.role === 'admin' && user.positionTitle ? `${user.displayName} · ${user.positionTitle}` : user.displayName;
+}
+
+function buildTopbar(menu, context) {
+  const bar = document.getElementById('portal-topbar');
+  bar.replaceChildren();
+  const info = el('div', 'portal-topbar-info');
+  info.append(
+    el('span', '', context.term ? context.term.label.replace(' · ', ' / ') : 'No current term'),
+    el('span', 'divider'),
+    el('span', '', displayName(context.user))
+  );
+  bar.append(el('p', 'portal-topbar-title', menu.portalName), bellButton(context.unreadNotifications), info);
+}
+
+function buildMobile(menu, active, context) {
+  // Green bar with brand, bell and menu button.
+  const bar = document.getElementById('portal-mobilebar');
+  bar.replaceChildren();
+  const name = el('p', 'portal-mobilebar-name', context.campus.university);
+  name.append(el('span', '', context.campus.campus));
+  const actions = el('div', 'portal-mobilebar-actions');
+  const menuButton = el('button', 'portal-menu-button');
+  menuButton.type = 'button';
+  menuButton.setAttribute('aria-label', 'Open menu');
+  menuButton.innerHTML = icon('menu');
+  actions.append(bellButton(context.unreadNotifications), menuButton);
+  bar.append(brandMark(), name, actions);
+
+  // Full-screen menu (a <dialog>, so Esc and focus work automatically).
+  const dialog = el('dialog', 'portal-menu');
+  dialog.setAttribute('aria-label', 'Menu');
+  const panel = el('div', 'portal-menu-panel');
+  const head = el('div', 'portal-menu-head');
+  const close = el('button', 'dialog-close', '×');
+  close.type = 'button';
+  close.dataset.dialogClose = '';
+  close.setAttribute('aria-label', 'Close menu');
+  head.append(el('p', 'portal-menu-title', `CvSU / ${context.campus.campus}`), close);
+  const nav = el('nav', 'portal-menu-nav');
+  for (const item of menu.items) {
+    if (item.href) {
+      const link = el('a', 'btn btn-secondary', item.label);
+      link.href = item.href;
+      if (item.key === active) link.setAttribute('aria-current', 'page');
+      nav.append(link);
+    } else {
+      const soon = el('span', 'btn btn-secondary is-soon', item.label);
+      soon.setAttribute('aria-disabled', 'true');
+      soon.append(el('span', 'soon-tag', 'Soon'));
+      nav.append(soon);
+    }
+  }
+  const logout = el('button', 'btn btn-secondary', 'Logout');
+  logout.type = 'button';
+  logout.dataset.action = 'logout';
+  nav.append(logout);
+  panel.append(head, el('p', 'portal-menu-user', `Signed in as ${displayName(context.user)}`), nav);
+  dialog.append(panel);
+  document.body.append(dialog);
+
+  menuButton.addEventListener('click', () => openStaticDialog(dialog));
+}
+
+// ---------------- Notifications ----------------
+function timeAgo(isoDate) {
+  const minutes = Math.round((Date.now() - new Date(isoDate).getTime()) / 60000);
+  if (minutes < 1) return 'just now';
+  if (minutes < 60) return `${minutes} min ago`;
+  const hours = Math.round(minutes / 60);
+  if (hours < 24) return `${hours} hr ago`;
+  return new Date(isoDate).toLocaleDateString('en-PH', { month: 'short', day: 'numeric', year: 'numeric' });
+}
+
+async function openNotifications() {
+  const dialog = el('dialog', 'dialog');
+  dialog.setAttribute('aria-labelledby', 'notifications-title');
+  const header = el('div', 'dialog-header');
+  const title = el('h2', 'dialog-title', 'Your notifications');
+  title.id = 'notifications-title';
+  const close = el('button', 'dialog-close', '×');
+  close.type = 'button';
+  close.dataset.dialogClose = '';
+  close.setAttribute('aria-label', 'Close');
+  header.append(title, close);
+
+  const body = el('div', 'dialog-body');
+  body.append(el('p', 'dialog-text', 'Recent updates from your connected campus.'));
+  const list = el('div', 'notification-list');
+  list.append(el('p', 'notification-empty', 'Loading…'));
+  body.append(list);
+
+  const actions = el('div', 'dialog-actions');
+  const done = el('button', 'btn btn-primary', 'Close');
+  done.type = 'button';
+  done.dataset.dialogClose = '';
+  actions.append(done);
+
+  dialog.append(header, body, actions);
+  document.body.append(dialog);
+  dialog.addEventListener('close', () => dialog.remove());
+  openStaticDialog(dialog);
+
+  try {
+    const { notifications } = await api.get('/api/portal/notifications');
+    list.replaceChildren();
+    if (!notifications.length) {
+      list.append(el('p', 'notification-empty', 'You have no notifications yet.'));
+    }
+    for (const n of notifications) {
+      const item = el('div', `notification-item${n.isRead ? ' is-read' : ''}`);
+      item.append(el('p', 'notification-item-title', n.title));
+      if (n.body) item.append(el('p', 'notification-item-body', n.body));
+      item.append(el('p', 'notification-item-time', timeAgo(n.createdAt)));
+      list.append(item);
+    }
+    if (notifications.some((n) => !n.isRead)) {
+      await api.patch('/api/portal/notifications/read-all');
+      document.querySelectorAll('.portal-bell').forEach((bell) => updateBell(bell, 0));
+    }
+  } catch (error) {
+    list.replaceChildren(el('p', 'notification-empty', error.message));
+  }
+}
+
+// ---------------- Logout ----------------
+async function logout() {
+  try {
+    await api.post('/api/auth/logout');
+  } finally {
+    window.location.assign('/pages/auth/sign-in.html?signedout=1');
+  }
+}
+
+/**
+ * Sends the visitor to the right place if they may not see this page.
+ * Returns the context when they may.
+ */
+async function guard(role) {
+  let context;
+  try {
+    context = await api.get('/api/portal/context');
+  } catch (error) {
+    if (error.status === 401) {
+      window.location.replace(`/pages/auth/sign-in.html?expired=1${role === 'admin' ? '&portal=admin' : ''}`);
+      return null;
+    }
+    throw error;
+  }
+  if (context.user.role !== role) {
+    window.location.replace(HOME[context.user.role]);
+    return null;
+  }
+  return context;
+}
+
+export async function initPortal({ role, active }) {
+  const context = await guard(role);
+  if (!context) return new Promise(() => {}); // leaving the page; stop here
+
+  const menu = MENUS[role];
+  buildSidebar(menu, active, context);
+  buildTopbar(menu, context);
+  buildMobile(menu, active, context);
+
+  document.addEventListener('click', (event) => {
+    const target = event.target.closest('[data-action]');
+    if (!target) return;
+    if (target.dataset.action === 'logout') logout();
+    if (target.dataset.action === 'notifications') openNotifications();
+  });
+
+  document.body.classList.remove('is-loading');
+  return context;
+}

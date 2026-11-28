@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Academic information – IskoolarLink Student</title>
+  <link rel="icon" href="/assets/images/logo-mark.svg" type="image/svg+xml">
+
+  <link rel="stylesheet" href="/css/tokens.css">
+  <link rel="stylesheet" href="/css/base.css">
+  <link rel="stylesheet" href="/css/components.css">
+  <link rel="stylesheet" href="/css/layout.css">
+  <link rel="stylesheet" href="/css/pages/dashboard.css">
+  <link rel="stylesheet" href="/css/pages/users.css">
+  <link rel="stylesheet" href="/css/pages/academic.css">
+
+  <script type="module" src="/js/student/academic.js"></script>
+</head>
+<body class="portal is-loading" data-role="student">
+  <div class="portal-shell">
+    <aside class="portal-sidebar" id="portal-sidebar"></aside>
+
+    <div class="portal-body">
+      <header class="portal-mobilebar" id="portal-mobilebar"></header>
+      <header class="portal-topbar" id="portal-topbar"></header>
+
+      <main class="portal-main" id="main">
+        <div class="dash">
+          <div>
+            <h1 class="page-title">Academic information</h1>
+            <p class="page-subtitle">Your official program, term, and class information.</p>
+          </div>
+
+          <!-- Program and term -->
+          <section class="card acad-program" aria-labelledby="program-name">
+            <p class="acad-dept-code" id="dept-code"></p>
+            <h2 class="acad-program-name" id="program-name">Loading…</h2>
+            <p class="dash-muted acad-dept-name" id="dept-name"></p>
+            <dl class="acad-facts">
+              <div><dt>Academic year</dt><dd id="fact-year">—</dd></div>
+              <div><dt>Semester</dt><dd id="fact-semester">—</dd></div>
+              <div><dt>Year level</dt><dd id="fact-level">—</dd></div>
+              <div><dt>Enrollment status</dt><dd><span class="acad-status" id="fact-status">—</span></dd></div>
+            </dl>
+          </section>
+
+          <!-- Classes, or "coming soon" -->
+          <section class="card acad-classes" aria-labelledby="classes-title">
+            <h2 class="acad-classes-title" id="classes-title">Your class schedule is coming soon.</h2>
+            <p class="dash-muted acad-classes-text" id="classes-text"></p>
+            <p class="acad-meta" id="classes-meta"></p>
+
+            <div class="table-wrap" id="classes-table-wrap" hidden>
+              <table class="data-table acad-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Code</th>
+                    <th scope="col">Subject</th>
+                    <th scope="col">Units</th>
+                    <th scope="col">Schedule</th>
+                    <th scope="col">Room</th>
+                  </tr>
+                </thead>
+                <tbody id="classes"></tbody>
+                <tfoot>
+                  <tr><th scope="row" colspan="2">Total units</th><td id="total-units" colspan="3"></td></tr>
+                </tfoot>
+              </table>
+            </div>
+
+            <a class="btn btn-primary acad-track" id="track-link" href="/pages/student/enrollment.html">Track my enrollment</a>
+          </section>
+
+          <!-- Academic record -->
+          <section class="card acad-record" aria-labelledby="record-title">
+            <h2 class="review-section-title" id="record-title">Academic record</h2>
+            <p class="dash-muted acad-record-text">Your official enrollment records are managed by the registrar. Please contact the registrar for academic corrections.</p>
+            <p class="acad-contact" id="registrar-contact"></p>
+            <div class="acad-actions">
+              <a class="btn btn-secondary" href="/pages/student/grades.html">View my grades</a>
+              <a class="btn btn-primary" href="/pages/student/registration.html">Registration form</a>
+            </div>
+          </section>
+        </div>
+      </main>
+    </div>
+  </div>
+</body>
+</html>

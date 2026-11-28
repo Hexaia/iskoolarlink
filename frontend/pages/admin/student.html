@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Student profile – IskoolarLink Administrator</title>
+  <link rel="icon" href="/assets/images/logo-mark.svg" type="image/svg+xml">
+
+  <link rel="stylesheet" href="/css/tokens.css">
+  <link rel="stylesheet" href="/css/base.css">
+  <link rel="stylesheet" href="/css/components.css">
+  <link rel="stylesheet" href="/css/layout.css">
+  <link rel="stylesheet" href="/css/pages/dashboard.css">
+  <link rel="stylesheet" href="/css/pages/users.css">
+  <link rel="stylesheet" href="/css/pages/review.css">
+  <link rel="stylesheet" href="/css/pages/students.css">
+
+  <script type="module" src="/js/admin/student-profile.js"></script>
+</head>
+<body class="portal is-loading" data-role="admin">
+  <div class="portal-shell">
+    <aside class="portal-sidebar" id="portal-sidebar"></aside>
+
+    <div class="portal-body">
+      <header class="portal-mobilebar" id="portal-mobilebar"></header>
+      <header class="portal-topbar" id="portal-topbar"></header>
+
+      <main class="portal-main" id="main">
+        <div class="dash">
+          <div class="page-head">
+            <div>
+              <h1 class="page-title" id="page-name">Student profile</h1>
+              <nav class="crumbs" aria-label="Breadcrumb">
+                <a href="/pages/admin/students.html" id="crumb-directory">Student Management</a>
+                <span aria-hidden="true">/</span> <span>Student profile</span>
+                <span aria-hidden="true">/</span> <span id="crumb-id"></span>
+              </nav>
+            </div>
+            <button type="button" class="btn btn-secondary page-head-action" id="edit-button" hidden>Edit information</button>
+          </div>
+
+          <!-- STUDENT RECORD -->
+          <section class="card record-card" aria-labelledby="record-name">
+            <div>
+              <p class="record-label">Student record</p>
+              <h2 class="review-name" id="record-name">Loading…</h2>
+              <p class="review-meta" id="record-meta"></p>
+              <p class="record-account" id="record-account"></p>
+            </div>
+            <button type="button" class="btn btn-secondary record-action" id="archive-button" hidden>Archive record</button>
+            <button type="button" class="btn btn-primary record-action" id="restore-button" hidden>Restore record</button>
+          </section>
+
+          <p class="alert alert-info" id="record-note" role="status" hidden></p>
+
+          <!-- Personal information -->
+          <section class="card profile-card" aria-labelledby="personal-title">
+            <h2 class="review-section-title" id="personal-title">Personal information</h2>
+            <dl class="profile-facts" id="personal-facts"></dl>
+          </section>
+
+          <!-- Academic information -->
+          <section class="card profile-card" aria-labelledby="academic-title">
+            <h2 class="review-section-title" id="academic-title">Academic information</h2>
+            <dl class="profile-facts" id="academic-facts"></dl>
+          </section>
+
+          <!-- Enrollment history -->
+          <section class="card profile-card" aria-labelledby="history-title">
+            <h2 class="review-section-title" id="history-title">Enrollment history</h2>
+            <ul class="history-list" id="history"></ul>
+          </section>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- ============ EDIT INFORMATION ============ -->
+  <dialog class="dialog dialog-wide" id="edit-dialog" aria-labelledby="edit-title">
+    <div class="dialog-header">
+      <h2 class="dialog-title" id="edit-title">Edit student information</h2>
+      <button type="button" class="dialog-close" data-dialog-close aria-label="Close">×</button>
+    </div>
+    <form id="edit-form" novalidate>
+      <div class="dialog-body">
+        <p class="dialog-text">Changes are saved to the student record and recorded in the activity history. The sign-in email cannot be changed here.</p>
+
+        <h3 class="form-section">Personal information</h3>
+        <div class="field-row">
+          <div class="field">
+            <label class="label" for="edit-first">First name</label>
+            <input class="input" id="edit-first" name="firstName" maxlength="80" autocomplete="off" aria-describedby="firstName-error" required>
+            <p class="field-error" id="firstName-error"></p>
+          </div>
+          <div class="field">
+            <label class="label" for="edit-middle">Middle name <span class="optional">(optional)</span></label>
+            <input class="input" id="edit-middle" name="middleName" maxlength="80" autocomplete="off" aria-describedby="middleName-error">
+            <p class="field-error" id="middleName-error"></p>
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label class="label" for="edit-last">Last name</label>
+            <input class="input" id="edit-last" name="lastName" maxlength="80" autocomplete="off" aria-describedby="lastName-error" required>
+            <p class="field-error" id="lastName-error"></p>
+          </div>
+          <div class="field">
+            <label class="label" for="edit-birth">Date of birth</label>
+            <input class="input" id="edit-birth" name="birthDate" type="date" aria-describedby="birthDate-error" required>
+            <p class="field-error" id="birthDate-error"></p>
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label class="label" for="edit-gender">Gender <span class="optional">(optional)</span></label>
+            <select class="input" id="edit-gender" name="gender" aria-describedby="gender-error">
+              <option value="">Not given</option>
+              <option>Female</option>
+              <option>Male</option>
+              <option>Prefer not to say</option>
+            </select>
+            <p class="field-error" id="gender-error"></p>
+          </div>
+          <div class="field">
+            <label class="label" for="edit-contact">Contact number</label>
+            <input class="input" id="edit-contact" name="contactNumber" type="tel" maxlength="20" autocomplete="off" aria-describedby="contactNumber-error" required>
+            <p class="field-error" id="contactNumber-error"></p>
+          </div>
+        </div>
+        <div class="field">
+          <label class="label" for="edit-address">Home address</label>
+          <input class="input" id="edit-address" name="homeAddress" maxlength="255" autocomplete="off" aria-describedby="homeAddress-error" required>
+          <p class="field-error" id="homeAddress-error"></p>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label class="label" for="edit-ename">Emergency contact</label>
+            <input class="input" id="edit-ename" name="emergencyName" maxlength="150" autocomplete="off" aria-describedby="emergencyName-error" required>
+            <p class="field-error" id="emergencyName-error"></p>
+          </div>
+          <div class="field">
+            <label class="label" for="edit-erel">Relationship</label>
+            <input class="input" id="edit-erel" name="emergencyRelationship" maxlength="50" autocomplete="off" aria-describedby="emergencyRelationship-error" required>
+            <p class="field-error" id="emergencyRelationship-error"></p>
+          </div>
+        </div>
+        <div class="field">
+          <label class="label" for="edit-enum">Emergency number</label>
+          <input class="input" id="edit-enum" name="emergencyNumber" type="tel" maxlength="20" autocomplete="off" aria-describedby="emergencyNumber-error" required>
+          <p class="field-error" id="emergencyNumber-error"></p>
+        </div>
+
+        <h3 class="form-section">Academic information</h3>
+        <p class="edit-note" id="academic-locked" hidden></p>
+        <div class="field-row">
+          <div class="field">
+            <label class="label" for="edit-department">Department</label>
+            <select class="input" id="edit-department" name="departmentId" aria-describedby="departmentId-error">
+              <option value="">Not chosen</option>
+            </select>
+            <p class="field-error" id="departmentId-error"></p>
+          </div>
+          <div class="field">
+            <label class="label" for="edit-program">Program</label>
+            <select class="input" id="edit-program" name="programId" aria-describedby="programId-error">
+              <option value="">Not chosen</option>
+            </select>
+            <p class="field-error" id="programId-error"></p>
+          </div>
+        </div>
+        <div class="field">
+          <label class="label" for="edit-year">Year level</label>
+          <select class="input" id="edit-year" name="yearLevel" aria-describedby="yearLevel-error">
+            <option value="">Not chosen</option>
+            <option value="1">1st year</option>
+            <option value="2">2nd year</option>
+            <option value="3">3rd year</option>
+            <option value="4">4th year</option>
+          </select>
+          <p class="field-error" id="yearLevel-error"></p>
+        </div>
+      </div>
+      <div class="dialog-actions">
+        <button type="button" class="btn btn-secondary" data-dialog-close>Cancel</button>
+        <button type="submit" class="btn btn-primary" id="edit-submit">Save changes</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- ============ ARCHIVE / RESTORE ============ -->
+  <dialog class="dialog" id="archive-dialog" aria-labelledby="archive-title">
+    <div class="dialog-header">
+      <h2 class="dialog-title" id="archive-title">Archive student record?</h2>
+      <button type="button" class="dialog-close" data-dialog-close aria-label="Close">×</button>
+    </div>
+    <form id="archive-form" novalidate>
+      <div class="dialog-body">
+        <p class="dialog-text" id="archive-text">This hides the record from the active directory. Official enrollment history will be retained.</p>
+        <p class="archive-who" id="archive-who"></p>
+        <div class="field">
+          <label class="label" for="archive-reason">Reason</label>
+          <textarea class="input reason-input" id="archive-reason" name="reason" rows="3" maxlength="300"
+                    aria-describedby="reason-error reason-hint" required></textarea>
+          <p class="field-hint" id="reason-hint">Saved in the activity history. At least 5 characters.</p>
+          <p class="field-error" id="reason-error"></p>
+        </div>
+      </div>
+      <div class="dialog-actions">
+        <button type="button" class="btn btn-secondary" data-dialog-close>Cancel</button>
+        <button type="submit" class="btn btn-primary" id="archive-submit">Archive record</button>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>

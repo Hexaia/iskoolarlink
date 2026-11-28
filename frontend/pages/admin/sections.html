@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Classes and sections – IskoolarLink Administrator</title>
+  <link rel="icon" href="/assets/images/logo-mark.svg" type="image/svg+xml">
+
+  <link rel="stylesheet" href="/css/tokens.css">
+  <link rel="stylesheet" href="/css/base.css">
+  <link rel="stylesheet" href="/css/components.css">
+  <link rel="stylesheet" href="/css/layout.css">
+  <link rel="stylesheet" href="/css/pages/dashboard.css">
+  <link rel="stylesheet" href="/css/pages/users.css">
+  <link rel="stylesheet" href="/css/pages/sections.css">
+
+  <script type="module" src="/js/admin/sections.js"></script>
+</head>
+<body class="portal is-loading" data-role="admin">
+  <div class="portal-shell">
+    <aside class="portal-sidebar" id="portal-sidebar"></aside>
+
+    <div class="portal-body">
+      <header class="portal-mobilebar" id="portal-mobilebar"></header>
+      <header class="portal-topbar" id="portal-topbar"></header>
+
+      <main class="portal-main" id="main">
+        <div class="dash">
+          <div class="page-head">
+            <div>
+              <h1 class="page-title">Classes and sections</h1>
+              <p class="page-subtitle">Balance class sizes and assign students to the right academic section.</p>
+            </div>
+            <button type="button" class="btn btn-primary page-head-action" id="create-button">+ Create section</button>
+          </div>
+
+          
+          <nav class="page-tabs" aria-label="Class and section management">
+            <a href="/pages/admin/sections.html" aria-current="page">Sections</a>
+            <a href="/pages/admin/subjects.html">Subjects</a>
+            <a href="/pages/admin/rooms.html">Rooms</a>
+                        <a href="/pages/admin/grades.html">Grades</a>
+          </nav>
+
+          <!-- Filters -->
+          <form class="section-filters" id="filters" aria-label="Filter sections">
+            <label class="visually-hidden" for="filter-term">Academic term</label>
+            <select class="input" id="filter-term" name="termId"></select>
+            <label class="visually-hidden" for="filter-department">Department</label>
+            <select class="input" id="filter-department" name="departmentId">
+              <option value="">All departments</option>
+            </select>
+            <label class="visually-hidden" for="filter-program">Program</label>
+            <select class="input" id="filter-program" name="programId">
+              <option value="">All programs</option>
+            </select>
+            <label class="visually-hidden" for="filter-year">Year level</label>
+            <select class="input" id="filter-year" name="yearLevel">
+              <option value="">All year levels</option>
+              <option value="1">1st year</option>
+              <option value="2">2nd year</option>
+              <option value="3">3rd year</option>
+              <option value="4">4th year</option>
+            </select>
+          </form>
+
+          <!-- Four headline numbers -->
+          <section class="stat-grid" aria-label="Section figures">
+            <div class="card stat-card">
+              <p class="stat-label">Active sections</p>
+              <p class="stat-value"><span class="stat-number" id="stat-sections">–</span></p>
+              <p class="stat-foot" id="stat-sections-note"></p>
+            </div>
+            <div class="card stat-card">
+              <p class="stat-label">Assigned students</p>
+              <p class="stat-value"><span class="stat-number" id="stat-assigned">–</span></p>
+              <p class="stat-foot" id="stat-term-note"></p>
+            </div>
+            <div class="card stat-card">
+              <p class="stat-label">Available seats</p>
+              <p class="stat-value"><span class="stat-number" id="stat-seats">–</span></p>
+              <p class="stat-foot">In active sections</p>
+            </div>
+            <div class="card stat-card">
+              <p class="stat-label">At capacity</p>
+              <p class="stat-value"><span class="stat-number" id="stat-full">–</span></p>
+              <p class="stat-foot">Review assignments</p>
+            </div>
+          </section>
+
+          <!-- Directory -->
+          <section class="card dash-card" aria-labelledby="directory-title">
+            <h2 class="dash-card-title section-directory-title" id="directory-title">Section directory</h2>
+            <div class="table-wrap">
+              <table class="data-table accounts-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Section</th>
+                    <th scope="col">Dept.</th>
+                    <th scope="col">Program</th>
+                    <th scope="col">Year</th>
+                    <th scope="col">Capacity</th>
+                    <th scope="col">Students</th>
+                    <th scope="col">Action</th>
+                  </tr>
+                </thead>
+                <tbody id="sections"></tbody>
+              </table>
+            </div>
+            <p class="dash-empty" id="sections-empty" hidden>No sections match these filters yet. Use “+ Create section” to add one.</p>
+            <div class="pager">
+              <p class="pager-count" id="pager-count" aria-live="polite"></p>
+              <nav class="pager-pages" id="pager-pages" aria-label="Pages"></nav>
+            </div>
+          </section>
+
+          <section class="dash-banner" aria-labelledby="rule-title">
+            <h2 class="roles-title" id="rule-title">Capacity is checked before every assignment.</h2>
+            <p class="dash-muted section-rule">Students can only be assigned to a section that matches their department, program, year level, and semester.</p>
+          </section>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- ============ CREATE: "Create section" ============ -->
+  <dialog class="dialog" id="create-dialog" aria-labelledby="create-title">
+    <div class="dialog-header">
+      <h2 class="dialog-title" id="create-title">Create section</h2>
+      <button type="button" class="dialog-close" data-dialog-close aria-label="Close">×</button>
+    </div>
+    <form id="create-form" novalidate>
+      <div class="dialog-body">
+        <p class="dialog-text">Set capacity and academic details before assigning students.</p>
+        <div class="field">
+          <label class="label" for="create-name">Section name</label>
+          <input class="input" id="create-name" name="name" maxlength="30" placeholder="e.g. BSIT 1-B" autocomplete="off"
+                 aria-describedby="name-error" required>
+          <p class="field-error" id="name-error"></p>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label class="label" for="create-program">Program</label>
+            <select class="input" id="create-program" name="programId" aria-describedby="programId-error" required></select>
+            <p class="field-error" id="programId-error"></p>
+          </div>
+          <div class="field">
+            <label class="label" for="create-year">Year level</label>
+            <select class="input" id="create-year" name="yearLevel" aria-describedby="yearLevel-error" required>
+              <option value="1">1st year</option>
+              <option value="2">2nd year</option>
+              <option value="3">3rd year</option>
+              <option value="4">4th year</option>
+            </select>
+            <p class="field-error" id="yearLevel-error"></p>
+          </div>
+        </div>
+        <div class="field">
+          <label class="label" for="create-term">Academic term</label>
+          <select class="input" id="create-term" name="termId" aria-describedby="termId-error" required></select>
+          <p class="field-error" id="termId-error"></p>
+        </div>
+        <div class="field">
+          <label class="label" for="create-capacity">Maximum capacity</label>
+          <input class="input" id="create-capacity" name="capacity" type="number" min="1" max="200" value="40"
+                 inputmode="numeric" aria-describedby="capacity-error" required>
+          <p class="field-error" id="capacity-error"></p>
+        </div>
+      </div>
+      <div class="dialog-actions is-stacked">
+        <button type="submit" class="btn btn-primary" id="create-submit">Create section</button>
+        <button type="button" class="btn btn-secondary" data-dialog-close>Cancel</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- ============ SECTION PANEL: "Assign students to a section" ============ -->
+  <dialog class="dialog dialog-wide" id="section-dialog" aria-labelledby="section-title">
+    <div class="dialog-header">
+      <h2 class="dialog-title" id="section-title">Assign students to a section</h2>
+      <button type="button" class="dialog-close" data-dialog-close aria-label="Close">×</button>
+    </div>
+    <div class="dialog-body">
+      <p class="dialog-text" id="section-facts"></p>
+      <p class="section-seats" id="section-seats"></p>
+
+      <form id="assign-form" novalidate>
+        <div class="field">
+          <label class="label" for="assign-student">Student</label>
+          <select class="input" id="assign-student" name="enrollmentId" aria-describedby="enrollmentId-error"></select>
+          <p class="field-error" id="enrollmentId-error"></p>
+        </div>
+        <p class="dialog-text section-hint" id="assign-hint">Only approved, program-matched students can be assigned.</p>
+        <button type="submit" class="btn btn-primary btn-block section-confirm" id="assign-submit">Confirm assignment</button>
+      </form>
+
+      <h3 class="manage-subtitle">Students in this section</h3>
+      <ul class="manage-history" id="section-students"></ul>
+    </div>
+    <div class="dialog-actions is-stacked">
+      <button type="button" class="btn btn-primary" id="schedule-button">Manage schedule</button>
+      <button type="button" class="btn btn-secondary" id="edit-button">Edit section details</button>
+      <button type="button" class="btn btn-secondary" data-dialog-close>Close</button>
+    </div>
+  </dialog>
+
+  <!-- ============ EDIT: name, capacity, open/closed ============ -->
+  <dialog class="dialog" id="edit-dialog" aria-labelledby="edit-title">
+    <div class="dialog-header">
+      <h2 class="dialog-title" id="edit-title">Edit section</h2>
+      <button type="button" class="dialog-close" data-dialog-close aria-label="Close">×</button>
+    </div>
+    <form id="edit-form" novalidate>
+      <div class="dialog-body">
+        <div class="field">
+          <label class="label" for="edit-name">Section name</label>
+          <input class="input" id="edit-name" name="editName" maxlength="30" autocomplete="off" aria-describedby="editName-error" required>
+          <p class="field-error" id="editName-error"></p>
+        </div>
+        <div class="field">
+          <label class="label" for="edit-capacity">Maximum capacity</label>
+          <input class="input" id="edit-capacity" name="editCapacity" type="number" min="1" max="200" inputmode="numeric"
+                 aria-describedby="editCapacity-error" required>
+          <p class="field-error" id="editCapacity-error"></p>
+        </div>
+        <div class="field">
+          <label class="checkbox"><input type="checkbox" name="isActive" id="edit-active"> Section is open for assignments</label>
+          <p class="field-hint">A section can only be closed when it has no students.</p>
+        </div>
+      </div>
+      <div class="dialog-actions is-stacked">
+        <button type="submit" class="btn btn-primary" id="edit-submit">Save changes</button>
+        <button type="button" class="btn btn-secondary" data-dialog-close>Cancel</button>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>

@@ -1,0 +1,98 @@
+/* frontend/css/pages/students.css
+   Student Management: directory (A02), profile (A11), add student (A13).
+   Builds on dashboard.css, users.css and review.css. */
+
+/* ---------- Directory (A02) ---------- */
+.student-filters { grid-template-columns: 1.4fr repeat(3, minmax(0, 1fr)) minmax(0, 1.25fr); }
+
+.stat-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--green-900);
+  font: inherit;
+  font-size: 0.6875rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+.stat-link:hover { text-decoration: underline; }
+
+.student-table .col-name,
+.student-table .col-muted { color: var(--text); }
+.student-table .col-name { font-weight: 400; }
+.student-table .manage-link { color: var(--text); }
+.col-program { min-width: 180px; }
+.col-nowrap { white-space: nowrap; }
+
+.list-empty { display: grid; justify-items: start; gap: 8px; padding: 22px 0 6px; }
+.list-empty-title { font-size: 1.05rem; font-weight: 600; color: var(--green-900); }
+.list-empty .btn { margin-top: 8px; }
+
+@media (max-width: 1100px) {
+  .student-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .student-filters input { grid-column: 1 / -1; }
+}
+@media (max-width: 640px) {
+  .student-filters { grid-template-columns: minmax(0, 1fr); }
+  .list-empty .btn { width: 100%; }
+}
+
+
+/* ---------- Student profile (A11) ---------- */
+.crumbs { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; color: var(--text-muted); font-size: var(--text-sm); }
+.crumbs a { color: inherit; }
+.crumbs a:hover { color: var(--green-900); text-decoration: underline; }
+
+.record-card { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 24px; padding: 28px 24px; }
+.record-label { margin-bottom: 8px; color: var(--green-900); font-size: 0.6875rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; }
+.record-account { margin-top: 6px; color: var(--text-muted); font-size: var(--text-xs); overflow-wrap: anywhere; }
+.record-action { min-width: 220px; }
+
+.profile-card { padding: 28px 24px; }
+.profile-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 32px; margin: 22px 0 0; }
+.profile-fact dt { color: var(--text-muted); font-size: 0.6875rem; letter-spacing: 0.02em; text-transform: uppercase; }
+.profile-fact dd { margin: 6px 0 0; font-size: var(--text-sm); overflow-wrap: anywhere; }
+
+.history-list { display: grid; gap: 14px; margin-top: 18px; padding: 0; list-style: none; }
+.history-row { display: grid; grid-template-columns: minmax(150px, 1.3fr) minmax(120px, 1fr) minmax(120px, 1fr) auto; align-items: center; gap: 6px 24px; font-size: var(--text-sm); }
+.history-row + .history-row { padding-top: 14px; border-top: 1px solid var(--border); }
+.history-status { font-size: var(--text-sm); font-weight: 500; }
+.history-status::before { width: 8px; height: 8px; }
+.review-status[data-status='enrolled'] { color: var(--green-600); }
+.review-status[data-status='draft'],
+.review-status[data-status='dropped'],
+.review-status[data-status='withdrawn'] { color: var(--text-muted); }
+.history-detail { color: var(--text-muted); font-size: var(--text-xs); }
+.history-detail.is-wide { grid-column: 1 / -1; }
+.history-empty { color: var(--text-muted); font-size: var(--text-sm); }
+
+/* Edit and archive dialogs */
+.form-section { margin-top: 22px; color: var(--green-900); font-size: var(--text-sm); font-weight: 700; }
+.edit-note { margin-top: 10px; padding: 10px 12px; border-radius: var(--radius-md); background: var(--badge-pending-bg); color: var(--badge-pending-text); font-size: var(--text-xs); }
+.archive-who { margin-top: 14px; color: var(--green-900); font-weight: 600; }
+
+@media (max-width: 760px) {
+  .profile-facts { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .history-row { grid-template-columns: 1fr 1fr; }
+  .record-action { width: 100%; min-width: 0; }
+}
+
+
+/* ---------- Add new student (A13) ---------- */
+.form-grid { display: grid; gap: 20px 24px; margin-top: 20px; }
+.form-grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.form-grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.add-form .field + .field { margin-top: 0; }
+.add-form .input[readonly] { background: var(--green-50); color: var(--text-muted); }
+.add-section { margin-top: 32px; }
+.add-term-hint { margin-top: 10px; }
+.add-actions { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 28px; }
+.add-actions .btn { min-width: 150px; }
+
+@media (max-width: 900px) {
+  .form-grid-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 560px) {
+  .form-grid-2, .form-grid-3 { grid-template-columns: minmax(0, 1fr); }
+  .add-actions .btn { flex: 1 1 100%; }
+}

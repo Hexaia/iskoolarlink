@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Add new student – IskoolarLink Administrator</title>
+  <link rel="icon" href="/assets/images/logo-mark.svg" type="image/svg+xml">
+
+  <link rel="stylesheet" href="/css/tokens.css">
+  <link rel="stylesheet" href="/css/base.css">
+  <link rel="stylesheet" href="/css/components.css">
+  <link rel="stylesheet" href="/css/layout.css">
+  <link rel="stylesheet" href="/css/pages/dashboard.css">
+  <link rel="stylesheet" href="/css/pages/users.css">
+  <link rel="stylesheet" href="/css/pages/review.css">
+  <link rel="stylesheet" href="/css/pages/students.css">
+
+  <script type="module" src="/js/admin/student-new.js"></script>
+</head>
+<body class="portal is-loading" data-role="admin">
+  <div class="portal-shell">
+    <aside class="portal-sidebar" id="portal-sidebar"></aside>
+
+    <div class="portal-body">
+      <header class="portal-mobilebar" id="portal-mobilebar"></header>
+      <header class="portal-topbar" id="portal-topbar"></header>
+
+      <main class="portal-main" id="main">
+        <div class="dash">
+          <div class="page-head">
+            <div>
+              <h1 class="page-title">Add new student</h1>
+              <nav class="crumbs" aria-label="Breadcrumb">
+                <a href="/pages/admin/students.html">Student Management</a>
+                <span aria-hidden="true">/</span> <span>Create a student record</span>
+              </nav>
+            </div>
+            <a class="btn btn-secondary page-head-action" href="/pages/admin/students.html">Cancel</a>
+          </div>
+
+          <form class="card profile-card add-form" id="add-form" novalidate>
+            <h2 class="review-section-title">Personal information</h2>
+            <div class="form-grid form-grid-3">
+              <div class="field">
+                <label class="label" for="add-first">First name *</label>
+                <input class="input" id="add-first" name="firstName" maxlength="80" autocomplete="off" aria-describedby="firstName-error" required>
+                <p class="field-error" id="firstName-error"></p>
+              </div>
+              <div class="field">
+                <label class="label" for="add-middle">Middle name</label>
+                <input class="input" id="add-middle" name="middleName" maxlength="80" autocomplete="off" aria-describedby="middleName-error">
+                <p class="field-error" id="middleName-error"></p>
+              </div>
+              <div class="field">
+                <label class="label" for="add-last">Last name *</label>
+                <input class="input" id="add-last" name="lastName" maxlength="80" autocomplete="off" aria-describedby="lastName-error" required>
+                <p class="field-error" id="lastName-error"></p>
+              </div>
+
+              <div class="field">
+                <label class="label" for="add-number">Student ID</label>
+                <input class="input" id="add-number" name="studentNumber" maxlength="10" autocomplete="off"
+                       placeholder="e.g. 2026-00142" aria-describedby="studentNumber-hint studentNumber-error">
+                <p class="field-hint" id="studentNumber-hint">Leave blank to use the next number automatically.</p>
+                <p class="field-error" id="studentNumber-error"></p>
+              </div>
+              <div class="field">
+                <label class="label" for="add-birth">Date of birth *</label>
+                <input class="input" id="add-birth" name="birthDate" type="date" aria-describedby="birthDate-error" required>
+                <p class="field-error" id="birthDate-error"></p>
+              </div>
+              <div class="field">
+                <label class="label" for="add-gender">Gender</label>
+                <select class="input" id="add-gender" name="gender" aria-describedby="gender-error">
+                  <option value="">Choose (optional)</option>
+                  <option>Female</option>
+                  <option>Male</option>
+                  <option>Prefer not to say</option>
+                </select>
+                <p class="field-error" id="gender-error"></p>
+              </div>
+            </div>
+
+            <div class="form-grid form-grid-2">
+              <div class="field">
+                <label class="label" for="add-email">Email address *</label>
+                <input class="input" id="add-email" name="email" type="email" maxlength="191" autocomplete="off"
+                       aria-describedby="email-hint email-error" required>
+                <p class="field-hint" id="email-hint">The invitation to set a password is sent here. It becomes the student’s sign-in email.</p>
+                <p class="field-error" id="email-error"></p>
+              </div>
+              <div class="field">
+                <label class="label" for="add-contact">Contact number *</label>
+                <input class="input" id="add-contact" name="contactNumber" type="tel" maxlength="20" autocomplete="off"
+                       placeholder="+63 917 555 0142" aria-describedby="contactNumber-error" required>
+                <p class="field-error" id="contactNumber-error"></p>
+              </div>
+
+              <div class="field">
+                <label class="label" for="add-address">Home address *</label>
+                <input class="input" id="add-address" name="homeAddress" maxlength="255" autocomplete="off" aria-describedby="homeAddress-error" required>
+                <p class="field-error" id="homeAddress-error"></p>
+              </div>
+              <div class="field">
+                <label class="label" for="add-ename">Emergency contact *</label>
+                <input class="input" id="add-ename" name="emergencyName" maxlength="150" autocomplete="off"
+                       placeholder="Full name" aria-describedby="emergencyName-error" required>
+                <p class="field-error" id="emergencyName-error"></p>
+              </div>
+
+              <div class="field">
+                <label class="label" for="add-erel">Relationship *</label>
+                <input class="input" id="add-erel" name="emergencyRelationship" maxlength="50" autocomplete="off"
+                       placeholder="e.g. Mother" aria-describedby="emergencyRelationship-error" required>
+                <p class="field-error" id="emergencyRelationship-error"></p>
+              </div>
+              <div class="field">
+                <label class="label" for="add-enum">Emergency number *</label>
+                <input class="input" id="add-enum" name="emergencyNumber" type="tel" maxlength="20" autocomplete="off"
+                       placeholder="+63 917 555 0188" aria-describedby="emergencyNumber-error" required>
+                <p class="field-error" id="emergencyNumber-error"></p>
+              </div>
+            </div>
+
+            <h2 class="review-section-title add-section">Academic information</h2>
+            <div class="form-grid form-grid-2">
+              <div class="field">
+                <label class="label" for="add-department">Department *</label>
+                <select class="input" id="add-department" name="departmentId" aria-describedby="departmentId-error" required>
+                  <option value="">Choose a department</option>
+                </select>
+                <p class="field-error" id="departmentId-error"></p>
+              </div>
+              <div class="field">
+                <label class="label" for="add-program">Program *</label>
+                <select class="input" id="add-program" name="programId" aria-describedby="programId-error" required>
+                  <option value="">Choose a department first</option>
+                </select>
+                <p class="field-error" id="programId-error"></p>
+              </div>
+            </div>
+            <div class="form-grid form-grid-3">
+              <div class="field">
+                <label class="label" for="add-year">Academic year</label>
+                <input class="input" id="add-year" readonly aria-describedby="term-hint">
+              </div>
+              <div class="field">
+                <label class="label" for="add-semester">Semester</label>
+                <input class="input" id="add-semester" readonly aria-describedby="term-hint">
+              </div>
+              <div class="field">
+                <label class="label" for="add-level">Year level *</label>
+                <select class="input" id="add-level" name="yearLevel" aria-describedby="yearLevel-error" required>
+                  <option value="">Choose a year level</option>
+                  <option value="1">1st year</option>
+                  <option value="2">2nd year</option>
+                  <option value="3">3rd year</option>
+                  <option value="4">4th year</option>
+                </select>
+                <p class="field-error" id="yearLevel-error"></p>
+              </div>
+            </div>
+            <p class="field-hint add-term-hint" id="term-hint">The student applies for the current term, set in Settings. These details fill in their enrollment form, which they still submit themselves.</p>
+
+            <div class="add-actions">
+              <a class="btn btn-secondary" href="/pages/admin/students.html">Cancel</a>
+              <button type="submit" class="btn btn-primary" id="add-submit">Create student record</button>
+            </div>
+          </form>
+        </div>
+      </main>
+    </div>
+  </div>
+</body>
+</html>

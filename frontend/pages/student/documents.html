@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>My documents – IskoolarLink Student</title>
+  <link rel="icon" href="/assets/images/logo-mark.svg" type="image/svg+xml">
+
+  <link rel="stylesheet" href="/css/tokens.css">
+  <link rel="stylesheet" href="/css/base.css">
+  <link rel="stylesheet" href="/css/components.css">
+  <link rel="stylesheet" href="/css/layout.css">
+  <link rel="stylesheet" href="/css/pages/dashboard.css">
+  <link rel="stylesheet" href="/css/pages/users.css">
+  <link rel="stylesheet" href="/css/pages/documents-student.css">
+
+  <script type="module" src="/js/student/documents.js"></script>
+</head>
+<body class="portal is-loading" data-role="student">
+  <div class="portal-shell">
+    <aside class="portal-sidebar" id="portal-sidebar"></aside>
+
+    <div class="portal-body">
+      <header class="portal-mobilebar" id="portal-mobilebar"></header>
+      <header class="portal-topbar" id="portal-topbar"></header>
+
+      <main class="portal-main" id="main">
+        <div class="dash">
+          <div class="page-head">
+            <div>
+              <h1 class="page-title">My documents</h1>
+              <p class="page-subtitle">Your requirements, upload history, and verification updates.</p>
+            </div>
+            <button type="button" class="btn btn-primary page-head-action" id="upload-button" hidden>Upload document</button>
+          </div>
+
+          <!-- Progress -->
+          <section class="card docs-summary" aria-labelledby="summary-title">
+            <h2 class="docs-summary-title" id="summary-title">Loading…</h2>
+            <p class="dash-muted docs-summary-text" id="summary-text"></p>
+            <div class="docs-progress" role="progressbar" aria-labelledby="summary-title" aria-valuemin="0" id="progress">
+              <span class="docs-progress-bar" id="progress-bar"></span>
+            </div>
+            <p class="docs-note" id="docs-note" hidden></p>
+          </section>
+
+          
+          <!-- Shown only while the application is For Compliance -->
+          <section class="card resubmit-box" id="resubmit-box" aria-live="polite" hidden></section>
+
+          
+          <!-- Shown only while the application is For Compliance -->
+          <section class="card resubmit-box" id="resubmit-box" aria-live="polite" hidden></section>
+
+          <!-- One card per requirement -->
+          <div class="docs-list" id="docs-list"></div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- ============ UPLOAD DOCUMENT ============ -->
+  <dialog class="dialog" id="upload-dialog" aria-labelledby="upload-title">
+    <div class="dialog-header">
+      <h2 class="dialog-title" id="upload-title">Upload document</h2>
+      <button type="button" class="dialog-close" data-dialog-close aria-label="Close">×</button>
+    </div>
+    <form id="upload-form" novalidate>
+      <div class="dialog-body">
+        <p class="dialog-text" id="upload-rules"></p>
+        <div class="field">
+          <label class="label" for="upload-requirement">Requirement</label>
+          <select class="input" id="upload-requirement" name="requirementId" aria-describedby="requirementId-error"></select>
+          <p class="field-error" id="requirementId-error"></p>
+        </div>
+        <div class="field">
+          <label class="label" for="upload-file">File</label>
+          <input class="input" id="upload-file" name="file" type="file" accept="application/pdf,image/jpeg,image/png"
+                 aria-describedby="file-error">
+          <p class="field-error" id="file-error"></p>
+        </div>
+      </div>
+      <div class="dialog-actions">
+        <button type="button" class="btn btn-secondary" data-dialog-close>Cancel</button>
+        <button type="submit" class="btn btn-primary" id="upload-submit">Upload</button>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>

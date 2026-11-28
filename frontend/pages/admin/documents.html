@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Document verification – IskoolarLink Administrator</title>
+  <link rel="icon" href="/assets/images/logo-mark.svg" type="image/svg+xml">
+
+  <link rel="stylesheet" href="/css/tokens.css">
+  <link rel="stylesheet" href="/css/base.css">
+  <link rel="stylesheet" href="/css/components.css">
+  <link rel="stylesheet" href="/css/layout.css">
+  <link rel="stylesheet" href="/css/pages/dashboard.css">
+  <link rel="stylesheet" href="/css/pages/users.css">
+  <link rel="stylesheet" href="/css/pages/review.css">
+
+  <script type="module" src="/js/admin/documents.js"></script>
+</head>
+<body class="portal is-loading" data-role="admin">
+  <div class="portal-shell">
+    <aside class="portal-sidebar" id="portal-sidebar"></aside>
+
+    <div class="portal-body">
+      <header class="portal-mobilebar" id="portal-mobilebar"></header>
+      <header class="portal-topbar" id="portal-topbar"></header>
+
+      <main class="portal-main" id="main">
+        <div class="dash">
+          <div class="page-head">
+            <div>
+              <h1 class="page-title">Document verification</h1>
+              <p class="page-subtitle">Ensure every student requirement is complete, legible, and authentic.</p>
+            </div>
+            <a class="btn btn-primary page-head-action" href="/pages/admin/applications.html?status=under_review">View review queue</a>
+          </div>
+
+          <!-- Four headline numbers -->
+          <section class="stat-grid" aria-label="Document figures">
+            <div class="card stat-card">
+              <p class="stat-label">Pending verification</p>
+              <p class="stat-value"><span class="stat-number" id="stat-pending">–</span></p>
+              <p class="stat-foot" id="stat-pending-note"></p>
+            </div>
+            <div class="card stat-card">
+              <p class="stat-label">Verified documents</p>
+              <p class="stat-value"><span class="stat-number" id="stat-verified">–</span></p>
+              <p class="stat-foot">This semester</p>
+            </div>
+            <div class="card stat-card">
+              <p class="stat-label">Needs resubmission</p>
+              <p class="stat-value"><span class="stat-number" id="stat-resubmit">–</span></p>
+              <p class="stat-foot">Student notified</p>
+            </div>
+            <div class="card stat-card">
+              <p class="stat-label">Not submitted</p>
+              <p class="stat-value"><span class="stat-number" id="stat-missing">–</span></p>
+              <p class="stat-foot">Incomplete requirements</p>
+            </div>
+          </section>
+
+          <!-- Filters -->
+          <form class="card queue-filters doc-filters" id="filters" role="search">
+            <label class="visually-hidden" for="filter-search">Search student or document</label>
+            <input class="input" id="filter-search" name="search" type="search" maxlength="100"
+                   placeholder="Search student or document" autocomplete="off">
+            <label class="visually-hidden" for="filter-requirement">Document type</label>
+            <select class="input" id="filter-requirement" name="requirementId"><option value="">All document types</option></select>
+            <label class="visually-hidden" for="filter-status">Status</label>
+            <select class="input" id="filter-status" name="status">
+              <option value="pending_verification">Pending verification</option>
+              <option value="needs_resubmission">Needs resubmission</option>
+              <option value="verified">Verified</option>
+              <option value="">All statuses</option>
+            </select>
+            <label class="visually-hidden" for="filter-department">Department</label>
+            <select class="input" id="filter-department" name="departmentId"><option value="">All departments</option></select>
+          </form>
+
+          <!-- Queue -->
+          <section class="card dash-card" aria-labelledby="queue-title">
+            <h2 class="dash-card-title section-heading" id="queue-title">Requirements queue</h2>
+            <div class="table-wrap">
+              <table class="data-table accounts-table queue-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Student / ID</th>
+                    <th scope="col">Document</th>
+                    <th scope="col">Uploaded</th>
+                    <th scope="col">Status</th>
+                    <th scope="col">Action</th>
+                  </tr>
+                </thead>
+                <tbody id="documents"></tbody>
+              </table>
+            </div>
+            <p class="dash-empty" id="documents-empty" hidden>No documents match these filters.</p>
+            <div class="pager">
+              <p class="pager-count" id="pager-count" aria-live="polite"></p>
+              <nav class="pager-pages" id="pager-pages" aria-label="Pages"></nav>
+            </div>
+          </section>
+
+          <section class="dash-banner" aria-labelledby="rule-title">
+            <h2 class="roles-title" id="rule-title">Before marking a document as verified</h2>
+            <p class="doc-rule">
+              <span>✓ Student name matches the application</span>
+              <span>✓ Complete and readable</span>
+              <span>✓ Issued by an authorized institution</span>
+            </p>
+          </section>
+        </div>
+      </main>
+    </div>
+  </div>
+</body>
+</html>

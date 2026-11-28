@@ -1,0 +1,43 @@
+/* frontend/css/pages/registration.css
+   Student "Registration form" (S09 not available, S09R available). */
+
+.reg-who { padding: 26px 24px; background: var(--green-50); }
+.reg-name { color: var(--green-900); font-size: 1.4rem; font-weight: 700; }
+.reg-line { margin-top: 12px; font-size: var(--text-sm); }
+.reg-term { margin-top: 10px; font-size: var(--text-xs); }
+
+.reg-wait { padding: 30px 28px; }
+.reg-wait-title { color: var(--green-900); font-size: 1.35rem; font-weight: 700; }
+.reg-wait-text { margin-top: 18px; }
+.reg-locked { margin-top: 22px; padding: 16px 18px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--green-50); color: var(--text-muted); }
+.reg-locked-title { font-size: var(--text-sm); font-weight: 600; }
+.reg-locked-hint { margin-top: 8px; font-size: 0.6875rem; }
+.reg-actions { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 22px; }
+.reg-actions .btn { min-width: 235px; }
+
+.reg-ready-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 24px; margin-bottom: 20px; }
+.reg-ready-title { color: var(--green-900); font-size: 1.3rem; font-weight: 700; }
+.reg-ready-meta { margin-top: 8px; font-size: var(--text-xs); }
+.reg-download { min-width: 290px; }
+
+.reg-paper { padding: 30px 26px; }
+.reg-paper-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+.reg-university { color: var(--green-900); font-size: 1.3rem; font-weight: 700; text-transform: uppercase; }
+.reg-office { margin-top: 6px; font-size: 0.6875rem; font-weight: 600; letter-spacing: 0.03em; text-transform: uppercase; }
+.reg-paper-title { margin-top: 26px; color: var(--green-900); font-size: 1.2rem; font-weight: 700; text-transform: uppercase; }
+.reg-paper-who { margin-top: 18px; font-size: var(--text-sm); font-weight: 500; }
+.reg-paper-program { margin-top: 12px; font-size: var(--text-xs); }
+.reg-paper .table-wrap { margin-top: 18px; }
+.reg-table td { font-size: var(--text-xs); vertical-align: top; }
+.reg-table td:first-child { white-space: nowrap; }
+.reg-when { display: block; white-space: nowrap; }
+.reg-total { margin-top: 18px; color: var(--green-900); font-size: var(--text-sm); font-weight: 700; text-transform: uppercase; }
+.reg-issued { margin-top: 18px; font-size: 0.6875rem; }
+
+.reg-info { padding: 26px 24px; }
+.reg-info-text { margin-top: 14px; font-size: var(--text-sm); }
+.reg-info-note { margin-top: 14px; color: var(--green-900); font-size: var(--text-xs); }
+
+@media (max-width: 560px) {
+  .reg-actions .btn, .reg-download { width: 100%; min-width: 0; }
+}

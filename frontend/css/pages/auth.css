@@ -1,0 +1,301 @@
+/* frontend/css/pages/auth.css
+   Sign-in, reset-password and accept-invitation pages
+   (LOGIN STUDENT, LOGIN ADMIN and MLOGIN screens).
+   Desktop: dark green university panel on the left, form over a pale
+   campus photo on the right. Phones: green top bar, "Welcome back."
+   and the form in a white card. Everything scales with the window
+   height so the form fits on a laptop screen. */
+
+.auth {
+  display: grid;
+  grid-template-columns: minmax(380px, 600px) 1fr;
+  height: 100vh;
+  height: 100dvh;
+}
+
+/* ================= LEFT PANEL ================= */
+.auth-side {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  padding: clamp(28px, 5.5vh, 48px) clamp(32px, 3.6vw, 52px);
+  background: var(--green-900);
+  color: var(--text-on-dark);
+  isolation: isolate;
+}
+.auth-side-university {
+  font-size: clamp(1.25rem, 2.6vh, 1.6rem);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+.auth-side-campus {
+  margin-top: clamp(24px, 6.5vh, 64px);
+  color: var(--gold-text-on-dark);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.auth-side-motto {
+  margin-top: clamp(24px, 5.5vh, 56px);
+  max-width: 440px;
+  font-size: clamp(2rem, 5.6vh, 3.4rem);
+  font-weight: 600;
+  line-height: 1.32;
+  letter-spacing: -0.01em;
+}
+.auth-side-system {
+  margin-top: clamp(20px, 4vh, 40px);
+  max-width: 480px;
+  font-size: clamp(1.05rem, 2.1vh, 1.3rem);
+  line-height: 1.45;
+}
+.auth-side-text {
+  margin-top: clamp(14px, 3vh, 28px);
+  max-width: 440px;
+  font-size: var(--text-md);
+  line-height: 1.5;
+  opacity: 0.8;
+}
+.auth-side-tagline {
+  margin-top: clamp(20px, 5vh, 56px);
+  color: var(--gold-text-on-dark);
+  font-size: var(--text-md);
+  font-weight: 500;
+}
+.auth-side-footer {
+  margin-top: clamp(20px, 5vh, 56px);
+  font-size: var(--text-xs);
+  opacity: 0.7;
+}
+/* The statue, faded into the green like in the design. */
+.auth-side-statue {
+  position: absolute;
+  z-index: -1;
+  right: 0;
+  bottom: 0;
+  width: 70%;
+  max-height: 66%;
+  object-fit: contain;
+  object-position: bottom right;
+  opacity: 0.3;
+  filter: saturate(0.5);
+  pointer-events: none;
+}
+
+/* ================= RIGHT: FORM AREA ================= */
+.auth-main {
+  position: relative;
+  overflow-y: auto;              /* only scrolls on very short windows */
+  display: flex;
+  align-items: center;
+  padding: clamp(24px, 5vh, 56px) clamp(24px, 12vw, 172px);
+  background-color: var(--page-bg);
+  /* A pale wash (first layer) over the campus photo (second layer),
+     so the form reads easily. Both stay inside this right-hand area. */
+  background-image:
+    linear-gradient(rgba(245, 244, 239, 0.62), rgba(245, 244, 239, 0.62)),
+    url('../../assets/images/bg-login.jpg');
+  background-size: cover;
+  background-position: center;
+}
+.auth-card {
+  width: 100%;
+  max-width: 480px;
+}
+.auth-eyebrow {
+  color: var(--green-900);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+.auth-title {
+  margin-top: clamp(14px, 2.8vh, 28px);
+  font-size: clamp(1.6rem, 3.4vh, 2rem);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.auth-subtitle {
+  margin-top: clamp(10px, 2.4vh, 22px);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+.auth-notice {
+  margin-top: var(--space-4);
+  transition: opacity 0.3s ease;
+}
+.auth-notice.is-leaving { opacity: 0; }
+
+/* Student / Administrator tabs */
+.auth-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-4);
+  margin-top: clamp(16px, 3vh, 28px);
+}
+.auth-tab {
+  min-height: 42px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--green-900);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.15s, color 0.15s;
+}
+.auth-tab:hover { background: var(--green-50); }
+.auth-tab[aria-selected='true'] { background: var(--green-900); border-color: var(--green-900); color: #fff; }
+.auth-switch { display: none; margin-top: var(--space-5); }
+
+/* Form */
+#sign-in-form,
+.auth-form { margin-top: clamp(16px, 3vh, 28px); }
+.auth .field + .field { margin-top: clamp(10px, 2vh, 18px); }
+.auth .label { font-size: var(--text-xs); font-weight: 500; color: var(--text-muted); }
+.auth .input { min-height: clamp(42px, 5vh, 48px); }
+
+.auth-password-row { display: flex; gap: var(--space-4); }
+.auth-password-row .input { flex: 1; }
+.auth-show { flex: none; min-width: 86px; min-height: auto; border-color: var(--border); }
+
+.auth-options {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin-top: clamp(14px, 2.6vh, 24px);
+}
+.auth-forgot { min-width: 190px; min-height: 40px; border-color: var(--border); }
+.auth-submit { margin-top: clamp(16px, 3vh, 24px); min-height: 42px; }
+
+.auth-legal {
+  margin-top: clamp(16px, 3vh, 28px);
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+}
+
+/* ================= MOBILE TOP BAR (hidden on desktop) ================= */
+.auth-topbar,
+.auth-mobile-greeting { display: none; }
+
+/* ================= TABLETS AND PHONES ================= */
+@media (max-width: 900px) {
+  .auth {
+    display: block;
+    height: auto;
+    min-height: 100dvh;
+  }
+  .auth-side { display: none; }
+
+  .auth-topbar {
+    display: flex;
+    align-items: center;
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    height: 62px;
+    padding: 0 var(--space-6);
+    background: var(--green-900);
+    border-radius: 0 0 var(--radius-md) var(--radius-md);
+  }
+  .auth-main {
+    display: block;
+    min-height: calc(100dvh - 62px);
+    overflow: visible;
+    padding: var(--space-8) var(--space-5) var(--space-10);
+  }
+  .auth-mobile-greeting {
+    display: block;
+    max-width: 480px;
+    margin: 0 auto var(--space-5);
+    color: var(--green-900);
+    font-size: 1.9rem;
+    font-weight: 700;
+  }
+  .auth-card {
+    margin: 0 auto;
+    padding: var(--space-5);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-md);
+  }
+  .auth-title { font-size: 1.15rem; font-weight: 500; margin-top: var(--space-4); }
+  .auth-subtitle { display: none; }
+
+  /* Phones use one "Switch to..." button instead of two tabs. */
+  .auth-tabs { display: none; }
+  .auth-switch { display: flex; }
+
+  /* Stack the buttons full width, like the MLOGIN screen. */
+  .auth-password-row { flex-direction: column; gap: var(--space-3); }
+  .auth-show { min-height: 42px; }
+  .auth-options { flex-direction: column; align-items: stretch; }
+  .auth-forgot { width: 100%; }
+}
+
+/* ================= SET-PASSWORD PAGES (reset + accept invitation) ================= */
+/* "Checking your link..." while the page asks the server. */
+.auth-state {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+/* Name / Student ID / email shown on the invitation page. */
+.auth-info {
+  display: grid;
+  gap: var(--space-2);
+  margin: clamp(14px, 2.6vh, 24px) 0 0;
+  padding: var(--space-4);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  font-size: var(--text-sm);
+}
+.auth-info div { display: flex; justify-content: space-between; gap: var(--space-4); }
+.auth-info dt { color: var(--text-muted); }
+.auth-info dd { margin: 0; font-weight: 600; text-align: right; word-break: break-all; }
+
+/* Live password checklist: grey circle, then a green tick when met. */
+.password-rules {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px var(--space-4);
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+.password-rules li { display: flex; align-items: center; gap: 6px; }
+.password-rules li::before {
+  content: '';
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border: 1.5px solid var(--border-strong);
+  border-radius: 50%;
+}
+.password-rules li.is-met { color: var(--green-600); }
+.password-rules li.is-met::before {
+  content: '✓';
+  display: grid;
+  place-items: center;
+  border-color: var(--green-600);
+  background: var(--green-600);
+  color: #fff;
+  font-size: 9px;
+  font-weight: 700;
+}
+.password-rules + .field { margin-top: clamp(12px, 2.2vh, 18px); }
+
+@media (max-width: 480px) {
+  .password-rules { grid-template-columns: 1fr; }
+}

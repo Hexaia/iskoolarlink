@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dashboard – IskoolarLink Student</title>
+  <link rel="icon" href="/assets/images/logo-mark.svg" type="image/svg+xml">
+
+  <link rel="stylesheet" href="/css/tokens.css">
+  <link rel="stylesheet" href="/css/base.css">
+  <link rel="stylesheet" href="/css/components.css">
+  <link rel="stylesheet" href="/css/layout.css">
+  <link rel="stylesheet" href="/css/pages/dashboard.css">
+
+  <script type="module" src="/js/student/dashboard.js"></script>
+</head>
+<body class="portal is-loading" data-role="student">
+  <div class="portal-shell">
+    <aside class="portal-sidebar" id="portal-sidebar"></aside>
+
+    <div class="portal-body">
+      <header class="portal-mobilebar" id="portal-mobilebar"></header>
+      <header class="portal-topbar" id="portal-topbar"></header>
+
+      <main class="portal-main" id="main">
+        <div class="dash">
+          <div>
+            <h1 class="page-title" id="welcome">Welcome back.</h1>
+            <p class="page-subtitle">Your next chapter starts here. Let’s keep your enrollment on track.</p>
+          </div>
+
+          <!-- Banner with the student's key facts -->
+          <section class="dash-banner" aria-labelledby="banner-title">
+            <p class="dash-eyebrow" id="banner-term"></p>
+            <h2 class="dash-banner-title" id="banner-title">One place for your academic journey.</h2>
+            <p class="dash-banner-facts">
+              <strong id="fact-number"></strong>
+              <span id="fact-program"></span>
+              <span id="fact-year"></span>
+            </p>
+          </section>
+
+          <!-- Status + progress -->
+          <div class="dash-status-row">
+            <section class="card dash-card" aria-labelledby="status-title">
+              <p class="dash-eyebrow" id="status-title">Current enrollment status</p>
+              <p class="status-big" id="status-text" data-status="none">Not started</p>
+              <p class="status-message" id="status-message"></p>
+                            <a class="btn btn-primary" id="status-action" href="/pages/student/enrollment.html">View application</a>
+            </section>
+
+            <section class="card dash-card" aria-labelledby="progress-title">
+              <h2 class="dash-card-title" id="progress-title">Your enrollment progress</h2>
+              <p class="dash-muted" id="progress-summary"></p>
+              <ol class="progress-list" id="progress-steps"></ol>
+            </section>
+          </div>
+
+          <!-- Shortcuts (modules built in Phase 5) -->
+          <section class="shortcut-grid" aria-label="Shortcuts">
+                        <a class="card shortcut" href="/pages/student/enrollment.html">
+              <p class="shortcut-title">Apply for enrollment</p>
+              <p class="shortcut-text">Start a guided application</p>
+            </a>
+            <a class="card shortcut" href="/pages/student/enrollment.html">
+              <p class="shortcut-title">Upload requirements</p>
+              <p class="shortcut-text">Manage your documents</p>
+            </a>
+            <div class="card shortcut is-soon-card" aria-disabled="true">
+              <p class="shortcut-title">View my profile</p>
+              <p class="shortcut-text">Keep your details current</p>
+              <p class="soon-note">Coming soon</p>
+            </div>
+            <div class="card shortcut is-soon-card" aria-disabled="true">
+              <p class="shortcut-title">Registration form</p>
+              <p class="shortcut-text">View and download your official form</p>
+              <p class="soon-note">Coming soon</p>
+            </div>
+          </section>
+
+          <div class="dash-pair">
+            <section class="card dash-card">
+              <p class="dash-eyebrow">Your academic progress</p>
+              <h2 class="dash-card-title">Grades, when they’re ready.</h2>
+              <p class="dash-muted">View official course grades, earned units, and term results after release.</p>
+              <span class="btn btn-secondary is-soon-card" aria-disabled="true">View my grades</span>
+            </section>
+            <section class="card dash-card">
+              <p class="dash-eyebrow">Official student record</p>
+              <h2 class="dash-card-title">Your registration form.</h2>
+              <p class="dash-muted">Download your official PDF once enrollment and section assignment are complete.</p>
+              <span class="btn btn-primary is-soon-card" aria-disabled="true">View registration form</span>
+            </section>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+</body>
+</html>

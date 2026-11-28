@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Reports – IskoolarLink Administrator</title>
+  <link rel="icon" href="/assets/images/logo-mark.svg" type="image/svg+xml">
+
+  <link rel="stylesheet" href="/css/tokens.css">
+  <link rel="stylesheet" href="/css/base.css">
+  <link rel="stylesheet" href="/css/components.css">
+  <link rel="stylesheet" href="/css/layout.css">
+  <link rel="stylesheet" href="/css/pages/dashboard.css">
+  <link rel="stylesheet" href="/css/pages/users.css">
+  <link rel="stylesheet" href="/css/pages/reports.css">
+
+  <script type="module" src="/js/admin/reports.js"></script>
+</head>
+<body class="portal is-loading" data-role="admin">
+  <div class="portal-shell">
+    <aside class="portal-sidebar" id="portal-sidebar"></aside>
+
+    <div class="portal-body">
+      <header class="portal-mobilebar" id="portal-mobilebar"></header>
+      <header class="portal-topbar" id="portal-topbar"></header>
+
+      <main class="portal-main" id="main">
+        <div class="dash">
+          <div class="page-head">
+            <div>
+              <h1 class="page-title">Reports</h1>
+              <p class="page-subtitle">Enrollment counts and class lists, ready to download as PDF.</p>
+            </div>
+          </div>
+
+          <!-- Term for every report -->
+          <section class="card dash-card report-term" aria-label="Report term">
+            <label class="label" for="term">School year and semester</label>
+            <select class="input" id="term" name="termId"></select>
+            <p class="dash-muted report-note">Enrollees are students whose application was approved for the term, whether or not they have a section yet.</p>
+          </section>
+
+          <!-- 1. Enrollees per department -->
+          <section class="card dash-card" aria-labelledby="dept-title">
+            <div class="report-head">
+              <div>
+                <h2 class="dash-card-title" id="dept-title">Enrollees per department</h2>
+                <p class="dash-muted report-sub">Sorted by number of enrollees, highest first.</p>
+              </div>
+              <a class="btn btn-secondary report-download" id="dept-pdf" href="#" download>↓ Download PDF</a>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table accounts-table report-table">
+                <thead>
+                  <tr>
+                    <th scope="col" class="num">Rank</th>
+                    <th scope="col">Department</th>
+                    <th scope="col" class="num">With section</th>
+                    <th scope="col" class="num">No section</th>
+                    <th scope="col" class="num">Total</th>
+                    <th scope="col" class="num">Share</th>
+                  </tr>
+                </thead>
+                <tbody id="dept-rows"></tbody>
+                <tfoot id="dept-total"></tfoot>
+              </table>
+            </div>
+          </section>
+
+          <!-- 2. Enrollees per program -->
+          <section class="card dash-card" aria-labelledby="prog-title">
+            <div class="report-head">
+              <div>
+                <h2 class="dash-card-title" id="prog-title">Enrollees per program</h2>
+                <p class="dash-muted report-sub">By year level, grouped by department.</p>
+              </div>
+              <a class="btn btn-secondary report-download" id="prog-pdf" href="#" download>↓ Download PDF</a>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table accounts-table report-table">
+                <thead><tr id="prog-head"></tr></thead>
+                <tbody id="prog-rows"></tbody>
+                <tfoot id="prog-total"></tfoot>
+              </table>
+            </div>
+          </section>
+
+          <!-- 3. Class list of a section -->
+          <section class="card dash-card" aria-labelledby="sec-title">
+            <div class="report-head">
+              <div>
+                <h2 class="dash-card-title" id="sec-title">Class list</h2>
+                <p class="dash-muted report-sub" id="sec-sub">Students seated in one section, with a signature column for printing.</p>
+              </div>
+              <a class="btn btn-secondary report-download" id="sec-pdf" href="#" download hidden>↓ Download PDF</a>
+            </div>
+            <label class="visually-hidden" for="section">Section</label>
+            <select class="input report-section" id="section" name="sectionId"></select>
+            <p class="dash-muted report-empty" id="sec-empty" hidden></p>
+            <div class="table-wrap" id="sec-wrap" hidden>
+              <table class="data-table accounts-table report-table">
+                <thead>
+                  <tr>
+                    <th scope="col" class="num">No.</th>
+                    <th scope="col">Student no.</th>
+                    <th scope="col">Name</th>
+                    <th scope="col">Gender</th>
+                    <th scope="col">Email</th>
+                  </tr>
+                </thead>
+                <tbody id="sec-rows"></tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+      </main>
+    </div>
+  </div>
+</body>
+</html>

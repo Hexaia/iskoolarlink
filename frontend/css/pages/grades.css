@@ -1,0 +1,51 @@
+/* frontend/css/pages/grades.css
+   Grades tab (class list) and the grade sheet. Builds on sections.css,
+   users.css and dashboard.css. */
+
+/* ---------- Class list ---------- */
+.grade-filters { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 10px; margin-bottom: 18px; }
+.grade-filters .input { min-height: 40px; padding-top: 6px; padding-bottom: 6px; font-size: var(--text-sm); }
+.grade-table td, .grade-sheet td { vertical-align: middle; }
+.grade-code { margin-right: 4px; color: var(--green-900); font-weight: 600; }
+.grade-empty { margin-top: 14px; }
+
+/* ---------- Grade sheet ---------- */
+.grade-stat-text { font-size: 1.35rem; }
+.grade-stat-note { margin-top: 6px; font-size: var(--text-xs); }
+.grade-hint { font-size: var(--text-xs); }
+.grade-nowrap { white-space: nowrap; }
+
+.grade-sheet .input { min-height: 38px; padding: 6px 10px; font-size: var(--text-sm); }
+.grade-pct { width: 96px; }
+.grade-special { width: 84px; }
+.grade-sheet .input:disabled { background: var(--green-50); color: var(--text-muted); }
+.grade-value { min-width: 56px; color: var(--green-900); font-weight: 700; }
+.grade-remark { min-width: 96px; }
+.grade-row-actions { white-space: nowrap; }
+.grade-row-actions .manage-link + .manage-link { margin-left: 12px; }
+.grade-row-actions button.manage-link { padding: 0; border: 0; background: none; font: inherit; cursor: pointer; }
+
+.grade-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 12px 16px; margin-top: 22px; }
+.grade-actions p { margin-right: auto; font-size: var(--text-sm); }
+.grade-actions .btn { min-width: 160px; }
+
+/* Transmutation table */
+.grade-scale summary { cursor: pointer; }
+.grade-scale .table-wrap { max-width: 420px; margin-top: 14px; }
+.scale-table td, .scale-table th { padding: 6px 10px; font-size: var(--text-sm); }
+.scale-specials { margin: 14px 0 0; padding-left: 18px; color: var(--text-muted); font-size: var(--text-xs); }
+.scale-specials li + li { margin-top: 4px; }
+
+/* History dialog */
+.grade-history { display: grid; gap: 14px; margin: 16px 0 0; padding: 0; list-style: none; }
+.grade-history li + li { padding-top: 14px; border-top: 1px solid var(--border); }
+.grade-history p { font-size: var(--text-sm); }
+.grade-history-title { color: var(--green-900); font-weight: 600; }
+.grade-history-reason { margin-top: 4px; padding: 8px 10px; border-radius: var(--radius-md); background: var(--badge-pending-bg); color: var(--badge-pending-text); }
+
+@media (max-width: 760px) {
+  .grade-filters { grid-template-columns: 1fr 1fr; }
+  .grade-filters input { grid-column: 1 / -1; }
+  .grade-actions .btn { flex: 1 1 100%; }
+  .grade-actions p { flex: 1 1 100%; }
+}

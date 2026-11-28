@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Account settings – IskoolarLink Student</title>
+  <link rel="icon" href="/assets/images/logo-mark.svg" type="image/svg+xml">
+
+  <link rel="stylesheet" href="/css/tokens.css">
+  <link rel="stylesheet" href="/css/base.css">
+  <link rel="stylesheet" href="/css/components.css">
+  <link rel="stylesheet" href="/css/layout.css">
+  <link rel="stylesheet" href="/css/pages/dashboard.css">
+  <link rel="stylesheet" href="/css/pages/review.css">
+  <link rel="stylesheet" href="/css/pages/students.css">
+  <link rel="stylesheet" href="/css/pages/settings.css">
+
+  <script type="module" src="/js/student/settings.js"></script>
+</head>
+<body class="portal is-loading" data-role="student">
+  <div class="portal-shell">
+    <aside class="portal-sidebar" id="portal-sidebar"></aside>
+
+    <div class="portal-body">
+      <header class="portal-mobilebar" id="portal-mobilebar"></header>
+      <header class="portal-topbar" id="portal-topbar"></header>
+
+      <main class="portal-main" id="main">
+        <div class="dash">
+          <div>
+            <h1 class="page-title">Account settings</h1>
+            <p class="page-subtitle">Keep your account secure and choose how you stay informed.</p>
+          </div>
+
+          <!-- ============ PASSWORD AND SECURITY ============ -->
+          <form class="card profile-card add-form" id="password-form" novalidate aria-labelledby="password-title">
+            <h2 class="review-section-title" id="password-title">Password and security</h2>
+
+            <div class="form-grid">
+              <div class="field">
+                <label class="label" for="pw-current">Current password</label>
+                <div class="pw-row">
+                  <input class="input" id="pw-current" name="currentPassword" type="password" autocomplete="current-password"
+                         aria-describedby="currentPassword-error" required>
+                  <button type="button" class="btn btn-secondary pw-show" id="toggle-current" aria-controls="pw-current"
+                          aria-pressed="false" aria-label="Show password">Show</button>
+                </div>
+                <p class="field-error" id="currentPassword-error"></p>
+              </div>
+            </div>
+            <div class="form-grid form-grid-2">
+              <div class="field">
+                <label class="label" for="pw-new">New password</label>
+                <div class="pw-row">
+                  <input class="input" id="pw-new" name="password" type="password" autocomplete="new-password"
+                         placeholder="At least 12 characters" aria-describedby="password-error pw-rules" required>
+                  <button type="button" class="btn btn-secondary pw-show" id="toggle-new" aria-controls="pw-new"
+                          aria-pressed="false" aria-label="Show password">Show</button>
+                </div>
+                <p class="field-error" id="password-error"></p>
+              </div>
+              <div class="field">
+                <label class="label" for="pw-confirm">Confirm new password</label>
+                <input class="input" id="pw-confirm" name="confirmPassword" type="password" autocomplete="new-password"
+                       placeholder="Re-enter your new password" aria-describedby="confirmPassword-error" required>
+                <p class="field-error" id="confirmPassword-error"></p>
+              </div>
+            </div>
+            <ul class="password-rules" id="pw-rules" aria-label="Password rules">
+              <li data-rule="length">At least 12 characters <span class="visually-hidden"></span></li>
+              <li data-rule="upper">An uppercase letter <span class="visually-hidden"></span></li>
+              <li data-rule="lower">A lowercase letter <span class="visually-hidden"></span></li>
+              <li data-rule="number">A number <span class="visually-hidden"></span></li>
+              <li data-rule="symbol">A symbol, such as ! @ # or - <span class="visually-hidden"></span></li>
+            </ul>
+            <p class="dash-muted settings-lead">Changing your password signs you out on your other devices. This device stays signed in.</p>
+
+            <div class="add-actions">
+              <button type="submit" class="btn btn-primary" id="password-submit">Update password</button>
+            </div>
+          </form>
+
+          <!-- ============ NOTIFICATIONS ============ -->
+          <form class="card profile-card" id="prefs-form" novalidate aria-labelledby="prefs-title">
+            <h2 class="review-section-title" id="prefs-title">Notifications</h2>
+            <div class="settings-checks">
+              <label class="checkbox">
+                <input type="checkbox" name="notifyStatusUpdates">
+                Enrollment and application status updates
+              </label>
+              <label class="checkbox">
+                <input type="checkbox" name="notifyDocumentUpdates">
+                Document verification and resubmission requests
+              </label>
+              <p class="dash-muted settings-lead" id="prefs-email"></p>
+              <p class="dash-muted settings-lead">Updates always appear under the bell in the portal; these choices control the emails.</p>
+            </div>
+            <div class="add-actions">
+              <button type="submit" class="btn btn-primary" id="prefs-submit" disabled>Save preferences</button>
+            </div>
+          </form>
+        </div>
+      </main>
+    </div>
+  </div>
+</body>
+</html>

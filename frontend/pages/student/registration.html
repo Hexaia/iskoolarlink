@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Registration form – IskoolarLink Student</title>
+  <link rel="icon" href="/assets/images/logo-mark.svg" type="image/svg+xml">
+
+  <link rel="stylesheet" href="/css/tokens.css">
+  <link rel="stylesheet" href="/css/base.css">
+  <link rel="stylesheet" href="/css/components.css">
+  <link rel="stylesheet" href="/css/layout.css">
+  <link rel="stylesheet" href="/css/pages/dashboard.css">
+  <link rel="stylesheet" href="/css/pages/students.css">
+  <link rel="stylesheet" href="/css/pages/registration.css">
+
+  <script type="module" src="/js/student/registration.js"></script>
+</head>
+<body class="portal is-loading" data-role="student">
+  <div class="portal-shell">
+    <aside class="portal-sidebar" id="portal-sidebar"></aside>
+
+    <div class="portal-body">
+      <header class="portal-mobilebar" id="portal-mobilebar"></header>
+      <header class="portal-topbar" id="portal-topbar"></header>
+
+      <main class="portal-main" id="main">
+        <div class="dash">
+          <div>
+            <h1 class="page-title" id="page-title">Registration form</h1>
+            <nav class="crumbs" aria-label="Breadcrumb">
+              <a href="/pages/student/dashboard.html">Student portal</a>
+              <span aria-hidden="true">/</span> <span id="crumb">Registration form</span>
+            </nav>
+          </div>
+
+          <!-- Who -->
+          <section class="card reg-who" aria-labelledby="reg-name">
+            <h2 class="reg-name" id="reg-name">Loading…</h2>
+            <p class="reg-line" id="reg-line"></p>
+            <p class="dash-muted reg-term" id="reg-term"></p>
+          </section>
+
+          <!-- S09: not available yet -->
+          <section class="card reg-wait" id="reg-wait" aria-labelledby="wait-title" hidden>
+            <h2 class="reg-wait-title" id="wait-title">Your registration form is not available yet.</h2>
+            <p class="dash-muted reg-wait-text">Your official PDF becomes available once your enrollment is confirmed and your class section is assigned.</p>
+            <div class="reg-locked" aria-disabled="true">
+              <p class="reg-locked-title">↓ Download registration form · PDF</p>
+              <p class="reg-locked-hint">Available after official enrollment</p>
+            </div>
+            <div class="reg-actions">
+              <a class="btn btn-primary" href="/pages/student/enrollment.html">Track my enrollment</a>
+              <a class="btn btn-secondary" href="/pages/student/academic.html">View academic information</a>
+            </div>
+          </section>
+
+          <!-- S09R: available -->
+          <div id="reg-ready" hidden>
+            <div class="reg-ready-head">
+              <div>
+                <h2 class="reg-ready-title">Your official registration form is ready.</h2>
+                <p class="dash-muted reg-ready-meta" id="ready-meta"></p>
+              </div>
+              <a class="btn btn-primary reg-download" id="download-link" href="/api/student/registration/pdf" download>↓ Download PDF</a>
+            </div>
+
+            <!-- On-screen copy of the PDF -->
+            <article class="card reg-paper" aria-labelledby="paper-title">
+              <div class="reg-paper-head">
+                <div>
+                  <p class="reg-university" id="paper-university"></p>
+                  <p class="reg-office" id="paper-office"></p>
+                </div>
+                <span class="badge badge-approved">Enrolled</span>
+              </div>
+              <h3 class="reg-paper-title" id="paper-title">Student registration form</h3>
+              <p class="reg-paper-who" id="paper-who"></p>
+              <p class="dash-muted reg-paper-program" id="paper-program"></p>
+              <div class="table-wrap">
+                <table class="data-table reg-table">
+                  <thead>
+                    <tr>
+                      <th scope="col">Code</th>
+                      <th scope="col">Subject</th>
+                      <th scope="col">Units</th>
+                      <th scope="col">Schedule</th>
+                      <th scope="col">Room</th>
+                    </tr>
+                  </thead>
+                  <tbody id="paper-rows"></tbody>
+                </table>
+              </div>
+              <p class="reg-total" id="paper-total"></p>
+              <p class="dash-muted reg-issued" id="paper-issued"></p>
+            </article>
+          </div>
+
+          <section class="card reg-info" aria-labelledby="info-title">
+            <h2 class="dash-card-title" id="info-title">Your official enrollment record, in one place.</h2>
+            <p class="dash-muted reg-info-text">Student details · Program and academic term · Assigned section · Registered subjects · Units and schedule</p>
+            <p class="reg-info-note">Only your own official registration form is available through your student account.</p>
+          </section>
+        </div>
+      </main>
+    </div>
+  </div>
+</body>
+</html>

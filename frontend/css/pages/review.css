@@ -1,0 +1,114 @@
+/* frontend/css/pages/review.css
+   Enrollment Management (A03), Review application (A12),
+   Document verification (A05) and the Document review dialog (DOCREVIEW). */
+
+/* ---------- Status tabs: All · Pending · Under review · ... ---------- */
+.status-tabs { display: flex; flex-wrap: wrap; gap: 12px; }
+.status-tabs button {
+  min-height: 42px;
+  padding: 0 22px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--green-900);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  cursor: pointer;
+}
+.status-tabs button strong { margin-left: 6px; }
+.status-tabs button[aria-pressed='true'] { background: var(--green-900); border-color: var(--green-900); color: #fff; }
+
+/* ---------- Filter bar ---------- */
+.queue-filters { display: grid; grid-template-columns: 2fr repeat(2, minmax(0, 1fr)); gap: 12px; padding: 18px 20px; }
+.queue-filters .input { min-height: 42px; padding-top: 6px; padding-bottom: 6px; font-size: var(--text-sm); }
+.queue-head { display: flex; align-items: baseline; gap: 24px; margin-bottom: 18px; }
+.queue-table td { padding-top: 12px; padding-bottom: 12px; }
+.queue-table .badge::before { display: none; }
+.queue-note { margin-top: 10px; }
+
+/* ---------- Review application (A12) ---------- */
+.review-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; padding: 28px 24px; }
+.review-name { font-size: 1.5rem; font-weight: 700; color: var(--green-900); }
+.review-meta { margin-top: 8px; color: var(--text-muted); font-size: var(--text-sm); }
+.review-status { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; color: var(--badge-review-text); }
+.review-status::before { content: ''; width: 10px; height: 10px; border-radius: 50%; background: currentColor; }
+.review-status[data-status='pending'] { color: var(--badge-pending-text); }
+.review-status[data-status='for_compliance'] { color: var(--badge-compliance-text); }
+.review-status[data-status='approved'] { color: var(--green-600); }
+.review-status[data-status='rejected'] { color: var(--danger); }
+
+.review-grid { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+.review-card { padding: 28px 24px; }
+.review-section + .review-section { margin-top: 28px; }
+.review-section-title { font-size: 1.15rem; font-weight: 700; color: var(--green-900); }
+.review-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px 24px; margin: 16px 0 0; }
+.review-facts .is-wide { grid-column: 1 / -1; }
+.review-facts dt { font-size: 0.6875rem; letter-spacing: 0.02em; text-transform: uppercase; }
+.review-facts dd { margin: 6px 0 0; font-size: var(--text-sm); }
+
+.review-docs { display: grid; gap: 14px; margin-top: 16px; }
+.review-doc { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 8px 18px; font-size: var(--text-sm); }
+.review-doc-name::before { content: '▤'; margin-right: 8px; color: var(--text-muted); }
+.review-doc.is-muted { color: var(--text-muted); font-size: var(--text-xs); }
+.review-doc.is-muted .review-doc-name::before { content: none; }
+.doc-state { font-size: var(--text-xs); font-weight: 500; white-space: nowrap; }
+.doc-state[data-status='verified'] { color: var(--green-600); }
+.doc-state[data-status='pending_verification'] { color: var(--badge-pending-text); }
+.doc-state[data-status='needs_resubmission'] { color: var(--danger); }
+.doc-state[data-status='missing'] { color: var(--text-muted); }
+.review-doc .manage-link { font-size: var(--text-xs); }
+.review-remarks { grid-column: 1 / -1; color: var(--danger); font-size: var(--text-xs); }
+.review-personal p { margin-top: 10px; color: var(--text-muted); font-size: var(--text-sm); }
+
+.timeline { display: grid; gap: 18px; margin: 18px 0 0; padding: 0; list-style: none; }
+.timeline-title { font-size: var(--text-sm); font-weight: 600; color: var(--green-900); }
+.timeline-title::before { content: '✓ '; }
+.timeline li:first-child .timeline-title::before { content: '● '; }
+.timeline-meta { margin-top: 4px; color: var(--text-muted); font-size: var(--text-xs); }
+.timeline-remarks { margin-top: 4px; font-size: var(--text-xs); white-space: pre-line; }
+.timeline-foot { margin-top: 22px; color: var(--text-muted); font-size: var(--text-xs); }
+
+.decision-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 18px; padding: 20px 20px; }
+.decision-bar .dash-muted { flex: 1 1 260px; }
+.decision-bar .btn { min-width: 200px; }
+
+/* ---------- Document review dialog (DOCREVIEW) ---------- */
+.dialog-doc { width: min(820px, calc(100vw - 32px)); }
+.doc-preview {
+  display: grid;
+  place-items: center;
+height: min(46vh, 520px);
+  margin-top: 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--green-50);
+  overflow: hidden;
+}
+.doc-preview iframe { width: 100%; height: 100%; border: 0; background: #fff; }
+.doc-preview img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.doc-checks { display: flex; flex-wrap: wrap; gap: 10px 24px; margin-top: 16px; }
+.doc-open { margin-top: 8px; font-size: var(--text-xs); }
+.textarea { min-height: 76px; padding-top: 10px; resize: vertical; }
+
+/* ---------- Narrow screens ---------- */
+@media (max-width: 1100px) {
+  .review-grid { grid-template-columns: minmax(0, 1fr); }
+  .queue-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .queue-filters input { grid-column: 1 / -1; }
+}
+@media (max-width: 640px) {
+  .status-tabs button { flex: 1 1 calc(50% - 12px); padding: 0 10px; }
+  .queue-filters { grid-template-columns: minmax(0, 1fr); }
+  .review-facts { grid-template-columns: minmax(0, 1fr); }
+  .review-doc { grid-template-columns: minmax(0, 1fr) auto; }
+  .decision-bar .btn { flex: 1 1 100%; }
+}
+
+
+/* ---------- Document verification (A05) ---------- */
+.doc-filters { grid-template-columns: 2fr repeat(3, minmax(0, 1fr)); }
+.section-heading { margin-bottom: 18px; }
+.stat-foot { margin-top: 10px; color: var(--text-muted); font-size: 0.6875rem; }
+.doc-rule { display: flex; flex-wrap: wrap; gap: 6px 22px; margin-top: 10px; color: var(--text-muted); font-size: var(--text-sm); }
+@media (max-width: 1100px) { .doc-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 640px) { .doc-filters { grid-template-columns: minmax(0, 1fr); } }.doc-review-wait { margin-top: 12px; }

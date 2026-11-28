@@ -1,0 +1,68 @@
+/* frontend/css/pages/settings.css
+   Institution settings (A10). Builds on students.css (form grid, cards). */
+
+.settings-lead { margin-top: 10px; font-size: var(--text-sm); }
+
+/* "40 [students]" */
+.input-suffix { position: relative; }
+.input-suffix .input { padding-right: 88px; }
+.input-suffix span {
+  position: absolute;
+  top: 50%;
+  right: 14px;
+  transform: translateY(-50%);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  pointer-events: none;
+}
+
+/* Enrollment status: a coloured dot like the design's "Open ●" */
+.status-select[data-status='open'] { color: var(--green-600); font-weight: 600; }
+.status-select[data-status='closed'] { color: var(--text-muted); }
+
+/* Notification switches */
+.settings-checks { display: grid; gap: 14px; margin-top: 20px; }
+.settings-checks .checkbox { align-items: flex-start; line-height: 1.4; }
+.settings-checks .checkbox input { flex: none; margin-top: 1px; }
+.settings-checks .is-fixed { color: var(--text-muted); cursor: default; }
+.settings-fixed-hint { margin: -8px 0 0 26px; }
+.settings-saved { min-height: 1.2em; color: var(--green-600); font-size: var(--text-xs); }
+
+/* Update password dialog */
+.pw-row { display: flex; gap: 12px; }
+.pw-row .input { flex: 1; min-width: 0; }
+.pw-show { flex: none; min-width: 80px; }
+.password-rules {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px 16px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+.password-rules li { display: flex; align-items: center; gap: 6px; }
+.password-rules li::before {
+  content: '';
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border: 1.5px solid var(--border-strong);
+  border-radius: 50%;
+}
+.password-rules li.is-met { color: var(--green-600); }
+.password-rules li.is-met::before {
+  content: '✓';
+  display: grid;
+  place-items: center;
+  border-color: var(--green-600);
+  background: var(--green-600);
+  color: #fff;
+  font-size: 9px;
+  font-weight: 700;
+}
+
+@media (max-width: 560px) {
+  .password-rules { grid-template-columns: 1fr; }
+}

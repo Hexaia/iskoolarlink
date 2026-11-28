@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dashboard – IskoolarLink Administrator</title>
+  <link rel="icon" href="/assets/images/logo-mark.svg" type="image/svg+xml">
+
+  <link rel="stylesheet" href="/css/tokens.css">
+  <link rel="stylesheet" href="/css/base.css">
+  <link rel="stylesheet" href="/css/components.css">
+  <link rel="stylesheet" href="/css/layout.css">
+  <link rel="stylesheet" href="/css/pages/dashboard.css">
+
+  <script type="module" src="/js/admin/dashboard.js"></script>
+</head>
+<body class="portal is-loading" data-role="admin">
+  <div class="portal-shell">
+    <aside class="portal-sidebar" id="portal-sidebar"></aside>
+
+    <div class="portal-body">
+      <header class="portal-mobilebar" id="portal-mobilebar"></header>
+      <header class="portal-topbar" id="portal-topbar"></header>
+
+      <main class="portal-main" id="main">
+        <div class="dash">
+          <div>
+            <h1 class="page-title">A clearer view of your campus.</h1>
+            <p class="page-subtitle">Overview / <span id="today"></span></p>
+          </div>
+
+          <!-- Four headline numbers -->
+          <section class="stat-grid" aria-label="Key figures">
+            <div class="card stat-card">
+              <p class="stat-label">Total students</p>
+              <p class="stat-value"><span class="stat-number" data-stat="totalStudents">–</span></p>
+            </div>
+            <div class="card stat-card">
+              <p class="stat-label">Currently enrolled</p>
+              <p class="stat-value"><span class="stat-number" data-stat="currentlyEnrolled">–</span><span class="stat-note">This semester</span></p>
+            </div>
+            <div class="card stat-card">
+              <p class="stat-label">Pending applications</p>
+              <p class="stat-value"><span class="stat-number" data-stat="needsReview">–</span><span class="stat-note">Needs review</span></p>
+            </div>
+            <div class="card stat-card">
+              <p class="stat-label">Approved applications</p>
+              <p class="stat-value"><span class="stat-number" data-stat="approved">–</span><span class="stat-note">This semester</span></p>
+            </div>
+          </section>
+
+          <p class="stat-strip">
+            <span><strong data-stat="rejected">–</strong>Rejected applications</span>
+            <span><strong data-stat="applicants">–</strong>Invited applicants</span>
+            <span><strong data-stat="departments">–</strong>Departments</span>
+            <span><strong data-stat="programs">–</strong>Academic programs</span>
+            <span class="is-term" id="term-label"></span>
+          </p>
+
+          <!-- Recent applications -->
+          <section class="card dash-card" aria-labelledby="recent-title">
+            <div class="dash-card-head">
+              <h2 class="dash-card-title" id="recent-title">Recent enrollment applications</h2>
+                <a class="manage-link" href="/pages/admin/applications.html">View all →</a>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr><th>Student ID</th><th>Student name</th><th>Dept.</th><th>Submitted</th><th>Status</th></tr>
+                </thead>
+                <tbody id="recent-applications"></tbody>
+              </table>
+            </div>
+            <p class="dash-empty" id="recent-empty" hidden>No applications have been submitted for this term yet.</p>
+          </section>
+
+          <!-- Activities + departments -->
+          <div class="dash-two">
+            <section class="card dash-card" aria-labelledby="activity-title">
+              <h2 class="dash-card-title" id="activity-title">Recent activities</h2>
+              <div class="activity-list" id="activities"></div>
+              <p class="dash-empty" id="activities-empty" hidden>No activity recorded yet.</p>
+            </section>
+
+            <section class="card dash-card" aria-labelledby="dept-title">
+              <h2 class="dash-card-title" id="dept-title">Department distribution</h2>
+              <div class="dept-list" id="departments"></div>
+            </section>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+</body>
+</html>

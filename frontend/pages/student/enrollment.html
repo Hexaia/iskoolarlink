@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Enrollment application – IskoolarLink Student</title>
+  <link rel="icon" href="/assets/images/logo-mark.svg" type="image/svg+xml">
+
+  <link rel="stylesheet" href="/css/tokens.css">
+  <link rel="stylesheet" href="/css/base.css">
+  <link rel="stylesheet" href="/css/components.css">
+  <link rel="stylesheet" href="/css/layout.css">
+  <link rel="stylesheet" href="/css/pages/dashboard.css">
+  <link rel="stylesheet" href="/css/pages/enrollment.css">
+
+  <script type="module" src="/js/student/enrollment.js"></script>
+</head>
+<body class="portal is-loading" data-role="student">
+  <div class="portal-shell">
+    <aside class="portal-sidebar" id="portal-sidebar"></aside>
+
+    <div class="portal-body">
+      <header class="portal-mobilebar" id="portal-mobilebar"></header>
+      <header class="portal-topbar" id="portal-topbar"></header>
+
+      <main class="portal-main" id="main">
+        <div class="dash enroll">
+          <div>
+            <h1 class="page-title">Enrollment application</h1>
+            <p class="page-subtitle" id="enroll-subtitle"></p>
+          </div>
+
+          <!-- Messages: enrollment closed, corrections requested, ... -->
+          <p class="alert enroll-notice" id="enroll-notice" role="status" hidden></p>
+
+          <!-- ===== Status of a submitted application ===== -->
+          <section class="card enroll-card enroll-status" id="status-panel" hidden aria-labelledby="status-title">
+            <p class="dash-eyebrow">Application reference</p>
+            <p class="enroll-reference" id="status-reference"></p>
+            <h2 class="enroll-title" id="status-title"></h2>
+            <p class="dash-muted" id="status-text"></p>
+          </section>
+
+          <!-- ===== Stepper (01 Personal information ... 05 Review & submit) ===== -->
+          <nav class="card enroll-stepper" id="stepper" aria-label="Application steps">
+            <ol>
+              <li data-step="1"><span class="step-num">01</span> Personal information</li>
+              <li data-step="2"><span class="step-num">02</span> Department &amp; program</li>
+              <li data-step="3"><span class="step-num">03</span> Academic information</li>
+              <li data-step="4"><span class="step-num">04</span> Upload requirements</li>
+              <li data-step="5"><span class="step-num">05</span> Review &amp; submit</li>
+            </ol>
+          </nav>
+
+          <!-- ===== STEP 1 · Personal information (E01) ===== -->
+          <form class="card enroll-card" id="step-1" data-step-panel="1" novalidate hidden>
+            <h2 class="enroll-title">Tell us about yourself.</h2>
+            <p class="dash-muted">Check that your details match your official documents. Fields marked * are required.</p>
+            <div class="enroll-grid enroll-grid-3">
+              <div class="field">
+                <label class="label" for="firstName">First name *</label>
+                <input class="input" id="firstName" name="firstName" maxlength="80" autocomplete="given-name" aria-describedby="firstName-error" required>
+                <p class="field-error" id="firstName-error"></p>
+              </div>
+              <div class="field">
+                <label class="label" for="middleName">Middle name</label>
+                <input class="input" id="middleName" name="middleName" maxlength="80" autocomplete="additional-name" aria-describedby="middleName-error">
+                <p class="field-error" id="middleName-error"></p>
+              </div>
+              <div class="field">
+                <label class="label" for="lastName">Last name *</label>
+                <input class="input" id="lastName" name="lastName" maxlength="80" autocomplete="family-name" aria-describedby="lastName-error" required>
+                <p class="field-error" id="lastName-error"></p>
+              </div>
+            </div>
+            <div class="enroll-grid">
+              <div class="field">
+                <label class="label" for="birthDate">Date of birth *</label>
+                <input class="input" id="birthDate" name="birthDate" type="date" autocomplete="bday" aria-describedby="birthDate-error" required>
+                <p class="field-error" id="birthDate-error"></p>
+              </div>
+              <div class="field">
+                <label class="label" for="gender">Gender *</label>
+                <select class="input" id="gender" name="gender" aria-describedby="gender-error" required>
+                  <option value="">Choose…</option>
+                  <option>Female</option>
+                  <option>Male</option>
+                  <option>Prefer not to say</option>
+                </select>
+                <p class="field-error" id="gender-error"></p>
+              </div>
+              <div class="field">
+                <label class="label" for="contactNumber">Contact number *</label>
+                <input class="input" id="contactNumber" name="contactNumber" type="tel" maxlength="20" autocomplete="tel"
+                       placeholder="+63 917 555 0142" aria-describedby="contactNumber-error" required>
+                <p class="field-error" id="contactNumber-error"></p>
+              </div>
+              <div class="field">
+                <label class="label" for="email">Email address *</label>
+                <input class="input" id="email" name="email" type="email" maxlength="191" autocomplete="email" aria-describedby="email-error" required>
+                <p class="field-error" id="email-error"></p>
+              </div>
+            </div>
+            <div class="field">
+              <label class="label" for="homeAddress">Home address *</label>
+              <input class="input" id="homeAddress" name="homeAddress" maxlength="255" autocomplete="street-address" aria-describedby="homeAddress-error" required>
+              <p class="field-error" id="homeAddress-error"></p>
+            </div>
+            <div class="enroll-grid enroll-grid-3">
+              <div class="field">
+                <label class="label" for="emergencyName">Emergency contact name *</label>
+                <input class="input" id="emergencyName" name="emergencyName" maxlength="150" aria-describedby="emergencyName-error" required>
+                <p class="field-error" id="emergencyName-error"></p>
+              </div>
+              <div class="field">
+                <label class="label" for="emergencyRelationship">Relationship *</label>
+                <input class="input" id="emergencyRelationship" name="emergencyRelationship" maxlength="50" placeholder="e.g. Mother"
+                       aria-describedby="emergencyRelationship-error" required>
+                <p class="field-error" id="emergencyRelationship-error"></p>
+              </div>
+              <div class="field">
+                <label class="label" for="emergencyNumber">Emergency contact number *</label>
+                <input class="input" id="emergencyNumber" name="emergencyNumber" type="tel" maxlength="20" aria-describedby="emergencyNumber-error" required>
+                <p class="field-error" id="emergencyNumber-error"></p>
+              </div>
+            </div>
+          </form>
+
+          <!-- ===== STEP 2 · Department & program (E02) ===== -->
+          <form class="card enroll-card" id="step-2" data-step-panel="2" novalidate hidden>
+            <h2 class="enroll-title">Choose your path.</h2>
+            <p class="dash-muted">Select a department to see its available programs.</p>
+            <div class="enroll-departments" id="department-buttons" role="radiogroup" aria-label="Department"></div>
+            <p class="field-error" id="departmentId-error"></p>
+            <div class="dash-banner enroll-dept-banner" id="department-banner" hidden>
+              <p class="dash-eyebrow" id="department-code"></p>
+              <p class="enroll-dept-name" id="department-name"></p>
+            </div>
+            <fieldset class="enroll-programs" id="program-list">
+              <legend class="visually-hidden">Program</legend>
+            </fieldset>
+            <p class="field-error" id="programId-error"></p>
+            <p class="field-hint">Only programs offered by your selected department are shown.</p>
+          </form>
+
+          <!-- ===== STEP 3 · Academic details (E03) ===== -->
+          <form class="card enroll-card" id="step-3" data-step-panel="3" novalidate hidden>
+            <h2 class="enroll-title">Set your academic details.</h2>
+            <p class="dash-muted">Choose the year level and student type for this application.</p>
+            <div class="enroll-grid">
+              <div class="field">
+                <label class="label" for="academicYear">Academic year</label>
+                <select class="input" id="academicYear" disabled></select>
+                <p class="field-hint">Applications are for the current term only.</p>
+              </div>
+              <div class="field">
+                <label class="label" for="semester">Semester</label>
+                <select class="input" id="semester" disabled></select>
+              </div>
+              <div class="field">
+                <label class="label" for="yearLevel">Year level *</label>
+                <select class="input" id="yearLevel" name="yearLevel" aria-describedby="yearLevel-error" required>
+                  <option value="">Choose…</option>
+                  <option value="1">1st year</option>
+                  <option value="2">2nd year</option>
+                  <option value="3">3rd year</option>
+                  <option value="4">4th year</option>
+                </select>
+                <p class="field-error" id="yearLevel-error"></p>
+              </div>
+            </div>
+            <fieldset class="dash-banner enroll-type">
+              <legend class="enroll-type-title">Choose the student type that applies to you *</legend>
+              <div class="enroll-type-options">
+                <label class="enroll-radio"><input type="radio" name="studentType" value="new"> New Student</label>
+                <label class="enroll-radio"><input type="radio" name="studentType" value="continuing"> Continuing Student</label>
+                <label class="enroll-radio"><input type="radio" name="studentType" value="transferee"> Transferee</label>
+              </div>
+              <p class="field-error" id="studentType-error"></p>
+              <p class="dash-muted">Transferees must also submit a Transcript of Records.</p>
+            </fieldset>
+          </form>
+
+          <!-- ===== STEP 4 · Upload requirements (E04) ===== -->
+          <section class="card enroll-card" id="step-4" data-step-panel="4" hidden aria-labelledby="step-4-title">
+            <h2 class="enroll-title" id="step-4-title">Make your application complete.</h2>
+            <p class="dash-muted" id="upload-rules"></p>
+            <div class="enroll-docs" id="document-list"></div>
+          </section>
+
+          <!-- ===== STEP 5 · Review & submit (E05) ===== -->
+          <form class="card enroll-card" id="step-5" data-step-panel="5" novalidate hidden>
+            <div class="enroll-review-head">
+              <h2 class="enroll-title">One final look before you submit.</h2>
+              <button type="button" class="btn btn-secondary" id="edit-info">Edit information</button>
+            </div>
+            <div id="review"></div>
+            <div class="enroll-missing" id="missing" role="alert" hidden></div>
+            <label class="checkbox enroll-confirm" id="confirm-row">
+              <input type="checkbox" name="confirmed" id="confirmed" aria-describedby="confirmed-error">
+              I confirm that the information and documents provided are complete and accurate.
+            </label>
+            <p class="field-error" id="confirmed-error"></p>
+          </form>
+
+          <!-- ===== Buttons under every step ===== -->
+          <div class="enroll-actions" id="actions" hidden>
+            <button type="button" class="btn btn-secondary" id="back-button">← Back</button>
+            <button type="button" class="btn btn-primary" id="next-button">Continue →</button>
+          </div>
+
+          <!-- ===== Submitted (E06) ===== -->
+          <section class="card enroll-card enroll-done" id="done-panel" hidden aria-labelledby="done-title">
+            <svg class="enroll-check" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <h2 class="enroll-done-title" id="done-title">Your application has been submitted.</h2>
+            <p class="dash-muted" id="done-thanks"></p>
+            <div class="dash-banner enroll-ref-box">
+              <p class="dash-eyebrow">Application reference</p>
+              <p class="enroll-reference" id="done-reference"></p>
+              <p class="dash-muted" id="done-time"></p>
+            </div>
+            <h3 class="enroll-subtitle">What happens next?</h3>
+            <ol class="enroll-next">
+              <li>The registrar verifies your uploaded requirements.</li>
+              <li>Your application is reviewed for eligibility.</li>
+              <li>You receive an update when a decision has been made.</li>
+            </ol>
+            <div class="enroll-done-actions">
+              <a class="btn btn-primary" href="/pages/student/enrollment.html">Track application</a>
+              <a class="btn btn-secondary" href="/pages/student/dashboard.html">Back to dashboard</a>
+            </div>
+          </section>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- Hidden file picker used by every "Upload" / "Replace" button -->
+  <input type="file" id="file-picker" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" hidden>
+</body>
+</html>

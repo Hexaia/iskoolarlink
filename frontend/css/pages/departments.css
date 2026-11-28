@@ -1,0 +1,66 @@
+/* frontend/css/pages/departments.css
+   Departments and programs (A04) and the "Manage DAS" dialog (DEPTDAS). */
+
+/* "04 DEPARTMENTS   08 PROGRAMS   3,842 ENROLLED STUDENTS" */
+.dept-totals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 80px;
+  color: var(--green-900);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+.dept-totals strong { margin-right: 6px; }
+
+/* ---------- Department cards ---------- */
+.dept-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; align-items: start; }
+.dept-card { padding: 24px; }
+.dept-card-head { display: flex; gap: 16px; align-items: center; }
+.dept-code {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 80px;
+  height: 60px;
+  border-radius: var(--radius-md);
+  background: var(--green-100);
+  color: var(--green-900);
+  font-size: 1.6rem;
+  font-weight: 600;
+}
+.dept-name { font-size: var(--text-sm); font-weight: 600; text-transform: uppercase; letter-spacing: 0.01em; }
+.dept-meta { margin-top: 6px; color: var(--text-muted); font-size: var(--text-xs); }
+.dept-list { display: grid; gap: 14px; margin: 22px 0 0; padding: 0 0 0 14px; font-size: var(--text-sm); }
+.dept-list li.is-closed { color: var(--text-muted); }
+.dept-closed-tag { margin-left: 6px; font-size: var(--text-xs); }
+.dept-card .btn { margin-top: 22px; min-width: 180px; }
+
+/* ---------- Manage dialog ---------- */
+.dept-programs-label {
+  margin-top: var(--space-5);
+  color: var(--green-900);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+.dept-program-list { display: grid; gap: 14px; margin-top: 12px; }
+.dept-program-list:empty { display: none; }
+.dept-program { padding: 14px; border: 1px solid var(--border); border-radius: var(--radius-md); }
+.dept-program .field { margin-top: 0; }
+.dept-program-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 16px; margin-top: 10px; font-size: var(--text-xs); color: var(--text-muted); }
+.dept-program-row { display: grid; grid-template-columns: 120px 1fr; gap: 12px; }
+.dept-program .btn-link { font-size: var(--text-xs); color: var(--danger); }
+.dept-add { margin-top: 12px; }
+.dept-note { margin-top: var(--space-4); }
+
+@media (max-width: 1000px) {
+  .dept-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 560px) {
+  .dept-totals { gap: 6px 24px; }
+  .dept-program-row { grid-template-columns: 1fr; }
+  .dept-card .btn { width: 100%; }
+}

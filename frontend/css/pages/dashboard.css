@@ -1,0 +1,143 @@
+/* frontend/css/pages/dashboard.css
+   Content of the two dashboards (A01 administrator, S01 student). */
+
+.dash { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; max-width: 1160px; }
+.dash-card { padding: 24px; }
+.dash-eyebrow {
+  color: var(--text);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+.dash-card-title { font-size: 1.15rem; font-weight: 600; }
+.dash-muted { color: var(--text-muted); font-size: var(--text-sm); }
+.dash-empty { padding: 18px 0 6px; color: var(--text-muted); font-size: var(--text-sm); }
+
+/* ---------- Admin: four stat cards ---------- */
+.stat-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+.stat-card { padding: 22px 20px; }
+.stat-label { font-size: 0.8125rem; color: var(--text); }
+.stat-value { display: flex; align-items: baseline; gap: 12px; margin-top: 10px; }
+.stat-number { font-size: 2rem; font-weight: 600; color: var(--green-900); letter-spacing: -0.01em; line-height: 1; }
+.stat-note { font-size: 0.6875rem; font-weight: 500; color: var(--green-900); }
+
+/* "42 Rejected applications  04 Departments ..." row */
+.stat-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 64px;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+.stat-strip strong { font-weight: 500; margin-right: 6px; }
+.stat-strip .is-term { color: var(--green-900); font-weight: 500; }
+
+/* ---------- Admin: recent applications table ---------- */
+.dash-card-head { display: flex; align-items: baseline; gap: 24px; margin-bottom: 18px; }
+.table-wrap { overflow-x: auto; }
+.data-table { width: 100%; border-collapse: collapse; font-size: var(--text-sm); }
+.data-table th {
+  padding: 0 12px 12px 0;
+  color: var(--text);
+  font-size: 0.6875rem;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  text-align: left;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.data-table td { padding: 10px 12px 10px 0; white-space: nowrap; }
+.data-table .badge::before { display: none; }
+
+/* ---------- Admin: activities + department bars ---------- */
+.dash-two { display: grid; grid-template-columns: 1.7fr 1fr; gap: 24px; align-items: start; }
+.activity-list { display: grid; gap: 10px; margin-top: 14px; }
+.activity-item { display: flex; gap: 24px; justify-content: space-between; font-size: var(--text-sm); color: var(--text-muted); }
+.activity-item span:first-child { display: flex; gap: 10px; align-items: baseline; }
+.activity-item span:first-child::before {
+  content: '';
+  flex: none;
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  background: var(--text-muted);
+}
+.activity-item time { flex: none; }
+
+.dept-list { display: grid; gap: 14px; margin-top: 16px; }
+.dept-row-head { display: flex; gap: 18px; font-size: var(--text-xs); }
+.dept-row-head strong { min-width: 40px; font-weight: 600; }
+.dept-bar { height: 5px; margin-top: 6px; border-radius: 3px; background: var(--green-100); overflow: hidden; }
+.dept-bar span { display: block; height: 100%; border-radius: 3px; background: var(--green-700); }
+.dept-bar.is-top span { background: var(--gold-400); }
+
+/* ---------- Student: banner ---------- */
+.dash-banner {
+  padding: 32px 28px;
+  background: rgba(232, 238, 234, 0.92);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+}
+.dash-banner-title { margin-top: 12px; font-size: clamp(1.35rem, 2vw, 1.6rem); font-weight: 600; }
+.dash-banner-facts { display: flex; flex-wrap: wrap; gap: 8px 32px; margin-top: 14px; font-size: var(--text-sm); }
+.dash-banner-facts strong { font-weight: 600; }
+
+/* ---------- Student: status + progress ---------- */
+.dash-status-row { display: grid; grid-template-columns: 1fr 1.6fr; gap: 24px; align-items: start; }
+.status-big {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+  font-size: 1.6rem;
+  font-weight: 600;
+  color: var(--status-color, var(--text-muted));
+}
+.status-big::before {
+  content: '';
+  width: 18px; height: 18px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.status-big[data-status='pending']        { --status-color: var(--badge-pending-text); }
+.status-big[data-status='under_review']   { --status-color: var(--badge-review-text); }
+.status-big[data-status='for_compliance'] { --status-color: var(--badge-compliance-text); }
+.status-big[data-status='approved'],
+.status-big[data-status='enrolled']       { --status-color: var(--green-600); }
+.status-big[data-status='rejected']       { --status-color: var(--danger); }
+.status-message { margin-top: 14px; color: var(--text-muted); font-size: var(--text-sm); }
+.dash-card .btn { margin-top: 20px; min-width: 200px; }
+
+.progress-list { display: grid; gap: 12px; margin: 16px 0 0; padding: 0; list-style: none; font-size: var(--text-sm); }
+.progress-list li { display: flex; gap: 8px; align-items: baseline; color: var(--text-muted); }
+.progress-list li .mark { flex: none; min-width: 18px; font-variant-numeric: tabular-nums; }
+.progress-list li.is-done { color: var(--text); }
+.progress-list li.is-current { color: var(--badge-review-text); font-weight: 600; }
+.progress-list li.is-blocked { color: var(--danger); font-weight: 600; }
+
+/* ---------- Student: shortcuts + bottom cards ---------- */
+.shortcut-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+.shortcut { padding: 22px 20px; }
+.shortcut-title { font-size: var(--text-md); font-weight: 600; color: var(--green-900); }
+.shortcut-text { margin-top: 6px; color: var(--text-muted); font-size: var(--text-xs); }
+.dash-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+.dash-pair .dash-card-title { margin-top: 14px; font-size: 1.4rem; }
+.dash-pair .dash-muted { margin-top: 14px; }
+
+/* ---------- Narrower screens ---------- */
+@media (max-width: 1200px) {
+  .stat-grid, .shortcut-grid { grid-template-columns: repeat(2, 1fr); }
+  .dash-two, .dash-status-row, .dash-pair { grid-template-columns: 1fr; }
+}
+@media (max-width: 560px) {
+  .dash { gap: 16px; }
+  .stat-grid { gap: 12px; }
+  .shortcut-grid { grid-template-columns: 1fr; }
+  .stat-strip { gap: 8px 24px; }
+  .dash-card .btn { width: 100%; }
+}
+
+
+/* Shortcut cards that are links */
+a.shortcut { display: block; color: inherit; text-decoration: none; }
+a.shortcut:hover { border-color: var(--green-700); text-decoration: none; }

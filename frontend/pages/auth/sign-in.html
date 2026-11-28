@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sign in – IskoolarLink</title>
+  <link rel="icon" href="/assets/images/logo-mark.svg" type="image/svg+xml">
+
+  <link rel="stylesheet" href="/css/tokens.css">
+  <link rel="stylesheet" href="/css/base.css">
+  <link rel="stylesheet" href="/css/components.css">
+  <link rel="stylesheet" href="/css/pages/auth.css">
+
+  <script type="module" src="/js/auth/sign-in.js"></script>
+</head>
+<body>
+  <div class="auth">
+
+    <!-- ===== Left: university panel (desktop and tablet) ===== -->
+    <aside class="auth-side">
+      <p class="auth-side-university">Cavite State University</p>
+      <p class="auth-side-campus">Silang Campus</p>
+
+      <p class="auth-side-motto">Truth, Integrity, Excellence, and Service</p>
+      <p class="auth-side-system">Student Information and Enrollment Management System</p>
+      <p class="auth-side-text">
+        A simpler way to manage your academic journey, from your first application to your next milestone.
+      </p>
+      <p class="auth-side-tagline">One university. Every possibility.</p>
+      <p class="auth-side-footer">© <span data-year>2026</span> Cavite State University · Office of the Registrar</p>
+
+      <img class="auth-side-statue" src="/assets/images/statue.png" alt="">
+    </aside>
+
+    <!-- ===== Mobile top bar ===== -->
+    <header class="auth-topbar">
+      <a href="/" aria-label="IskoolarLink home">
+        <img src="/assets/images/logo-mark.svg" alt="" width="30" height="30">
+      </a>
+    </header>
+
+    <!-- ===== Right: the sign-in form ===== -->
+    <main class="auth-main">
+      <p class="auth-mobile-greeting" aria-hidden="true">Welcome back.</p>
+
+      <section class="auth-card" aria-labelledby="auth-title">
+        <p class="auth-eyebrow" data-portal-text="eyebrow">Student portal</p>
+        <h1 class="auth-title" id="auth-title" data-portal-text="title">Welcome to your next chapter.</h1>
+        <p class="auth-subtitle" data-portal-text="subtitle">Sign in to access your student portal.</p>
+
+        <!-- Messages such as "Your account is active" appear here. -->
+        <div class="alert alert-success auth-notice" id="notice" role="status" hidden></div>
+
+        <!-- Desktop: two tabs. Mobile: one "Switch to..." button. -->
+        <div class="auth-tabs" role="tablist" aria-label="Choose how to sign in">
+          <button type="button" class="auth-tab" role="tab" id="tab-student" data-portal="student" aria-selected="true">Student login</button>
+          <button type="button" class="auth-tab" role="tab" id="tab-admin" data-portal="admin" aria-selected="false">Administrator login</button>
+        </div>
+        <button type="button" class="btn btn-secondary btn-block auth-switch" id="switch-portal">Switch to administrator login</button>
+
+        <form id="sign-in-form" novalidate>
+          <div class="field">
+            <label class="label" for="identifier" data-portal-text="label">Email address or Student ID</label>
+            <input class="input" id="identifier" name="identifier" type="text"
+                   autocomplete="username" autocapitalize="none" spellcheck="false"
+                   placeholder="Enter your email or Student ID"
+                   aria-describedby="identifier-error" required>
+            <p class="field-error" id="identifier-error"></p>
+          </div>
+
+          <div class="field">
+            <label class="label" for="password">Password</label>
+            <div class="auth-password-row">
+              <input class="input" id="password" name="password" type="password"
+                     autocomplete="current-password" placeholder="Enter your password"
+                     aria-describedby="password-error" required>
+              <button type="button" class="btn btn-secondary auth-show" id="toggle-password"
+                      aria-controls="password" aria-pressed="false" aria-label="Show password">Show</button>
+            </div>
+            <p class="field-error" id="password-error"></p>
+          </div>
+
+          <div class="auth-options">
+            <label class="checkbox">
+              <input type="checkbox" name="rememberMe" id="remember-me">
+              Remember me
+            </label>
+            <button type="button" class="btn btn-secondary auth-forgot" id="open-forgot">Forgot password?</button>
+          </div>
+
+          <button type="submit" class="btn btn-primary btn-block auth-submit" id="sign-in-button">Sign in</button>
+        </form>
+
+        <p class="auth-legal">
+          By signing in, you agree to the university's acceptable use and student data privacy policies.
+        </p>
+      </section>
+    </main>
+  </div>
+
+  <!-- ===== "Reset your password" dialog (FORGOT and RESETLINK screens) ===== -->
+  <dialog class="dialog" id="forgot-dialog" aria-labelledby="forgot-title">
+    <!-- Step 1: ask for the email -->
+    <form id="forgot-form" novalidate data-step="ask">
+      <div class="dialog-header">
+        <h2 class="dialog-title" id="forgot-title">Reset your password</h2>
+        <button type="button" class="dialog-close" data-dialog-close aria-label="Close">×</button>
+      </div>
+      <div class="dialog-body">
+        <p class="dialog-text">Enter your email address. We'll send you a link to reset your password.</p>
+        <div class="field">
+          <label class="label" for="forgot-email">Email address</label>
+          <input class="input" id="forgot-email" name="email" type="email" autocomplete="email"
+                 placeholder="name@example.edu" aria-describedby="email-error" required>
+          <p class="field-error" id="email-error"></p>
+        </div>
+      </div>
+      <div class="dialog-actions">
+        <button type="submit" class="btn btn-primary" id="forgot-submit">Send reset link</button>
+      </div>
+    </form>
+
+    <!-- Step 2: confirmation -->
+    <div id="forgot-done" hidden>
+      <div class="dialog-header">
+        <h2 class="dialog-title">Check your email.</h2>
+        <button type="button" class="dialog-close" data-dialog-close aria-label="Close">×</button>
+      </div>
+      <div class="dialog-body">
+        <p class="dialog-text" id="forgot-done-text">
+          If an active account uses that email, a password reset link has been sent to it.
+        </p>
+      </div>
+      <div class="dialog-actions">
+        <button type="button" class="btn btn-primary" data-dialog-close>Back to sign in</button>
+      </div>
+    </div>
+  </dialog>
+</body>
+</html>

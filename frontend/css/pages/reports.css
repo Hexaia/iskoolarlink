@@ -1,0 +1,23 @@
+/* frontend/css/pages/reports.css
+   Reports page (admin). Builds on dashboard.css and users.css. */
+
+.report-term { display: grid; gap: 8px; max-width: 520px; }
+.report-note { font-size: var(--text-xs); }
+
+.report-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px 20px; margin-bottom: 18px; }
+.report-sub { margin-top: 4px; font-size: var(--text-sm); }
+.dash-card .report-download { margin-top: 0; min-width: 0; }
+
+.report-table td, .report-table th { vertical-align: middle; }
+.report-table .num { text-align: right; white-space: nowrap; }
+.report-table .code { margin-right: 6px; color: var(--green-900); font-weight: 600; }
+.data-table.report-table tfoot td { border-top: 2px solid var(--green-900); color: var(--green-900); font-weight: 700; }
+.data-table.report-table .group td { background: var(--green-50); color: var(--green-900); font-weight: 600; }
+.report-table .indent { padding-left: 28px; }
+
+.report-section { max-width: 420px; margin-bottom: 16px; }
+.report-empty { font-size: var(--text-sm); }
+
+@media (max-width: 720px) {
+  .dash-card .report-download { width: 100%; }
+}

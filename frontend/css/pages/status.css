@@ -1,0 +1,35 @@
+/* frontend/css/pages/status.css
+   Simple full-screen message pages (404 "page not found"). */
+
+.status-page {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: var(--space-6);
+}
+.status-card {
+  width: min(460px, 100%);
+  text-align: center;
+  padding: var(--space-10) var(--space-8);
+}
+.status-mark {
+  margin: 0 auto var(--space-4);
+  padding: 6px;
+  border-radius: var(--radius-md);
+  background: var(--green-900);
+}
+.status-code {
+  color: var(--gold-400);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  letter-spacing: 0.2em;
+}
+.status-title { margin-top: var(--space-2); font-size: var(--text-xl); }
+.status-text { margin-top: var(--space-3); color: var(--text-muted); font-size: var(--text-sm); }
+.status-actions {
+  display: flex;
+  justify-content: center;
+  gap: var(--space-3);
+  margin-top: var(--space-6);
+}

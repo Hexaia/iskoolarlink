@@ -1,0 +1,73 @@
+/* frontend/css/tokens.css
+   Design tokens: the IskoolarLink colors, font, sizes and shadows,
+   sampled from the Figma screens. Every other stylesheet uses these
+   variables, so changing a color here changes it everywhere. */
+
+/* Inter, stored locally so the app works offline.
+   One "variable" file contains every weight from 100 to 900. */
+@font-face {
+  font-family: 'Inter';
+  src: url('../assets/fonts/Inter-Variable.ttf') format('truetype');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  /* ---- Brand greens (Cavite State University-inspired) ---- */
+  --green-950: #0c2c1f;
+  --green-900: #123d2c;   /* primary buttons, titles, sign-in panel */
+  --green-800: #1a4a35;
+  --green-700: #255640;   /* active menu item, progress bars */
+  --green-600: #276347;   /* "verified / approved" text */
+  --green-100: #e8eeea;   /* soft green panels and banners */
+  --green-50:  #f1f5f2;
+
+  /* ---- Gold accents ---- */
+  --gold-500: #e6c63c;    /* landing tagline, logo yellow */
+  --gold-400: #d6b776;    /* chart bars, "Silang Campus" accents */
+  --gold-text-on-dark: #e3c977;
+
+  /* ---- Neutrals ---- */
+  --page-bg: #f5f4ef;     /* warm off-white page background */
+  --surface: #ffffff;     /* cards, inputs */
+  --border: #e2e7e1;      /* card and input borders */
+  --border-strong: #c9d2cb;
+  --text: #1c2b24;        /* body text */
+  --text-muted: #66756d;  /* helper text, labels */
+  --text-on-dark: #ffffff;
+
+  /* ---- Feedback ---- */
+  --danger: #a63934;
+  --danger-bg: #f9eae7;
+  --focus-ring: 0 0 0 3px rgba(37, 86, 64, 0.35);
+
+  /* ---- Status badges (A01, A03, S04 screens) ---- */
+  --badge-pending-bg: #fff6d9;      --badge-pending-text: #8b6b20;
+  --badge-review-bg: #eaf3fa;       --badge-review-text: #32678f;
+  --badge-compliance-bg: #fff0e3;   --badge-compliance-text: #9d642f;
+  --badge-approved-bg: #e7f1e9;     --badge-approved-text: #276347;
+  --badge-rejected-bg: #f9eae7;     --badge-rejected-text: #a63934;
+  --badge-neutral-bg: #eef0ee;      --badge-neutral-text: #66756d;
+
+  /* ---- Type ---- */
+  --font: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+  --text-xs: 0.75rem;    /* 12px */
+  --text-sm: 0.875rem;   /* 14px */
+  --text-md: 1rem;       /* 16px */
+  --text-lg: 1.125rem;   /* 18px */
+  --text-xl: 1.375rem;   /* 22px */
+  --text-2xl: 1.75rem;   /* 28px */
+  --text-3xl: 2.25rem;   /* 36px */
+
+  /* ---- Spacing, corners, shadows ---- */
+  --space-1: 4px;  --space-2: 8px;  --space-3: 12px; --space-4: 16px;
+  --space-5: 20px; --space-6: 24px; --space-8: 32px; --space-10: 40px;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-pill: 999px;
+  --shadow-sm: 0 1px 2px rgba(18, 61, 44, 0.06);
+  --shadow-md: 0 6px 20px rgba(18, 61, 44, 0.10);
+  --shadow-lg: 0 18px 48px rgba(12, 44, 31, 0.22);
+}

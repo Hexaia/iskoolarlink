@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Institution settings – IskoolarLink Administrator</title>
+  <link rel="icon" href="/assets/images/logo-mark.svg" type="image/svg+xml">
+
+  <link rel="stylesheet" href="/css/tokens.css">
+  <link rel="stylesheet" href="/css/base.css">
+  <link rel="stylesheet" href="/css/components.css">
+  <link rel="stylesheet" href="/css/layout.css">
+  <link rel="stylesheet" href="/css/pages/dashboard.css">
+  <link rel="stylesheet" href="/css/pages/users.css">
+  <link rel="stylesheet" href="/css/pages/review.css">
+  <link rel="stylesheet" href="/css/pages/students.css">
+  <link rel="stylesheet" href="/css/pages/settings.css">
+
+  <script type="module" src="/js/admin/settings.js"></script>
+</head>
+<body class="portal is-loading" data-role="admin">
+  <div class="portal-shell">
+    <aside class="portal-sidebar" id="portal-sidebar"></aside>
+
+    <div class="portal-body">
+      <header class="portal-mobilebar" id="portal-mobilebar"></header>
+      <header class="portal-topbar" id="portal-topbar"></header>
+
+      <main class="portal-main" id="main">
+        <div class="dash">
+          <div class="page-head">
+            <div>
+              <h1 class="page-title">Institution settings</h1>
+              <p class="page-subtitle">Configure your academic calendar, enrollment period, and account preferences.</p>
+            </div>
+          </div>
+
+          <!-- ============ ACADEMIC CALENDAR ============ -->
+          <form class="card profile-card add-form" id="calendar-form" novalidate aria-labelledby="calendar-title">
+            <h2 class="review-section-title" id="calendar-title">Academic calendar</h2>
+            <p class="dash-muted settings-lead">These settings apply across both administrator and student portals.</p>
+
+            <div class="form-grid form-grid-2">
+              <div class="field">
+                <label class="label" for="cal-year">Current academic year</label>
+                <select class="input" id="cal-year" name="academicYear" aria-describedby="academicYear-error"></select>
+                <p class="field-error" id="academicYear-error"></p>
+              </div>
+              <div class="field">
+                <label class="label" for="cal-semester">Current semester</label>
+                <select class="input" id="cal-semester" name="semester" aria-describedby="semester-error">
+                  <option value="first">First semester</option>
+                  <option value="second">Second semester</option>
+                  <option value="midyear">Midyear</option>
+                </select>
+                <p class="field-error" id="semester-error"></p>
+              </div>
+
+              <div class="field">
+                <label class="label" for="cal-opens">Enrollment opens</label>
+                <input class="input" id="cal-opens" name="enrollmentOpens" type="date" aria-describedby="enrollmentOpens-error">
+                <p class="field-error" id="enrollmentOpens-error"></p>
+              </div>
+              <div class="field">
+                <label class="label" for="cal-closes">Enrollment closes</label>
+                <input class="input" id="cal-closes" name="enrollmentCloses" type="date" aria-describedby="enrollmentCloses-error">
+                <p class="field-error" id="enrollmentCloses-error"></p>
+              </div>
+
+              <div class="field">
+                <label class="label" for="cal-capacity">Default section capacity</label>
+                <div class="input-suffix">
+                  <input class="input" id="cal-capacity" name="defaultSectionCapacity" type="number" min="1" max="200"
+                         step="1" inputmode="numeric" aria-describedby="capacity-hint defaultSectionCapacity-error">
+                  <span aria-hidden="true">students</span>
+                </div>
+                <p class="field-hint" id="capacity-hint">Pre-filled when you create a section.</p>
+                <p class="field-error" id="defaultSectionCapacity-error"></p>
+              </div>
+              <div class="field">
+                <label class="label" for="cal-status">Enrollment status</label>
+                <select class="input status-select" id="cal-status" name="enrollmentStatus" aria-describedby="status-hint enrollmentStatus-error">
+                  <option value="open">Open</option>
+                  <option value="closed">Closed</option>
+                </select>
+                <p class="field-hint" id="status-hint"></p>
+                <p class="field-error" id="enrollmentStatus-error"></p>
+              </div>
+            </div>
+
+            <p class="edit-note" id="term-note" hidden></p>
+
+            <div class="add-actions">
+              <button type="submit" class="btn btn-primary" id="calendar-submit">Save changes</button>
+            </div>
+          </form>
+
+          <!-- ============ NOTIFICATIONS AND SECURITY ============ -->
+          <section class="card profile-card" aria-labelledby="notify-title">
+            <h2 class="review-section-title" id="notify-title">Notifications and security</h2>
+            <form class="settings-checks" id="notify-form">
+              <label class="checkbox">
+                <input type="checkbox" name="notifyAdminsNewApplication">
+                Email administrators when a new application is submitted
+              </label>
+              <label class="checkbox">
+                <input type="checkbox" name="notifyStudentsStatusChange">
+                Notify students when their application status changes
+              </label>
+              <label class="checkbox is-fixed">
+                <input type="checkbox" checked disabled aria-describedby="fixed-hint">
+                Require confirmation before archiving or rejecting records
+              </label>
+              <p class="field-hint settings-fixed-hint" id="fixed-hint">Always on: archiving and rejecting always ask you to confirm and give a reason.</p>
+              <p class="settings-saved" id="notify-status" role="status" aria-live="polite"></p>
+            </form>
+            <div class="add-actions">
+              <button type="button" class="btn btn-secondary" id="password-button">Update password</button>
+            </div>
+          </section>
+
+          <!-- ============ INSTITUTION DETAILS ============ -->
+          <form class="card profile-card add-form" id="institution-form" novalidate aria-labelledby="institution-title">
+            <h2 class="review-section-title" id="institution-title">Institution details</h2>
+            <p class="dash-muted settings-lead">Shown in page headers, emails, “Contact the registrar” and the registration form.</p>
+
+            <div class="form-grid form-grid-2">
+              <div class="field">
+                <label class="label" for="inst-university">University name</label>
+                <input class="input" id="inst-university" name="universityName" maxlength="120" aria-describedby="universityName-error">
+                <p class="field-error" id="universityName-error"></p>
+              </div>
+              <div class="field">
+                <label class="label" for="inst-campus">Campus name</label>
+                <input class="input" id="inst-campus" name="campusName" maxlength="120" aria-describedby="campusName-error">
+                <p class="field-error" id="campusName-error"></p>
+              </div>
+              <div class="field">
+                <label class="label" for="inst-office">Registrar’s office</label>
+                <input class="input" id="inst-office" name="registrarOfficeName" maxlength="120" aria-describedby="registrarOfficeName-error">
+                <p class="field-error" id="registrarOfficeName-error"></p>
+              </div>
+              <div class="field">
+                <label class="label" for="inst-email">Registrar email</label>
+                <input class="input" id="inst-email" name="registrarEmail" type="email" maxlength="191" aria-describedby="registrarEmail-error">
+                <p class="field-error" id="registrarEmail-error"></p>
+              </div>
+              <div class="field">
+                <label class="label" for="inst-hours">Office hours</label>
+                <input class="input" id="inst-hours" name="registrarOfficeHours" maxlength="120" aria-describedby="registrarOfficeHours-error">
+                <p class="field-error" id="registrarOfficeHours-error"></p>
+              </div>
+            </div>
+
+            <div class="add-actions">
+              <button type="submit" class="btn btn-primary" id="institution-submit">Save details</button>
+            </div>
+          </form>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- ============ UPDATE PASSWORD ============ -->
+  <dialog class="dialog" id="password-dialog" aria-labelledby="password-title">
+    <div class="dialog-header">
+      <h2 class="dialog-title" id="password-title">Update password</h2>
+      <button type="button" class="dialog-close" data-dialog-close aria-label="Close">×</button>
+    </div>
+    <form id="password-form" novalidate>
+      <div class="dialog-body">
+        <p class="dialog-text">Your other signed-in devices will be signed out. This device stays signed in.</p>
+        <div class="field">
+          <label class="label" for="pw-current">Current password</label>
+          <div class="pw-row">
+            <input class="input" id="pw-current" name="currentPassword" type="password" autocomplete="current-password"
+                   aria-describedby="currentPassword-error" required>
+            <button type="button" class="btn btn-secondary pw-show" id="toggle-current" aria-controls="pw-current"
+                    aria-pressed="false" aria-label="Show password">Show</button>
+          </div>
+          <p class="field-error" id="currentPassword-error"></p>
+        </div>
+        <div class="field">
+          <label class="label" for="pw-new">New password</label>
+          <div class="pw-row">
+            <input class="input" id="pw-new" name="password" type="password" autocomplete="new-password"
+                   aria-describedby="password-error pw-rules" required>
+            <button type="button" class="btn btn-secondary pw-show" id="toggle-new" aria-controls="pw-new"
+                    aria-pressed="false" aria-label="Show password">Show</button>
+          </div>
+          <p class="field-error" id="password-error"></p>
+          <ul class="password-rules" id="pw-rules" aria-label="Password rules">
+            <li data-rule="length">At least 12 characters <span class="visually-hidden"></span></li>
+            <li data-rule="upper">An uppercase letter <span class="visually-hidden"></span></li>
+            <li data-rule="lower">A lowercase letter <span class="visually-hidden"></span></li>
+            <li data-rule="number">A number <span class="visually-hidden"></span></li>
+            <li data-rule="symbol">A symbol, such as ! @ # or - <span class="visually-hidden"></span></li>
+          </ul>
+        </div>
+        <div class="field">
+          <label class="label" for="pw-confirm">Confirm new password</label>
+          <input class="input" id="pw-confirm" name="confirmPassword" type="password" autocomplete="new-password"
+                 aria-describedby="confirmPassword-error" required>
+          <p class="field-error" id="confirmPassword-error"></p>
+        </div>
+      </div>
+      <div class="dialog-actions">
+        <button type="button" class="btn btn-secondary" data-dialog-close>Cancel</button>
+        <button type="submit" class="btn btn-primary" id="password-submit">Update password</button>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>

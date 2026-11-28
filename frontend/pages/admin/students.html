@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Student directory – IskoolarLink Administrator</title>
+  <link rel="icon" href="/assets/images/logo-mark.svg" type="image/svg+xml">
+
+  <link rel="stylesheet" href="/css/tokens.css">
+  <link rel="stylesheet" href="/css/base.css">
+  <link rel="stylesheet" href="/css/components.css">
+  <link rel="stylesheet" href="/css/layout.css">
+  <link rel="stylesheet" href="/css/pages/dashboard.css">
+  <link rel="stylesheet" href="/css/pages/users.css">
+  <link rel="stylesheet" href="/css/pages/review.css">
+  <link rel="stylesheet" href="/css/pages/students.css">
+
+  <script type="module" src="/js/admin/students.js"></script>
+</head>
+<body class="portal is-loading" data-role="admin">
+  <div class="portal-shell">
+    <aside class="portal-sidebar" id="portal-sidebar"></aside>
+
+    <div class="portal-body">
+      <header class="portal-mobilebar" id="portal-mobilebar"></header>
+      <header class="portal-topbar" id="portal-topbar"></header>
+
+      <main class="portal-main" id="main">
+        <div class="dash">
+          <div class="page-head">
+            <div>
+              <h1 class="page-title">Student directory</h1>
+              <p class="page-subtitle">Manage student records across all four departments.</p>
+            </div>
+            <a class="btn btn-primary page-head-action" href="/pages/admin/student-new.html">+ Add new student</a>
+          </div>
+
+          <!-- Four headline numbers (for the chosen academic term) -->
+          <section class="stat-grid" aria-label="Student figures">
+            <div class="card stat-card">
+              <p class="stat-label">All students</p>
+              <p class="stat-value"><span class="stat-number" id="stat-total">–</span><span class="stat-note">Across campus</span></p>
+            </div>
+            <div class="card stat-card">
+              <p class="stat-label">Enrolled</p>
+              <p class="stat-value"><span class="stat-number" id="stat-enrolled">–</span><span class="stat-note" id="stat-enrolled-pct"></span></p>
+            </div>
+            <div class="card stat-card">
+              <p class="stat-label">Not yet enrolled</p>
+              <p class="stat-value"><span class="stat-number" id="stat-not">–</span><span class="stat-note" id="stat-not-pct"></span></p>
+            </div>
+            <div class="card stat-card">
+              <p class="stat-label">Archived records</p>
+              <p class="stat-value">
+                <span class="stat-number" id="stat-archived">–</span>
+                <button type="button" class="stat-link" id="view-archive">View archive →</button>
+              </p>
+            </div>
+          </section>
+
+          <!-- Filters -->
+          <form class="card queue-filters student-filters" id="filters" role="search">
+            <label class="visually-hidden" for="filter-search">Search name or Student ID</label>
+            <input class="input" id="filter-search" name="search" type="search" maxlength="100"
+                   placeholder="Search name or Student ID" autocomplete="off">
+            <label class="visually-hidden" for="filter-department">Department</label>
+            <select class="input" id="filter-department" name="departmentId">
+              <option value="">Department: All</option>
+            </select>
+            <label class="visually-hidden" for="filter-program">Program</label>
+            <select class="input" id="filter-program" name="programId">
+              <option value="">Program: All</option>
+            </select>
+            <label class="visually-hidden" for="filter-status">Status</label>
+            <select class="input" id="filter-status" name="status">
+              <option value="">Status: All</option>
+              <option value="enrolled">Enrolled</option>
+              <option value="approved">Approved (no section yet)</option>
+              <option value="under_review">Under Review</option>
+              <option value="pending">Pending</option>
+              <option value="for_compliance">For Compliance</option>
+              <option value="rejected">Rejected</option>
+              <option value="not_submitted">Draft (not submitted)</option>
+              <option value="not_applied">Not applied</option>
+            </select>
+            <label class="visually-hidden" for="filter-term">Academic term</label>
+            <select class="input" id="filter-term" name="termId"></select>
+          </form>
+
+          <!-- Directory table -->
+          <section class="card dash-card" aria-labelledby="list-title">
+            <div class="queue-head">
+              <h2 class="dash-card-title" id="list-title">All students</h2>
+              <button type="button" class="manage-link" id="list-reset">View all →</button>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table accounts-table queue-table student-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Student ID</th>
+                    <th scope="col">Full name</th>
+                    <th scope="col">Dept.</th>
+                    <th scope="col">Program</th>
+                    <th scope="col">Year</th>
+                    <th scope="col" id="status-head">Status</th>
+                    <th scope="col">Action</th>
+                  </tr>
+                </thead>
+                <tbody id="students"></tbody>
+              </table>
+            </div>
+
+            <!-- EMPTY: No matching records -->
+            <div class="list-empty" id="students-empty" hidden>
+              <p class="list-empty-title">No matching records</p>
+              <p class="dash-muted">Try another name, Student ID, department, or academic year.</p>
+              <button type="button" class="btn btn-primary" id="clear-filters">Clear search and filters</button>
+            </div>
+
+            <div class="pager">
+              <p class="pager-count" id="pager-count" aria-live="polite"></p>
+              <nav class="pager-pages" id="pager-pages" aria-label="Pages"></nav>
+            </div>
+          </section>
+
+          <section class="dash-banner" aria-labelledby="protect-title">
+            <h2 class="roles-title" id="protect-title">Your students’ information, protected.</h2>
+            <p class="dash-muted queue-note">Student records are available only to authorized staff. All changes are recorded in the activity history.</p>
+          </section>
+        </div>
+      </main>
+    </div>
+  </div>
+</body>
+</html>

@@ -1,0 +1,40 @@
+/* frontend/css/pages/academic.css
+   Student "Academic information" (S05). */
+
+.acad-program { padding: 30px 28px; background: var(--green-50); }
+.acad-dept-code { color: var(--green-900); font-size: var(--text-xs); font-weight: 700; letter-spacing: 0.04em; }
+.acad-program-name { margin-top: 20px; color: var(--green-900); font-size: 1.75rem; font-weight: 700; line-height: 1.25; }
+.acad-dept-name { margin-top: 14px; }
+.acad-facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px 24px; margin: 26px 0 0; }
+.acad-facts dt { color: var(--text-muted); font-size: 0.6875rem; letter-spacing: 0.02em; text-transform: uppercase; }
+.acad-facts dd { margin: 6px 0 0; font-size: var(--text-sm); }
+.acad-status { display: inline-flex; align-items: center; gap: 6px; }
+.acad-status::before { content: ''; width: 9px; height: 9px; border-radius: 50%; background: currentColor; }
+.acad-status[data-status='enrolled'], .acad-status[data-status='approved'] { color: var(--green-600); }
+.acad-status[data-status='for_compliance'], .acad-status[data-status='rejected'] { color: var(--danger); }
+
+.acad-classes { padding: 30px 28px; }
+.acad-classes-title { color: var(--green-900); font-size: 1.35rem; font-weight: 700; }
+.acad-classes-text { margin-top: 16px; }
+.acad-meta { margin-top: 14px; color: var(--text-muted); font-size: var(--text-xs); text-transform: none; }
+.acad-classes .table-wrap { margin-top: 18px; }
+.acad-table td, .acad-table th { vertical-align: top; }
+.acad-table tbody td:first-child { color: var(--green-900); font-weight: 600; white-space: nowrap; }
+.acad-table tfoot th, .acad-table tfoot td { padding-top: 14px; border-top: 1px solid var(--border-strong); font-weight: 700; }
+.acad-when { display: block; white-space: nowrap; }
+.acad-tba { color: var(--text-muted); }
+.acad-track { margin-top: 22px; min-width: 230px; }
+
+.acad-record { padding: 28px 24px; }
+.acad-record-text { margin-top: 16px; font-size: var(--text-sm); }
+.acad-contact { margin-top: 14px; color: var(--green-900); font-size: var(--text-sm); }
+.acad-actions { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 24px; }
+.acad-actions .btn { min-width: 230px; }
+
+@media (max-width: 860px) {
+  .acad-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 560px) {
+  .acad-program-name { font-size: 1.4rem; }
+  .acad-actions .btn, .acad-track { width: 100%; min-width: 0; }
+}

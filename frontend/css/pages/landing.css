@@ -1,0 +1,101 @@
+/* frontend/css/pages/landing.css
+   The landing page (FRONT screen): campus photo with a green overlay,
+   the CvSU badge top-left, the IskoolarLink logo (which already
+   contains the tagline) and the Get Started button.
+   Sizes scale with the window HEIGHT, so everything fits on one
+   screen - from short laptop windows to tall monitors - without
+   scrolling. */
+
+.landing {
+  position: relative;
+  height: 100vh;                 /* exactly one screen... */
+  height: 100dvh;                /* ...also correct on phones with toolbars */
+  min-height: 480px;             /* only very tiny windows may scroll */
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  color: var(--text-on-dark);
+  background-color: #2b6a4c;          /* the green the photo is tinted with */
+  background-blend-mode: multiply;    /* colour the photo instead of covering it */
+  background-image: url('../../assets/images/bg-landing.jpg');
+  background-size: cover;
+  background-position: center;
+  isolation: isolate;
+}
+
+/* The deep green tint over the photo (matches the Figma FRONT screen). */
+/* A lighter darkening layer, just enough for the text and logo to stand out. */
+.landing::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(
+    180deg,
+    rgba(10, 40, 28, 0.55) 0%,
+    rgba(10, 40, 28, 0.40) 50%,
+    rgba(10, 40, 28, 0.62) 100%
+  );
+}
+
+/* ---- Top-left university badge ---- */
+.landing-brand {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding: clamp(16px, 5vh, 56px) clamp(20px, 3vw, 44px) 0;
+}
+.landing-brand-mark {
+  display: grid;
+  place-items: center;
+  width: clamp(42px, 6vh, 54px);
+  height: clamp(42px, 6vh, 54px);
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  border-radius: var(--radius-md);
+}
+.landing-brand-mark img { width: 58%; height: 58%; object-fit: contain; }
+.landing-brand-name { font-size: 1.25rem; font-weight: 600; letter-spacing: 0.1px; line-height: 1.25; }
+.landing-brand-campus {
+  font-size: var(--text-xs);
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+  opacity: 0.85;
+}
+
+/* ---- Centre: logo (with its tagline) and the button ---- */
+.landing-hero {
+  flex: 1;
+  min-height: 0;                 /* lets the logo shrink inside the flex column */
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(20px, 7vh, 88px);   /* space between logo and button */
+  padding: clamp(8px, 2vh, 24px) var(--space-6) clamp(24px, 8vh, 88px);
+  text-align: center;
+}
+.landing-logo {
+  flex: 0 1 auto;
+  min-height: 0;
+  width: auto;
+  height: auto;
+  max-width: min(560px, 70vw);   /* at most 560 px wide */
+  max-height: 40vh;              /* at most 40% of the window height */
+  object-fit: contain;
+}
+.landing-cta {
+  flex: none;
+  min-width: 168px;                              /* was 210px */
+  min-height: clamp(40px, 5vh, 48px);            /* was up to 54px */
+  padding: 0 28px;
+  font-size: clamp(1rem, 1.9vh, 1.125rem);       /* 16-18px, was up to 22px */
+  font-weight: 600;
+}
+
+/* ---- Phones ---- */
+@media (max-width: 640px) {
+  .landing-brand-name { font-size: 1.05rem; }
+  .landing-logo { max-width: 90vw; max-height: 44vh; }
+  .landing-cta { min-width: 150px; }
+}

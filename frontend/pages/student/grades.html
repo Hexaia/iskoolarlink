@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>My grades – IskoolarLink Student</title>
+  <link rel="icon" href="/assets/images/logo-mark.svg" type="image/svg+xml">
+
+  <link rel="stylesheet" href="/css/tokens.css">
+  <link rel="stylesheet" href="/css/base.css">
+  <link rel="stylesheet" href="/css/components.css">
+  <link rel="stylesheet" href="/css/layout.css">
+  <link rel="stylesheet" href="/css/pages/dashboard.css">
+  <link rel="stylesheet" href="/css/pages/students.css">
+  <link rel="stylesheet" href="/css/pages/grades-student.css">
+
+  <script type="module" src="/js/student/grades.js"></script>
+</head>
+<body class="portal is-loading" data-role="student">
+  <div class="portal-shell">
+    <aside class="portal-sidebar" id="portal-sidebar"></aside>
+
+    <div class="portal-body">
+      <header class="portal-mobilebar" id="portal-mobilebar"></header>
+      <header class="portal-topbar" id="portal-topbar"></header>
+
+      <main class="portal-main" id="main">
+        <div class="dash">
+          <div>
+            <h1 class="page-title">My grades</h1>
+            <nav class="crumbs" aria-label="Breadcrumb">
+              <a href="/pages/student/dashboard.html">Student portal</a>
+              <span aria-hidden="true">/</span> <span>My grades</span>
+            </nav>
+          </div>
+
+          <!-- Term pickers (open the "Academic term" dialog) -->
+          <div class="term-pickers">
+            <button type="button" class="card term-picker" id="pick-year" aria-haspopup="dialog">–</button>
+            <button type="button" class="card term-picker" id="pick-semester" aria-haspopup="dialog">–</button>
+          </div>
+
+          <!-- Three figures -->
+          <section class="grade-cards" aria-label="Term summary">
+            <div class="card grade-card">
+              <p class="grade-card-label">General weighted average</p>
+              <p class="grade-card-value" id="gwa">—</p>
+              <p class="dash-muted grade-card-note" id="gwa-note">Available after grades are released</p>
+            </div>
+            <div class="card grade-card">
+              <p class="grade-card-label">Units earned</p>
+              <p class="grade-card-value" id="units">0</p>
+              <p class="dash-muted grade-card-note" id="units-note">No completed courses posted</p>
+            </div>
+            <div class="card grade-card">
+              <p class="grade-card-label">Grade status</p>
+              <p class="grade-card-value grade-card-status" id="grade-status">Not yet released</p>
+              <p class="dash-muted grade-card-note">Official grades are read-only</p>
+            </div>
+          </section>
+
+          <!-- Course grades -->
+          <section class="card dash-card" aria-labelledby="courses-title">
+            <div class="courses-head">
+              <h2 class="dash-card-title" id="courses-title">Course grades</h2>
+              <p class="dash-muted courses-term" id="courses-term"></p>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table course-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Course code</th>
+                    <th scope="col">Course title</th>
+                    <th scope="col">Units</th>
+                    <th scope="col">Final grade</th>
+                    <th scope="col">Remarks</th>
+                  </tr>
+                </thead>
+                <tbody id="courses"></tbody>
+              </table>
+            </div>
+            <p class="dash-muted courses-pending" id="courses-pending" hidden></p>
+
+            <div class="grades-empty" id="grades-empty" hidden>
+              <h3 class="grades-empty-title">Your grades will appear here.</h3>
+              <p class="dash-muted">No official grades have been posted for the selected term. Only grades released by the registrar are shown.</p>
+              <p class="dash-muted grades-empty-ref" id="empty-ref"></p>
+              <a class="btn btn-secondary" href="/pages/student/academic.html">View academic information</a>
+            </div>
+          </section>
+
+          <section class="card dash-card" aria-labelledby="progress-title">
+            <h2 class="dash-card-title" id="progress-title">A clear record of your progress.</h2>
+            <p class="dash-muted grades-foot" id="progress-text">Grades and earned units are updated after official release. If a grade is missing or needs correction, contact the Office of the Registrar.</p>
+            <p class="grades-contact" id="registrar-contact"></p>
+          </section>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- GRADETERM: Academic term -->
+  <dialog class="dialog" id="term-dialog" aria-labelledby="term-title">
+    <div class="dialog-header">
+      <h2 class="dialog-title" id="term-title">Academic term</h2>
+      <button type="button" class="dialog-close" data-dialog-close aria-label="Close">×</button>
+    </div>
+    <div class="dialog-body">
+      <div class="term-options" id="term-options" role="radiogroup" aria-labelledby="term-title"></div>
+      <p class="dialog-text term-only" id="term-only" hidden>No earlier terms are on record for this student.</p>
+    </div>
+    <div class="dialog-actions is-stacked">
+      <button type="button" class="btn btn-primary" id="term-done">Done</button>
+    </div>
+  </dialog>
+</body>
+</html>

@@ -1,0 +1,93 @@
+/* frontend/css/pages/users.css
+   User management (A09), the "Invite a portal user" dialog (INVITE),
+   the Manage panel and the deactivate/reactivate reason dialog. */
+
+/* ---------- Page heading with the "+ Invite user" button ---------- */
+.page-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+.page-head-action { flex: none; min-width: 200px; }
+
+/* ---------- "Two roles. Purposeful access." ---------- */
+.roles-title { font-size: 1.15rem; font-weight: 700; color: var(--green-900); }
+.roles-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 40px; margin-top: 18px; }
+.roles-grid .dash-eyebrow { color: var(--green-900); }
+.roles-text { margin-top: 10px; font-size: var(--text-sm); line-height: 1.6; }
+
+/* ---------- Accounts table ---------- */
+.accounts-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 24px; margin-bottom: 18px; }
+.accounts-filters { display: flex; flex-wrap: wrap; gap: 10px; }
+.accounts-filters .input { min-height: 40px; padding-top: 6px; padding-bottom: 6px; font-size: var(--text-sm); }
+.accounts-filters input { width: 260px; }
+.accounts-filters select { width: auto; min-width: 140px; }
+
+.accounts-table td { padding-top: 14px; padding-bottom: 14px; border-top: 1px solid var(--border); }
+.accounts-table .col-name { color: var(--badge-pending-text); font-weight: 500; }
+.accounts-table .col-muted { color: var(--badge-pending-text); }
+.account-you { margin-left: 6px; color: var(--text-muted); font-size: var(--text-xs); font-weight: 400; }
+
+/* Status words: Active (green), Invited (gold), Deactivated (red) */
+.status-word { font-weight: 500; }
+.status-word[data-status='active'] { color: var(--green-600); }
+.status-word[data-status='invited'] { color: var(--badge-pending-text); }
+.status-word[data-status='deactivated'] { color: var(--danger); }
+
+.manage-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--badge-pending-text);
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+}
+.manage-link:hover { text-decoration: underline; }
+
+/* ---------- Pager: "Showing 4 records   ‹ 1 2 3 ›" ---------- */
+.pager { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 80px; margin-top: 18px; }
+.pager-count { color: var(--text-muted); font-size: var(--text-xs); }
+.pager-pages { display: flex; gap: 4px; }
+.pager-pages button {
+  min-width: 30px;
+  height: 30px;
+  padding: 0 6px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--text);
+  font-size: var(--text-xs);
+  cursor: pointer;
+}
+.pager-pages button:hover:not(:disabled) { border-color: var(--border); }
+.pager-pages button[aria-current='page'] { background: var(--green-900); color: #fff; }
+.pager-pages button:disabled { opacity: 0.35; cursor: default; }
+
+/* ---------- Dialogs ---------- */
+.dialog-actions.is-stacked { flex-direction: column; }
+.dialog-wide { width: min(560px, calc(100vw - 32px)); }
+.field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
+.field-row .field + .field { margin-top: var(--space-5); }
+.optional { color: var(--text-muted); font-weight: 400; }
+.reason-input { min-height: 88px; resize: vertical; }
+
+/* Manage panel */
+.manage-facts { display: grid; grid-template-columns: 140px 1fr; gap: 10px 16px; font-size: var(--text-sm); }
+.manage-facts dt { color: var(--text-muted); }
+.manage-facts dd { margin: 0; overflow-wrap: anywhere; }
+.manage-note { margin-top: 18px; padding: 12px 14px; border-radius: var(--radius-md); background: var(--green-50); font-size: var(--text-sm); }
+.manage-subtitle { margin-top: 22px; font-size: var(--text-sm); font-weight: 600; }
+.manage-history { display: grid; gap: 8px; margin: 10px 0 0; padding: 0; list-style: none; font-size: var(--text-xs); color: var(--text-muted); }
+.manage-history li { display: flex; justify-content: space-between; gap: 16px; }
+.manage-history time { flex: none; }
+
+/* ---------- Narrow screens ---------- */
+@media (max-width: 900px) {
+  .page-head { flex-direction: column; }
+  .page-head-action { width: 100%; }
+  .roles-grid { grid-template-columns: 1fr; }
+  .accounts-filters, .accounts-filters input, .accounts-filters select { width: 100%; }
+}
+@media (max-width: 560px) {
+  .field-row { grid-template-columns: 1fr; }
+  .manage-facts { grid-template-columns: 1fr; gap: 2px; }
+  .manage-facts dd { margin-bottom: 10px; }
+  .pager { justify-content: space-between; gap: 12px; }
+}

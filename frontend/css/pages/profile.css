@@ -1,0 +1,40 @@
+/* frontend/css/pages/profile.css
+   Student "My profile" (S02). Builds on students.css (profile cards). */
+
+.profile-head { display: flex; flex-wrap: wrap; align-items: center; gap: 20px 28px; padding: 28px 24px; }
+.profile-program { margin-top: 8px; color: var(--green-600); font-size: var(--text-sm); }
+
+/* Photo box: an upload button, or the photo itself */
+.photo-box { position: relative; flex: none; width: 210px; }
+.photo-upload {
+  display: grid;
+  gap: 6px;
+  width: 100%;
+  min-height: 74px;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--green-50);
+  color: var(--green-900);
+  text-align: left;
+  cursor: pointer;
+}
+.photo-upload:hover { border-color: var(--border-strong); }
+.photo-upload-title { font-size: var(--text-sm); font-weight: 500; }
+.photo-upload-hint { color: var(--text-muted); font-size: 0.6875rem; }
+.photo-img { display: block; width: 120px; height: 120px; margin-bottom: 10px; border-radius: 50%; object-fit: cover; border: 1px solid var(--border); }
+.photo-box.has-photo .photo-upload { min-height: 0; padding: 8px 12px; }
+.photo-remove { margin-top: 10px; padding: 0; border: 0; background: none; font: inherit; font-size: var(--text-xs); cursor: pointer; }
+
+/* Personal information: first row in three columns, like the design */
+.profile-facts-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.profile-facts + .profile-facts { margin-top: 20px; }
+
+/* "Managed by the registrar" card is tinted */
+.profile-official { background: var(--green-50); }
+.profile-note { margin-top: 22px; font-size: var(--text-sm); }
+
+@media (max-width: 760px) {
+  .profile-facts-3 { grid-template-columns: minmax(0, 1fr); }
+  .photo-box { width: 100%; }
+}

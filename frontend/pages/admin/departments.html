@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Departments and programs – IskoolarLink Administrator</title>
+  <link rel="icon" href="/assets/images/logo-mark.svg" type="image/svg+xml">
+
+  <link rel="stylesheet" href="/css/tokens.css">
+  <link rel="stylesheet" href="/css/base.css">
+  <link rel="stylesheet" href="/css/components.css">
+  <link rel="stylesheet" href="/css/layout.css">
+  <link rel="stylesheet" href="/css/pages/dashboard.css">
+  <link rel="stylesheet" href="/css/pages/users.css">
+  <link rel="stylesheet" href="/css/pages/departments.css">
+
+  <script type="module" src="/js/admin/departments.js"></script>
+</head>
+<body class="portal is-loading" data-role="admin">
+  <div class="portal-shell">
+    <aside class="portal-sidebar" id="portal-sidebar"></aside>
+
+    <div class="portal-body">
+      <header class="portal-mobilebar" id="portal-mobilebar"></header>
+      <header class="portal-topbar" id="portal-topbar"></header>
+
+      <main class="portal-main" id="main">
+        <div class="dash">
+          <div>
+            <h1 class="page-title">Departments and programs</h1>
+            <p class="page-subtitle" id="dept-subtitle">One connected academic community.</p>
+          </div>
+
+          <p class="dept-totals">
+            <span><strong id="total-departments">–</strong> Departments</span>
+            <span><strong id="total-programs">–</strong> Programs</span>
+            <span><strong id="total-enrolled">–</strong> Enrolled students</span>
+          </p>
+
+          <div class="dept-grid" id="departments"></div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- ============ MANAGE: "Manage DAS" ============ -->
+  <dialog class="dialog dialog-wide" id="dept-dialog" aria-labelledby="dept-dialog-title">
+    <div class="dialog-header">
+      <h2 class="dialog-title" id="dept-dialog-title">Manage department</h2>
+      <button type="button" class="dialog-close" data-dialog-close aria-label="Close">×</button>
+    </div>
+    <form id="dept-form" novalidate>
+      <div class="dialog-body">
+        <div class="field">
+          <label class="label" for="dept-name">Department name</label>
+          <input class="input" id="dept-name" name="name" maxlength="150" autocomplete="off"
+                 aria-describedby="name-error" required>
+          <p class="field-error" id="name-error"></p>
+        </div>
+
+        <p class="dept-programs-label" id="dept-programs-label">Available programs</p>
+        <div class="dept-program-list" id="dept-program-list"></div>
+        <div class="dept-program-list" id="dept-new-list"></div>
+        <button type="button" class="btn-link dept-add" id="dept-add">+ Add a program</button>
+
+        <p class="dialog-text dept-note">Only programs marked “Open for enrollment” appear on the enrollment form. Closing a program does not change the records of students already in it.</p>
+      </div>
+      <div class="dialog-actions is-stacked">
+        <button type="submit" class="btn btn-primary" id="dept-save">Save department details</button>
+        <button type="button" class="btn btn-secondary" data-dialog-close>Cancel</button>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>

@@ -1,0 +1,98 @@
+/* frontend/css/pages/sections.css
+   Classes and sections (A06), "Create section" (SECTION) and
+   "Assign students to a section" (ASSIGN). */
+
+/* The filter boxes in one row, like the design */
+.section-filters { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.section-filters .input {
+  min-height: 42px;
+  padding-top: 6px;
+  padding-bottom: 6px;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--green-900);
+  text-align: center;
+}
+
+.stat-foot { margin-top: 10px; color: var(--text-muted); font-size: 0.6875rem; }
+
+.section-directory-title { margin-bottom: 18px; }
+.accounts-table .col-closed { color: var(--text-muted); }
+.section-rule { margin-top: 10px; }
+
+/* Assign dialog */
+.section-seats { margin-top: 14px; color: var(--green-900); font-size: var(--text-md); font-weight: 700; }
+.section-seats.is-full { color: var(--danger); }
+.section-hint { margin-top: 12px; }
+.section-confirm { margin-top: 18px; }
+
+@media (max-width: 1100px) {
+  .section-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 560px) {
+  .section-filters { grid-template-columns: minmax(0, 1fr); }
+}
+
+
+/* ---------- Tabs: Sections | Subjects | Rooms ---------- */
+.page-tabs { display: flex; gap: 6px; border-bottom: 1px solid var(--border); }
+.page-tabs a {
+  margin-bottom: -1px;
+  padding: 10px 18px;
+  border-bottom: 3px solid transparent;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  text-decoration: none;
+}
+.page-tabs a:hover { color: var(--green-900); text-decoration: none; }
+.page-tabs a[aria-current='page'] { border-bottom-color: var(--green-900); color: var(--green-900); }
+
+/* ---------- Subjects and rooms ---------- */
+.catalog-filters { display: grid; grid-template-columns: 2fr repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 18px; }
+.catalog-filters .input { min-height: 40px; padding-top: 6px; padding-bottom: 6px; font-size: var(--text-sm); }
+.field-row-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 12px; }
+.field-row-3 .field + .field { margin-top: var(--space-5); }
+.locked-note { margin-top: 14px; padding: 10px 12px; border-radius: var(--radius-md); background: var(--badge-pending-bg); color: var(--badge-pending-text); font-size: var(--text-xs); }
+.textarea { min-height: 76px; resize: vertical; }
+
+@media (max-width: 1100px) {
+  .catalog-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .catalog-filters input { grid-column: 1 / -1; }
+}
+@media (max-width: 560px) {
+  .catalog-filters, .field-row-3 { grid-template-columns: minmax(0, 1fr); }
+  .page-tabs a { padding: 10px 12px; }
+}
+
+
+/* ---------- Rooms: unavailable times ---------- */
+.room-blocks { border-top: 1px solid var(--border); margin-top: var(--space-6); }
+.room-blocks .manage-history .btn-link { font-size: var(--text-xs); color: var(--danger); }
+.block-form { margin-top: 6px; }
+.block-add { margin-top: 18px; }
+#room-dialog .dialog-actions:not(:last-child) { padding-bottom: 0; }
+
+
+/* ---------- Schedule panel ---------- */
+.dialog-schedule { width: min(760px, calc(100vw - 32px)); }
+.schedule-add { margin-top: 18px; }
+.schedule-add-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; margin-top: 6px; }
+.schedule-class { margin-top: 16px; padding: 16px; border: 1px solid var(--border); border-radius: var(--radius-md); }
+.schedule-class-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; }
+.schedule-class-title { font-size: var(--text-sm); font-weight: 600; color: var(--green-900); }
+.schedule-units { color: var(--text-muted); font-size: var(--text-xs); }
+.schedule-remove { margin-left: auto; font-size: var(--text-xs); color: var(--danger); }
+.schedule-meetings { display: grid; gap: 6px; margin: 12px 0 0; padding: 0; list-style: none; font-size: var(--text-sm); }
+.schedule-meetings li { display: flex; align-items: baseline; gap: 12px; }
+.schedule-none { color: var(--text-muted); font-size: var(--text-xs); }
+.schedule-meeting-form { margin-top: 12px; }
+.schedule-meeting-row { display: grid; grid-template-columns: 1.2fr 1fr 1fr 1.4fr auto; gap: 8px; }
+.schedule-meeting-row .input { min-height: 40px; padding-top: 4px; padding-bottom: 4px; font-size: var(--text-sm); }
+.schedule-busy { margin-top: 6px; }
+
+@media (max-width: 700px) {
+  .schedule-meeting-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .schedule-meeting-row .btn { grid-column: 1 / -1; }
+  .schedule-add-row { grid-template-columns: minmax(0, 1fr); }
+}

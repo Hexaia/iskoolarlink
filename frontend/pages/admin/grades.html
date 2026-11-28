@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Grades – IskoolarLink Administrator</title>
+  <link rel="icon" href="/assets/images/logo-mark.svg" type="image/svg+xml">
+
+  <link rel="stylesheet" href="/css/tokens.css">
+  <link rel="stylesheet" href="/css/base.css">
+  <link rel="stylesheet" href="/css/components.css">
+  <link rel="stylesheet" href="/css/layout.css">
+  <link rel="stylesheet" href="/css/pages/dashboard.css">
+  <link rel="stylesheet" href="/css/pages/users.css">
+  <link rel="stylesheet" href="/css/pages/sections.css">
+  <link rel="stylesheet" href="/css/pages/grades.css">
+
+  <script type="module" src="/js/admin/grades.js"></script>
+</head>
+<body class="portal is-loading" data-role="admin">
+  <div class="portal-shell">
+    <aside class="portal-sidebar" id="portal-sidebar"></aside>
+
+    <div class="portal-body">
+      <header class="portal-mobilebar" id="portal-mobilebar"></header>
+      <header class="portal-topbar" id="portal-topbar"></header>
+
+      <main class="portal-main" id="main">
+        <div class="dash">
+          <div class="page-head">
+            <div>
+              <h1 class="page-title">Grades</h1>
+              <p class="page-subtitle">Encode, release and correct final grades for each class.</p>
+            </div>
+          </div>
+
+          <nav class="page-tabs" aria-label="Class and section management">
+            <a href="/pages/admin/sections.html">Sections</a>
+            <a href="/pages/admin/subjects.html">Subjects</a>
+            <a href="/pages/admin/rooms.html">Rooms</a>
+            <a href="/pages/admin/grades.html" aria-current="page">Grades</a>
+          </nav>
+
+          <section class="card dash-card" aria-labelledby="classes-title">
+            <h2 class="dash-card-title section-directory-title" id="classes-title">Classes</h2>
+            <form class="grade-filters" id="filters" role="search">
+              <label class="visually-hidden" for="filter-search">Search classes</label>
+              <input class="input" id="filter-search" name="search" type="search" maxlength="60"
+                     placeholder="Search section or subject" autocomplete="off">
+              <label class="visually-hidden" for="filter-status">Grading status</label>
+              <select class="input" id="filter-status" name="status">
+                <option value="">All statuses</option>
+                <option value="not_started">Not started</option>
+                <option value="draft">Draft</option>
+                <option value="partly_released">Partly released</option>
+                <option value="released">Released</option>
+              </select>
+              <label class="visually-hidden" for="filter-term">Academic term</label>
+              <select class="input" id="filter-term" name="termId"></select>
+            </form>
+
+            <div class="table-wrap">
+              <table class="data-table accounts-table grade-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Section</th>
+                    <th scope="col">Subject</th>
+                    <th scope="col">Units</th>
+                    <th scope="col">Students</th>
+                    <th scope="col">Encoded</th>
+                    <th scope="col">Status</th>
+                    <th scope="col">Action</th>
+                  </tr>
+                </thead>
+                <tbody id="classes"></tbody>
+              </table>
+            </div>
+            <p class="dash-muted grade-empty" id="classes-empty" hidden></p>
+          </section>
+
+          <section class="dash-banner" aria-labelledby="rules-title">
+            <h2 class="roles-title" id="rules-title">How grades are posted</h2>
+            <p class="dash-muted queue-note">Grades are converted with the CvSU transmutation table. Drafts are visible only to administrators. Releasing makes a class’s grades official and notifies its students; changing a released grade needs a reason and is kept in its history.</p>
+          </section>
+        </div>
+      </main>
+    </div>
+  </div>
+</body>
+</html>

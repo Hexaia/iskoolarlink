@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Review enrollment application – IskoolarLink Administrator</title>
+  <link rel="icon" href="/assets/images/logo-mark.svg" type="image/svg+xml">
+
+  <link rel="stylesheet" href="/css/tokens.css">
+  <link rel="stylesheet" href="/css/base.css">
+  <link rel="stylesheet" href="/css/components.css">
+  <link rel="stylesheet" href="/css/layout.css">
+  <link rel="stylesheet" href="/css/pages/dashboard.css">
+  <link rel="stylesheet" href="/css/pages/users.css">
+  <link rel="stylesheet" href="/css/pages/review.css">
+
+  <script type="module" src="/js/admin/review.js"></script>
+</head>
+<body class="portal is-loading" data-role="admin">
+  <div class="portal-shell">
+    <aside class="portal-sidebar" id="portal-sidebar"></aside>
+
+    <div class="portal-body">
+      <header class="portal-mobilebar" id="portal-mobilebar"></header>
+      <header class="portal-topbar" id="portal-topbar"></header>
+
+      <main class="portal-main" id="main">
+        <div class="dash">
+          <div class="page-head">
+            <div>
+              <h1 class="page-title">Review enrollment application</h1>
+              <p class="page-subtitle">Enrollment Management / <span id="crumb-reference"></span></p>
+            </div>
+            <a class="btn btn-secondary page-head-action" href="/pages/admin/applications.html">← Applications</a>
+          </div>
+
+          <!-- Who and status -->
+          <section class="card review-head" aria-labelledby="student-name">
+            <div>
+              <h2 class="review-name" id="student-name">Loading…</h2>
+              <p class="review-meta" id="student-meta"></p>
+            </div>
+            <p class="review-status" id="review-status"></p>
+          </section>
+
+          <p class="alert" id="review-note" role="status" hidden></p>
+
+          <div class="review-grid">
+            <!-- Left: details -->
+            <section class="card review-card" aria-label="Application details">
+              <div class="review-section">
+                <h3 class="review-section-title">Academic details</h3>
+                <dl class="review-facts" id="academic-facts"></dl>
+              </div>
+              <div class="review-section">
+                <h3 class="review-section-title">Submitted requirements</h3>
+                <div class="review-docs" id="documents"></div>
+              </div>
+              <div class="review-section review-personal">
+                <h3 class="review-section-title">Personal details</h3>
+                <dl class="review-facts" id="personal-facts"></dl>
+              </div>
+            </section>
+
+            <!-- Right: timeline -->
+            <section class="card review-card" aria-labelledby="timeline-title">
+              <h3 class="review-section-title" id="timeline-title">Application timeline</h3>
+              <ol class="timeline" id="timeline"></ol>
+              <p class="timeline-foot">Decisions are recorded and sent to the student.</p>
+            </section>
+          </div>
+
+          <!-- Decisions -->
+          <section class="card decision-bar" id="decision-bar" aria-label="Decision" hidden>
+            <p class="dash-muted" id="decision-hint">Complete document verification before approving.</p>
+            <button type="button" class="btn btn-secondary" id="return-button">Return for compliance</button>
+            <button type="button" class="btn btn-danger" id="reject-button">Reject</button>
+            <button type="button" class="btn btn-primary" id="approve-button">Approve application</button>
+          </section>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- RETURN FOR COMPLIANCE / REJECT: one dialog with a text box -->
+  <dialog class="dialog" id="text-dialog" aria-labelledby="text-dialog-title">
+    <div class="dialog-header">
+      <h2 class="dialog-title" id="text-dialog-title"></h2>
+      <button type="button" class="dialog-close" data-dialog-close aria-label="Close">×</button>
+    </div>
+    <form id="text-form" novalidate>
+      <div class="dialog-body">
+        <p class="dialog-text" id="text-dialog-text"></p>
+        <div class="field">
+          <label class="label" for="text-input" id="text-label"></label>
+          <textarea class="input textarea" id="text-input" name="text" rows="3" maxlength="1000"
+                    aria-describedby="text-error" required></textarea>
+          <p class="field-error" id="text-error"></p>
+        </div>
+      </div>
+      <div class="dialog-actions">
+        <button type="button" class="btn btn-secondary" data-dialog-close>Cancel</button>
+        <button type="submit" class="btn btn-primary" id="text-submit"></button>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>
