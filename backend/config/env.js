@@ -38,8 +38,8 @@ if (
 const port = Number(process.env.PORT) || 3000;
 const mailMode = (process.env.MAIL_MODE || 'console').toLowerCase();
 
-if (!['console', 'smtp'].includes(mailMode)) {
-  console.error('\n[config] MAIL_MODE in .env must be "console" or "smtp".\n');
+if (!['console', 'smtp', 'both'].includes(mailMode)) {
+  console.error('\n[config] MAIL_MODE in .env must be "console", "smtp" or "both".\n');
   process.exit(1);
 }
 
