@@ -243,6 +243,15 @@ async function init() {
     el.textContent = String(new Date().getFullYear());
   });
 
+    // Just activated an account or changed a password: stay on this form,
+  // even if this browser is still signed in to another account, so the
+  // person signs in to the account they just set up. Signing in replaces
+  // the old session.
+  if (key === 'activated' || key === 'reset') {
+    identifierInput.focus();
+    return;
+  }
+
   // Already signed in? Go straight to the right dashboard.
   try {
     const { user } = await api.get('/api/auth/me');
