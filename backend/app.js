@@ -37,6 +37,12 @@ const app = express();
 // Don't advertise "X-Powered-By: Express" to the world.
 app.disable('x-powered-by');
 
+
+// Only when the app runs behind a tunnel or proxy (TRUST_PROXY=1 in .env):
+// take each visitor's real address from the proxy, so the sign-in limit
+// counts every visitor separately instead of all of them as one.
+if (process.env.TRUST_PROXY === '1') app.set('trust proxy', 1);
+
 // Adds standard security headers to every response.
 app.use(helmet());
 // ---- Web pages, styles, scripts and images (the frontend folder) ----
