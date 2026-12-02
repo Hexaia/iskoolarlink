@@ -24,6 +24,7 @@ const HOME_PAGE = {
 };
 const SIGN_IN_PAGE = '/pages/auth/sign-in.html';
 const VERIFY_PAGE = '/pages/auth/verify.html';
+const RECOVERY_PAGE = '/pages/auth/recovery-codes.html';
 
 // express-session uses callbacks; these wrap them so we can use await.
 const regenerateSession = (req) =>
@@ -107,11 +108,14 @@ async function finishSignIn(req, res, pending, extra = {}) {
     ? rememberDays * 24 * 60 * 60 * 1000
     : idleMinutes * 60 * 1000;
 
-  const csrfToken = getCsrfToken(req);
+    const csrfToken = getCsrfToken(req);
   await saveSession(req);
 
-  res.json({ ok: true, user, csrfToken, redirectTo: HOME_PAGE[user.role], ...extra });
-}
+  // No recovery codes yet: show them once before the dashboard.
+    const { total } = await twoFactorService.recoveryStatus(user.id);
+    const redirectTo = total === 0 ? RECOVERY_PAGE : HOME_PAGE[user.role];
+
+  res.json({ ok: true, user, csrfToken, redirectTo, ...extra });
 
 /** GET /api/auth/2fa/status - what the code page shows. */
 async function twoFactorStatus(req, res) {
@@ -181,3 +185,4 @@ module.exports = {
   HOME_PAGE,
   SIGN_IN_PAGE,
 };
+}

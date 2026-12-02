@@ -102,4 +102,55 @@ async function updatePreferences(userId, { notifyStatusUpdates, notifyDocumentUp
   return getPreferences(userId);
 }
 
-module.exports = { changePassword, getPreferences, updatePreferences };
+// ---------------------------------------------------------------- two-factor
+const twoFactorService = require('./twoFactorService');
+
+// The very first set right after signing in needs no password again.
+const FIRST_SET_WINDOW_MS = 10 * 60 * 1000;
+
+/** What the Two-factor authentication card in Settings shows. */
+async function getTwoFactor(userId) {
+  const [[user]] = await pool.query('SELECT email FROM users WHERE id = ?', [userId]);
+  if (!user) throw new AppError(404, 'Account not found.');
+  const [status, rules] = await Promise.all([
+    twoFactorService.recoveryStatus(userId),
+    twoFactorService.getRules(),
+  ]);
+  return {
+    method: 'email',
+    maskedEmail: twoFactorService.maskEmail(user.email),
+    remaining: status.remaining,
+    total: status.total,
+    setSize: rules.recoveryCount,
+  };
+}
+
+/**
+ * Makes a new set of recovery codes (the old set stops working) and
+ * returns the plain codes once. The password is required, except for
+ * the very first set right after signing in.
+ */
+async function createRecoveryCodes(userId, password, authenticatedAt, req) {
+  const status = await twoFactorService.recoveryStatus(userId);
+  const isFirstSet = status.total === 0 && Date.now() - Number(authenticatedAt || 0) < FIRST_SET_WINDOW_MS;
+
+  if (!isFirstSet) {
+    if (!password) {
+      throw new AppError(400, 'Enter your password to create new recovery codes.', {
+        password: 'Enter your password.',
+      });
+    }
+    const [[row]] = await pool.query('SELECT password_hash FROM users WHERE id = ?', [userId]);
+    if (!row || !(await verifyPassword(password, row.password_hash))) {
+      await logAudit({
+        actorUserId: userId, action: 'auth.2fa_recovery_denied', entityType: 'user', entityId: userId,
+        summary: 'Wrong password when creating new recovery codes', req,
+      });
+      throw new AppError(400, 'The password is incorrect.', { password: 'The password is incorrect.' });
+    }
+  }
+  return twoFactorService.generateRecoveryCodes(userId, req);
+}
+
+
+module.exports = { changePassword, getPreferences, updatePreferences, getTwoFactor, createRecoveryCodes };

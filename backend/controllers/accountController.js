@@ -29,4 +29,19 @@ async function updatePreferences(req, res) {
   res.json({ ok: true, preferences: result });
 }
 
-module.exports = { changePassword, preferences, updatePreferences };
+/** GET /api/account/two-factor */
+async function twoFactor(req, res) {
+  res.json({ ok: true, twoFactor: await accountService.getTwoFactor(req.user.id) });
+}
+
+/** POST /api/account/two-factor/recovery-codes  { password? } */
+async function createRecoveryCodes(req, res) {
+  const codes = await accountService.createRecoveryCodes(
+    req.user.id, req.body.password, req.session.authenticatedAt, req
+  );
+  // Never cached: the codes are shown once.
+  res.set('Cache-Control', 'no-store');
+  res.json({ ok: true, codes });
+}
+
+module.exports = { changePassword, preferences, updatePreferences, twoFactor, createRecoveryCodes };

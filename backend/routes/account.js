@@ -44,4 +44,16 @@ router.put(
   accountController.updatePreferences
 );
 
+// Two-factor authentication (both roles): status and new recovery codes.
+// loginLimiter slows down anyone guessing the password here too.
+router.get('/two-factor', accountController.twoFactor);
+router.post(
+  '/two-factor/recovery-codes',
+  loginLimiter,
+  validate([
+    body('password').optional().isString().isLength({ max: 200 }).withMessage('That password is too long.'),
+  ]),
+  accountController.createRecoveryCodes
+);
+
 module.exports = router;
