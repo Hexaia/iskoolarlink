@@ -32,5 +32,6 @@ router.get(
 router.get('/:userId', validate([userIdRule]), userController.detail);
 router.post('/:userId/deactivate', validate([userIdRule, reasonRule]), userController.deactivate);
 router.post('/:userId/reactivate', validate([userIdRule, reasonRule]), userController.reactivate);
+router.post('/:userId/reset-two-factor', validate([userIdRule, reasonRule]), userController.resetTwoFactor);
 
 module.exports = router;

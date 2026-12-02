@@ -275,10 +275,24 @@ async function useRecoveryCode(user, input, req) {
 }
 
 /** Administrator: clears a user's recovery codes and pending sign-in codes. */
-async function resetForUser(targetUserId, adminUserId, req) {
+/**
+ * Administrator: clears another user's recovery codes and pending sign-in
+ * codes (for someone who lost both email access and their codes). At the
+ * next sign-in they create a new set. The user is told by email.
+ */
+async function resetForUser(targetUserId, adminUserId, reason, req) {
+  if (Number(targetUserId) === Number(adminUserId)) {
+    throw new AppError(400, 'Use Settings → Two-factor authentication to change your own recovery codes.');
+  }
   await withTransaction(async (conn) => {
-    const [[user]] = await conn.query('SELECT id, display_name FROM users WHERE id = ?', [targetUserId]);
+    const [[user]] = await conn.query(
+      'SELECT id, email, display_name, status FROM users WHERE id = ? FOR UPDATE',
+      [targetUserId]
+    );
     if (!user) throw new AppError(404, 'That account was not found.');
+    if (user.status === 'invited') {
+      throw new AppError(409, 'This person has not set up their account yet, so there is nothing to reset.');
+    }
     await conn.query('DELETE FROM two_factor_recovery_codes WHERE user_id = ?', [targetUserId]);
     await conn.query(
       `UPDATE two_factor_codes SET cancelled_at = NOW()
@@ -287,8 +301,22 @@ async function resetForUser(targetUserId, adminUserId, req) {
     );
     await logAudit({
       actorUserId: adminUserId, action: 'auth.2fa_reset', entityType: 'user', entityId: targetUserId,
-      summary: `Reset two-factor recovery codes of ${user.display_name}`, req,
+      summary: `Reset two-factor recovery codes of ${user.display_name}`,
+      details: { reason }, req,
     }, conn);
+    conn.afterCommit(() => sendMail({
+      to: user.email,
+      subject: 'Your IskoolarLink recovery codes were reset',
+      text: [
+        `Hello ${user.display_name},`,
+        '',
+        'An administrator reset the two-factor recovery codes of your IskoolarLink account.',
+        'Your old recovery codes no longer work. Signing in still needs your password and the emailed code,',
+        'and right after your next sign-in you will get a new set of recovery codes to save.',
+        '',
+        'If you did not ask for this, contact the registrar.',
+      ].join('\n'),
+    }));
   });
 }
 

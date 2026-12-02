@@ -276,8 +276,7 @@ async function openManage(userId) {
   renderManage(data);
 }
 
-function renderManage({ account, invitation, history }) {
-  const isMe = account.id === myUserId;
+function renderManage({ account, invitation, history, twoFactor }) {  const isMe = account.id === myUserId;
   document.getElementById('manage-title').textContent = account.name;
 
   const facts = document.getElementById('manage-facts');
@@ -291,6 +290,11 @@ function renderManage({ account, invitation, history }) {
   if (account.isLocked) statusDd.append(document.createTextNode(' · temporarily locked after failed sign-ins'));
   facts.append(el('dt', '', 'Status'), statusDd);
   addFact(facts, 'Last active', account.status === 'invited' ? 'Not yet' : lastActive(account.lastLoginAt));
+  if (account.status !== 'invited' && twoFactor) {
+    addFact(facts, 'Recovery codes', twoFactor.total === 0
+      ? 'None yet (a set is created at the next sign-in)'
+      : `${twoFactor.remaining} of ${twoFactor.total} left`);
+  }
   if (account.status === 'invited' && invitation) {
     addFact(facts, 'Invitation link', LINK_LABEL[invitation.status] || invitation.status);
     if (invitation.status === 'pending') addFact(facts, 'Link expires', formatDateTime(invitation.expiresAt));
@@ -327,6 +331,9 @@ function renderManage({ account, invitation, history }) {
     actions.append(actionButton('Deactivate account', 'btn-danger', () => askReason(account, 'deactivate')));
   } else if (account.status === 'deactivated') {
     actions.append(actionButton('Reactivate account', 'btn-primary', () => askReason(account, 'reactivate')));
+  }
+    if (account.status !== 'invited' && !isMe) {
+    actions.append(actionButton('Reset two-factor', 'btn-secondary', () => askReason(account, 'reset-two-factor')));
   }
   const close = actionButton('Close', 'btn-secondary', () => manageDialog.close());
   actions.append(close);
@@ -378,16 +385,32 @@ let reasonAction = null; // { account, action }
 
 function askReason(account, action) {
   reasonAction = { account, action };
-  const deactivate = action === 'deactivate';
+    const TEXT = {
+    deactivate: {
+      title: 'Deactivate this account?',
+      text: `${account.name} will be signed out at once and will not be able to sign in. Their records are kept.`,
+      button: 'Deactivate', style: 'btn-danger',
+    },
+    reactivate: {
+      title: 'Reactivate this account?',
+      text: `${account.name} will be able to sign in again with their existing password.`,
+      button: 'Reactivate', style: 'btn-primary',
+    },
+    'reset-two-factor': {
+      title: 'Reset two-factor recovery codes?',
+      text: `${account.name}’s recovery codes will stop working. Signing in still needs their password and the emailed code; `
+        + 'right after their next sign-in they get a new set. They are told by email. '
+        + 'Only do this after confirming who is asking.',
+      button: 'Reset two-factor', style: 'btn-danger',
+    },
+  }[action];
   reasonForm.reset();
   clearFieldErrors(reasonForm);
-  document.getElementById('reason-title').textContent = deactivate ? 'Deactivate this account?' : 'Reactivate this account?';
-  document.getElementById('reason-text').textContent = deactivate
-    ? `${account.name} will be signed out at once and will not be able to sign in. Their records are kept.`
-    : `${account.name} will be able to sign in again with their existing password.`;
+  document.getElementById('reason-title').textContent = TEXT.title;
+  document.getElementById('reason-text').textContent = TEXT.text;
   const submit = document.getElementById('reason-submit');
-  submit.textContent = deactivate ? 'Deactivate' : 'Reactivate';
-  submit.className = `btn ${deactivate ? 'btn-danger' : 'btn-primary'}`;
+  submit.textContent = TEXT.button;
+  submit.className = `btn ${TEXT.style}`;
   openStaticDialog(reasonDialog);
   reasonForm.elements.reason.focus();
 }

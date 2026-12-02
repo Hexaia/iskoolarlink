@@ -2,6 +2,7 @@
 // Web layer for User Management (A09). Administrator only.
 
 const userService = require('../services/userService');
+const twoFactorService = require('../services/twoFactorService');
 
 /** GET /api/admin/users?search=&role=&status=&page= */
 async function list(req, res) {
@@ -18,8 +19,12 @@ async function list(req, res) {
 
 /** GET /api/admin/users/:userId */
 async function detail(req, res) {
-  res.json({ ok: true, ...(await userService.getAccount(Number(req.params.userId))) });
-}
+  const userId = Number(req.params.userId);
+  const [details, twoFactor] = await Promise.all([
+    userService.getAccount(userId),
+    twoFactorService.recoveryStatus(userId),
+  ]);
+  res.json({ ok: true, ...details, twoFactor: { remaining: twoFactor.remaining, total: twoFactor.total } });}
 
 /** POST /api/admin/users/:userId/deactivate  { reason } */
 async function deactivate(req, res) {
@@ -33,4 +38,10 @@ async function reactivate(req, res) {
   res.json({ ok: true, ...result });
 }
 
-module.exports = { list, detail, deactivate, reactivate };
+/** POST /api/admin/users/:userId/reset-two-factor  { reason } */
+async function resetTwoFactor(req, res) {
+  await twoFactorService.resetForUser(Number(req.params.userId), req.user.id, req.body.reason, req);
+  res.json({ ok: true });
+}
+
+module.exports = { list, detail, deactivate, reactivate, resetTwoFactor };

@@ -74,12 +74,41 @@ async function main() {
   r = await call('POST', '/api/auth/login', { identifier: email, password, portal: 'student' });
   check('Admin account cannot sign in on the Student tab (401)', r.status === 401);
 
+    // Step 1: the right password only starts the two-factor step.
   r = await call('POST', '/api/auth/login', { identifier: email, password, portal: 'admin' });
-  check('Correct password signs in (200)', r.status === 200 && r.json.ok, r.json.error && r.json.error.message);
-  check('Reply says where to go next', r.json.redirectTo === '/pages/admin/dashboard.html', r.json.redirectTo);
+  check('Correct password asks for the emailed code (200)', r.status === 200 && r.json.twoFactorRequired === true,
+    r.json.error ? r.json.error.message : r.json.twoFactor && r.json.twoFactor.maskedEmail);
+  check('Reply sends the browser to the code page', String(r.json.redirectTo).startsWith('/pages/auth/verify.html'), r.json.redirectTo);
   const oldToken = csrfToken;
-  csrfToken = r.json.csrfToken;
-  check('A new CSRF token was issued after sign-in', csrfToken && csrfToken !== oldToken);
+  csrfToken = r.json.csrfToken || csrfToken;
+  check('A new CSRF token was issued after the password step', csrfToken && csrfToken !== oldToken);
+
+  let gate = await call('GET', '/api/auth/me');
+  check('The password alone does NOT sign in (/me is 401)', gate.status === 401);
+  gate = await call('GET', '/api/admin/users');
+  check('Admin pages stay closed before the code (401)', gate.status === 401);
+
+  r = await call('POST', '/api/auth/2fa/verify', { code: '000000' });
+  check('A wrong code is refused (400) and the tries left are shown', r.status === 400,
+    r.json.error && r.json.error.message);
+
+  // Step 2: the code from the email (printed in the server terminal).
+  let code = await ask('Sign-in code from the server terminal (or inbox): ');
+  r = await call('POST', '/api/auth/2fa/verify', { code });
+  if (r.status === 400) {
+    console.log(`        ${r.json.error && r.json.error.message}`);
+    code = await ask('Try the code again: ');
+    r = await call('POST', '/api/auth/2fa/verify', { code });
+  }
+  check('Correct code signs in (200)', r.status === 200 && r.json.ok, r.json.error && r.json.error.message);
+  check('Reply says where to go next', ['/pages/admin/dashboard.html', '/pages/auth/recovery-codes.html'].includes(r.json.redirectTo),
+    r.json.redirectTo);
+  const pendingToken = csrfToken;
+  csrfToken = r.json.csrfToken || csrfToken;
+  check('Another new CSRF token was issued after sign-in', csrfToken && csrfToken !== pendingToken);
+
+  const reuse = await call('POST', '/api/auth/2fa/verify', { code });
+  check('The same code cannot be used again (no pending sign-in, 401)', reuse.status === 401);
 
   r = await call('GET', '/api/auth/me');
   check('/me shows the signed-in administrator', r.status === 200 && r.json.user && r.json.user.role === 'admin',

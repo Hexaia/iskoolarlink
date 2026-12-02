@@ -108,14 +108,15 @@ async function finishSignIn(req, res, pending, extra = {}) {
     ? rememberDays * 24 * 60 * 60 * 1000
     : idleMinutes * 60 * 1000;
 
-    const csrfToken = getCsrfToken(req);
+  const csrfToken = getCsrfToken(req);
   await saveSession(req);
 
   // No recovery codes yet: show them once before the dashboard.
-    const { total } = await twoFactorService.recoveryStatus(user.id);
-    const redirectTo = total === 0 ? RECOVERY_PAGE : HOME_PAGE[user.role];
+  const { total } = await twoFactorService.recoveryStatus(user.id);
+  const redirectTo = total === 0 ? RECOVERY_PAGE : HOME_PAGE[user.role];
 
   res.json({ ok: true, user, csrfToken, redirectTo, ...extra });
+}
 
 /** GET /api/auth/2fa/status - what the code page shows. */
 async function twoFactorStatus(req, res) {
@@ -185,4 +186,3 @@ module.exports = {
   HOME_PAGE,
   SIGN_IN_PAGE,
 };
-}
