@@ -28,4 +28,16 @@ const emailLimiter = rateLimit({
     next(new AppError(429, 'Too many requests from this device. Please wait an hour and try again.')),
 });
 
-module.exports = { loginLimiter, emailLimiter };
+// Two-factor step: at most 10 wrong codes per 15 minutes from one
+// computer, on top of the per-code limit. Correct codes don't count.
+const twoFactorLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 10,
+  skipSuccessfulRequests: true,
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  handler: (req, res, next) =>
+    next(new AppError(429, 'Too many wrong codes from this device. Please wait 15 minutes and try again.')),
+});
+
+module.exports = { loginLimiter, emailLimiter, twoFactorLimiter };

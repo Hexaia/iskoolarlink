@@ -34,6 +34,7 @@ DROP TABLE IF EXISTS
   sections, subjects, room_unavailability, rooms, document_reviews,
   enrollment_documents, document_requirements, application_status_history,
   enrollment_application_details, enrollment_applications,
+  two_factor_recovery_codes, two_factor_codes,
   password_reset_tokens, invitations, students, academic_terms, programs,
   departments, users;
 SET FOREIGN_KEY_CHECKS = 1;
@@ -213,6 +214,36 @@ CREATE TABLE password_reset_tokens (
   CONSTRAINT fk_reset_user FOREIGN KEY (user_id) REFERENCES users (id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+
+
+-- One emailed sign-in code (2FA). Only a hash of the code is stored.
+-- A code is finished when it is used (used_at) or cancelled (cancelled_at).
+CREATE TABLE two_factor_codes (
+  id            INT UNSIGNED     NOT NULL AUTO_INCREMENT,
+  user_id       INT UNSIGNED     NOT NULL,
+  code_hash     CHAR(64)         NOT NULL COMMENT 'HMAC-SHA256 of the 6-digit code',
+  expires_at    DATETIME         NOT NULL,
+  attempts      TINYINT UNSIGNED NOT NULL DEFAULT 0 COMMENT 'Wrong tries on this code',
+  used_at       DATETIME         NULL,
+  cancelled_at  DATETIME         NULL,
+  ip_address    VARCHAR(45)      NULL,
+  created_at    DATETIME         NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  KEY idx_2fa_codes_user_created (user_id, created_at),
+  CONSTRAINT fk_2fa_codes_user FOREIGN KEY (user_id) REFERENCES users (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- One-time recovery codes, for when the user can't get the emailed code.
+CREATE TABLE two_factor_recovery_codes (
+  id          INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  user_id     INT UNSIGNED NOT NULL,
+  code_hash   CHAR(64)     NOT NULL COMMENT 'HMAC-SHA256 of the recovery code',
+  used_at     DATETIME     NULL,
+  created_at  DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  KEY idx_2fa_recovery_user (user_id),
+  CONSTRAINT fk_2fa_recovery_user FOREIGN KEY (user_id) REFERENCES users (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- =====================================================================
 -- 4. ENROLLMENT APPLICATIONS

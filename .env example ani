@@ -1,0 +1,42 @@
+# =============================================================
+# IskoolarLink environment settings – TEMPLATE
+# Copy this file to a new file named exactly:  .env
+# Then put your real values in .env. Never share or commit .env.
+# =============================================================
+
+# development or production
+NODE_ENV=development
+
+# Port the Node.js server listens on -> http://localhost:3000
+PORT=3000
+
+# ----- MariaDB (XAMPP) connection -----
+# Use 127.0.0.1 instead of "localhost": on Windows, "localhost" can
+# resolve to the IPv6 address ::1, which XAMPP's MariaDB may not answer.
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_NAME=iskoolarlink
+DB_USER=iskoolar
+DB_PASSWORD=205dd7124dcc1e42297d35d0ccbec63bffb8e720a3514ea4
+
+# Philippine time (UTC+8) for all database dates
+DB_TIMEZONE=+08:00
+
+# ----- Sessions (used from Phase 3) -----
+# Any long random text. Phase 3 shows how to generate one.
+SESSION_SECRET=7f6a30410f07ecede5c2c19ebcf639cb33b1b929c9150be8c9ad6395c7816da10978cb93c817d15f21e59df9784be2c5
+
+# ----- App address (used to build links in emails) -----
+APP_BASE_URL= https://tom-identifying-dare-announces.trycloudflare.com
+
+# ----- Email -----
+# console = emails are printed in the VS Code terminal (for development)
+# smtp    = emails are really sent using the SMTP settings below
+MAIL_MODE=both
+MAIL_FROM=IskoolarLink <anitamargeliab@gmail.com>
+SMTP_HOST=smtp.gmail.com
+SMTP_PORT=587
+SMTP_USER=anitamargeliab@gmail.com
+SMTP_PASS=sdsn fvzn tehh sxgc
+
+TRUST_PROXY=1 

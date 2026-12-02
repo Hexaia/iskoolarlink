@@ -11,8 +11,7 @@ const passwordResetController = require('../controllers/passwordResetController'
 const { getCsrfToken } = require('../middleware/csrf');
 const { requireAuth } = require('../middleware/auth');
 const { validate } = require('../middleware/validate');
-const { loginLimiter, emailLimiter } = require('../middleware/rateLimit');
-
+const { loginLimiter, emailLimiter, twoFactorLimiter } = require('../middleware/rateLimit');
 const router = express.Router();
 
 // Reusable rules for the token and new-password fields.
@@ -54,6 +53,30 @@ router.post(
   ]),
   authController.login
 );
+
+// ---------- Two-factor step (after a correct password) ----------
+// GET  /2fa/status    the masked email shown on the code page
+// POST /2fa/verify    { code }  the 6-digit emailed code
+// POST /2fa/recovery  { code }  a one-time recovery code
+// POST /2fa/resend              email a new code (cooldown + limits)
+router.get('/2fa/status', authController.twoFactorStatus);
+router.post(
+  '/2fa/verify',
+  twoFactorLimiter,
+  validate([
+    body('code').isString().trim().matches(/^\d{6}$/).withMessage('Enter the 6-digit code from the email.'),
+  ]),
+  authController.verifyTwoFactor
+);
+router.post(
+  '/2fa/recovery',
+  twoFactorLimiter,
+  validate([
+    body('code').isString().trim().isLength({ min: 10, max: 20 }).withMessage('Enter a recovery code like ABCDE-FGHJK.'),
+  ]),
+  authController.useRecoveryCode
+);
+router.post('/2fa/resend', authController.resendTwoFactor);
 
 // POST /api/auth/logout
 router.post('/logout', authController.logout);

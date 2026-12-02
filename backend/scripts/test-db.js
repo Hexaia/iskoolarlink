@@ -10,7 +10,7 @@ const EXPECTED = [
   ['programs', 8],
   ['academic_terms', 2],
   ['document_requirements', 5],
-  ['system_settings', 18],
+  ['system_settings', 24],
   ['grade_scales', 1],
   ['grade_transmutation_ranges', 11],
   ['grade_special_statuses', 2],
@@ -34,9 +34,9 @@ async function main() {
     `SELECT COUNT(*) AS tables FROM information_schema.tables
       WHERE table_schema = DATABASE() AND table_type = 'BASE TABLE'`
   );
-  Number(tables) === 33
-    ? pass('33 tables exist')
-    : fail(`Expected 33 tables, found ${tables}`);
+  Number(tables) === 35
+    ? pass('35 tables exist')
+    : fail(`Expected 35 tables, found ${tables}`);
 
   for (const [table, expected] of EXPECTED) {
     // Table names come from the fixed list above, never from user input.

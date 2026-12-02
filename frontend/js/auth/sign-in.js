@@ -108,6 +108,10 @@ form.addEventListener('submit', async (event) => {
       portal,
       rememberMe: document.getElementById('remember-me').checked,
     });
+    // Password accepted: the code page needs what the server said.
+    if (data.twoFactorRequired) {
+      sessionStorage.setItem('iskoolarlink.2fa', JSON.stringify({ ...data.twoFactor, savedAt: Date.now() }));
+    }
     window.location.assign(data.redirectTo);
     return; // keep the button busy while the next page loads
   } catch (error) {

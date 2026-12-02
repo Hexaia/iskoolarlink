@@ -8,12 +8,12 @@
 USE iskoolarlink;
 
 SELECT 'Tables created' AS check_name,
-       COUNT(*) AS found, 33 AS expected,
-       IF(COUNT(*) = 33, 'OK', 'MISSING TABLES') AS result
+       COUNT(*) AS found, 35 AS expected,
+       IF(COUNT(*) = 35, 'OK', 'MISSING TABLES') AS result
   FROM information_schema.tables
  WHERE table_schema = 'iskoolarlink' AND table_type = 'BASE TABLE'
 UNION ALL
-SELECT 'All tables use InnoDB', SUM(engine = 'InnoDB'), 33,
+SELECT 'All tables use InnoDB', SUM(engine = 'InnoDB'), 35,
        IF(SUM(engine = 'InnoDB') = 33, 'OK', 'CHECK ENGINES')
   FROM information_schema.tables
  WHERE table_schema = 'iskoolarlink' AND table_type = 'BASE TABLE'
@@ -28,7 +28,7 @@ SELECT 'Current term', COUNT(*), 1, IF(COUNT(*) = 1, 'OK', 'WRONG') FROM iskoola
 UNION ALL
 SELECT 'Document requirements', COUNT(*), 5, IF(COUNT(*) = 5, 'OK', 'WRONG') FROM iskoolarlink.document_requirements
 UNION ALL
-SELECT 'System settings', COUNT(*), 18, IF(COUNT(*) = 18, 'OK', 'WRONG') FROM iskoolarlink.system_settings
+SELECT 'System settings', COUNT(*), 24, IF(COUNT(*) = 24, 'OK', 'WRONG') FROM iskoolarlink.system_settings
 UNION ALL
 SELECT 'Active grade scale', COUNT(*), 1, IF(COUNT(*) = 1, 'OK', 'WRONG') FROM iskoolarlink.grade_scales WHERE is_active = 1
 UNION ALL

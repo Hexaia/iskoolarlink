@@ -86,8 +86,13 @@ INSERT INTO system_settings (setting_key, setting_value, value_type, description
   ('gwa_display_decimals',            '2',                                 'integer', 'Decimal places shown for the GWA'),
   ('notify_admins_new_application',   'true',                              'boolean', 'Email administrators when a new application is submitted'),
   ('notify_students_status_change',   'true',                              'boolean', 'Notify students when their application status changes'),
-  ('confirm_before_archive_reject',   'true',                              'boolean', 'Require confirmation before archiving or rejecting records');
-
+  ('confirm_before_archive_reject',   'true',                              'boolean', 'Require confirmation before archiving or rejecting records'),
+  ('two_factor_code_ttl_minutes',        '5',  'integer', 'How long an emailed sign-in code stays valid'),
+  ('two_factor_max_attempts',            '5',  'integer', 'Wrong tries before a sign-in code is cancelled'),
+  ('two_factor_resend_cooldown_seconds', '60', 'integer', 'Wait before another sign-in code can be sent'),
+  ('two_factor_max_codes_per_window',    '5',  'integer', 'Most sign-in codes sent to one account per 15 minutes'),
+  ('two_factor_pending_minutes',         '10', 'integer', 'Time allowed to finish the second step after the password'),
+  ('two_factor_recovery_code_count',     '10', 'integer', 'Recovery codes in one set');
 -- ---------------------------------------------------------------------
 -- Grade transmutation table (CvSU Standard Transmutation Table for All
 -- Courses, as supplied). Conversion rule used by the backend:

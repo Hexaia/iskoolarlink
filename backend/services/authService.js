@@ -122,16 +122,17 @@ async function login({ identifier, password, portal, req }) {
     throw new AppError(403, 'Your student record is not active. Please contact the registrar.');
   }
 
+   
   await pool.query(
-    'UPDATE users SET failed_login_count = 0, locked_until = NULL, last_login_at = NOW() WHERE id = ?',
+    'UPDATE users SET failed_login_count = 0, locked_until = NULL WHERE id = ?',
     [account.id]
   );
   await logAudit({
     actorUserId: account.id,
-    action: 'auth.login',
+    action: 'auth.password_ok',
     entityType: 'user',
     entityId: account.id,
-    summary: `${account.display_name} signed in`,
+    summary: `${account.display_name} entered the correct password; sign-in code next`,
     req,
   });
 
@@ -145,4 +146,41 @@ async function login({ identifier, password, portal, req }) {
   };
 }
 
-module.exports = { login, INVALID_CREDENTIALS };
+
+async function completeLogin(userId, req) {
+  const [[account]] = await pool.query(
+    `SELECT u.id, u.role, u.email, u.status, u.display_name, u.position_title,
+            s.id AS student_id, s.student_number, s.is_archived
+       FROM users u
+       LEFT JOIN students s ON s.user_id = u.id
+      WHERE u.id = ?`,
+    [userId]
+  );
+  if (!account || account.status !== 'active') {
+    throw new AppError(403, 'This account can no longer sign in. Please contact the registrar.');
+  }
+  if (account.role === 'student' && (!account.student_id || Number(account.is_archived) === 1)) {
+    throw new AppError(403, 'Your student record is not active. Please contact the registrar.');
+  }
+
+  await pool.query('UPDATE users SET last_login_at = NOW() WHERE id = ?', [account.id]);
+  await logAudit({
+    actorUserId: account.id,
+    action: 'auth.login',
+    entityType: 'user',
+    entityId: account.id,
+    summary: `${account.display_name} signed in (two-factor verified)`,
+    req,
+  });
+
+  return {
+    id: account.id,
+    role: account.role,
+    email: account.email,
+    displayName: account.display_name,
+    positionTitle: account.position_title,
+    studentNumber: account.student_number || null,
+  };
+}
+
+module.exports = { login, completeLogin, INVALID_CREDENTIALS };

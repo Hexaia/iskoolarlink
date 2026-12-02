@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Enter your sign-in code – IskoolarLink</title>
+  <link rel="icon" href="/assets/images/logo-mark.svg" type="image/svg+xml">
+
+  <link rel="stylesheet" href="/css/tokens.css">
+  <link rel="stylesheet" href="/css/base.css">
+  <link rel="stylesheet" href="/css/components.css">
+  <link rel="stylesheet" href="/css/pages/auth.css">
+
+  <script type="module" src="/js/auth/verify.js"></script>
+</head>
+<body>
+  <div class="auth">
+    <aside class="auth-side">
+      <p class="auth-side-university">Cavite State University</p>
+      <p class="auth-side-campus">Silang Campus</p>
+      <p class="auth-side-motto">Truth, Integrity, Excellence, and Service</p>
+      <p class="auth-side-system">Student Information and Enrollment Management System</p>
+      <p class="auth-side-tagline">One university. Every possibility.</p>
+      <p class="auth-side-footer">© <span data-year>2026</span> Cavite State University · Office of the Registrar</p>
+      <img class="auth-side-statue" src="/assets/images/statue.png" alt="">
+    </aside>
+
+    <header class="auth-topbar">
+      <a href="/" aria-label="IskoolarLink home">
+        <img src="/assets/images/logo-mark.svg" alt="" width="30" height="30">
+      </a>
+    </header>
+
+    <main class="auth-main">
+      <section class="auth-card" aria-labelledby="verify-title">
+        <p class="auth-eyebrow" id="eyebrow">Two-step verification</p>
+
+        <!-- A. The emailed code -->
+        <div id="code-view">
+          <h1 class="auth-title" id="verify-title">Enter your sign-in code.</h1>
+          <p class="auth-subtitle verify-subtitle">
+            We sent a 6-digit code to <strong id="masked-email">your email</strong>.
+            It expires in <span id="ttl">5</span> minutes and works once.
+          </p>
+
+          <div class="alert alert-info auth-notice" id="notice" role="status" hidden></div>
+
+          <form id="code-form" class="auth-form" novalidate>
+            <div class="field">
+              <label class="label" for="code">Sign-in code</label>
+              <input class="input verify-code" id="code" name="code" type="text"
+                     inputmode="numeric" autocomplete="one-time-code" maxlength="6"
+                     pattern="[0-9]{6}" placeholder="000000"
+                     aria-describedby="code-error code-help" required>
+              <p class="field-hint" id="code-help">Check your inbox and spam folder.</p>
+              <p class="field-error" id="code-error" role="alert"></p>
+            </div>
+            <button type="submit" class="btn btn-primary btn-block auth-submit" id="verify-button">Verify and sign in</button>
+          </form>
+
+          <div class="verify-actions">
+            <button type="button" class="btn btn-secondary" id="resend-button">Resend code</button>
+            <button type="button" class="btn-link" id="show-recovery">Use a recovery code instead</button>
+          </div>
+        </div>
+
+        <!-- B. A recovery code -->
+        <div id="recovery-view" hidden>
+          <h1 class="auth-title">Use a recovery code.</h1>
+          <p class="auth-subtitle verify-subtitle">
+            Enter one of the recovery codes you saved when you set up two-step verification.
+            Each code works only once.
+          </p>
+
+          <form id="recovery-form" class="auth-form" novalidate>
+            <div class="field">
+              <label class="label" for="recovery">Recovery code</label>
+              <input class="input verify-recovery" id="recovery" name="code" type="text"
+                     autocomplete="off" autocapitalize="characters" spellcheck="false"
+                     maxlength="20" placeholder="ABCDE-FGHJK" aria-describedby="recovery-error" required>
+              <p class="field-error" id="recovery-error" role="alert"></p>
+            </div>
+            <button type="submit" class="btn btn-primary btn-block auth-submit" id="recovery-button">Use recovery code</button>
+          </form>
+
+          <div class="verify-actions">
+            <button type="button" class="btn-link" id="show-code">Use the emailed code instead</button>
+          </div>
+        </div>
+
+        <p class="auth-legal">
+          Not you, or want to start over? <a href="/pages/auth/sign-in.html" id="back-link">Back to sign in</a>
+        </p>
+      </section>
+    </main>
+  </div>
+</body>
+</html>
