@@ -31,6 +31,8 @@ async function getCsrfToken(forceNew = false) {
   return csrfToken;
 }
 
+const AGREEMENTS_PAGE = '/pages/auth/agreements.html';
+
 async function request(method, path, body, isRetry = false, extraHeaders = {}) {
   const headers = { Accept: 'application/json', ...extraHeaders };
   const options = { method, headers, credentials: 'same-origin' };
@@ -65,7 +67,14 @@ async function request(method, path, body, isRetry = false, extraHeaders = {}) {
     await getCsrfToken(true);
     return request(method, path, body, true, extraHeaders);
   }
-
+    // Signed in, but the current Privacy Notice / User Agreement is not
+  // accepted yet: every page goes to the Agreements page first.
+  if (res.status === 403 && data.error?.details?.agreementsRequired
+      && window.location.pathname !== AGREEMENTS_PAGE) {
+    window.location.replace(AGREEMENTS_PAGE);
+    return new Promise(() => {}); // wait here while the browser leaves
+  }
+  
   if (!res.ok) {
     throw new ApiError(
       res.status,

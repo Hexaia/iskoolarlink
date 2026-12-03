@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>User Agreement and Data Privacy Notice – IskoolarLink</title>
+  <link rel="icon" href="/assets/images/logo-mark.svg" type="image/svg+xml">
+
+  <link rel="stylesheet" href="/css/tokens.css">
+  <link rel="stylesheet" href="/css/base.css">
+  <link rel="stylesheet" href="/css/components.css">
+  <link rel="stylesheet" href="/css/pages/auth.css">
+
+  <script type="module" src="/js/auth/agreements.js"></script>
+</head>
+<body>
+  <div class="auth">
+    <aside class="auth-side">
+      <p class="auth-side-university">Cavite State University</p>
+      <p class="auth-side-campus">Silang Campus</p>
+      <p class="auth-side-motto">Truth, Integrity, Excellence, and Service</p>
+      <p class="auth-side-system">Student Information and Enrollment Management System</p>
+      <p class="auth-side-tagline">One university. Every possibility.</p>
+      <p class="auth-side-footer">© <span data-year>2026</span> Cavite State University · Office of the Registrar</p>
+      <img class="auth-side-statue" src="/assets/images/statue.png" alt="">
+    </aside>
+
+    <header class="auth-topbar">
+      <a href="/" aria-label="IskoolarLink home">
+        <img src="/assets/images/logo-mark.svg" alt="" width="30" height="30">
+      </a>
+    </header>
+
+    <main class="auth-main">
+      <section class="auth-card agreements-card" aria-labelledby="agreements-title">
+        <p class="auth-eyebrow">Before you continue</p>
+
+        <div id="state-loading" class="auth-state">
+          <span class="spinner" aria-hidden="true"></span>
+          <p>Loading the documents…</p>
+        </div>
+
+        <form id="agreements-form" novalidate hidden>
+          <h1 class="auth-title" id="agreements-title">User Agreement and Data Privacy Notice</h1>
+          <p class="auth-subtitle verify-subtitle" id="agreements-lead">
+            Please read the documents below. You can continue once you have accepted each one.
+          </p>
+
+          <div id="documents"></div>
+
+          <p class="field-error" id="agreements-error" role="alert"></p>
+          <button type="submit" class="btn btn-primary btn-block auth-submit" id="accept-button" disabled>Agree and Continue</button>
+          <button type="button" class="btn btn-secondary btn-block agreements-decline" id="decline-button">Decline and sign out</button>
+        </form>
+
+        <div id="state-error" hidden>
+          <h1 class="auth-title">The documents could not load.</h1>
+          <p class="auth-subtitle verify-subtitle" id="error-message"></p>
+          <button type="button" class="btn btn-primary btn-block auth-submit" id="retry-button">Try again</button>
+        </div>
+      </section>
+    </main>
+  </div>
+</body>
+</html>

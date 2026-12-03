@@ -85,7 +85,8 @@ async function main() {
 
     document.getElementById('welcome').textContent = `Welcome back, ${student.firstName}.`;
     document.getElementById('banner-term').textContent = term ? term.label.replace(' · ', ' / ') : 'No current term';
-    document.getElementById('fact-number').textContent = student.studentNumber || context.user.studentNumber || '';
+    document.getElementById('fact-number').textContent = student.studentNumber || context.user.studentNumber
+      || 'Given when your enrollment is approved';
     document.getElementById('fact-program').textContent = student.programName
       ? `${student.departmentCode} · ${student.programName}`
       : 'Program not selected yet';

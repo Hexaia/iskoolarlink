@@ -1,0 +1,45 @@
+/* frontend/css/pages/records.css
+   Official records (admin). Builds on dashboard.css and users.css. */
+
+.records-head-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.records-note { margin-bottom: var(--space-5); font-size: var(--text-sm); }
+
+/* Tabs: Student records | Admission records */
+.records-tabs { display: flex; flex-wrap: wrap; gap: 4px; border-bottom: 1px solid var(--border); }
+.records-tabs button {
+  margin-bottom: -1px;
+  padding: 10px 16px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-md) var(--radius-md) 0 0;
+  background: none;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  cursor: pointer;
+}
+.records-tabs button:hover { color: var(--green-900); }
+.records-tabs button[aria-selected='true'] { border-color: var(--border); border-bottom-color: var(--surface, #fff); background: var(--surface, #fff); color: var(--green-900); }
+.records-tab-count { margin-left: 4px; color: var(--text-muted); font-weight: 400; }
+.records-panel { border-top-left-radius: 0; }
+.records-panel-hint { font-size: var(--text-sm); }
+
+.records-table td { padding-top: 12px; padding-bottom: 12px; border-top: 1px solid var(--border); }
+.records-table .col-number { color: var(--green-900); font-weight: 600; }
+.records-table .col-muted { color: var(--text-muted); }
+
+/* Import dialog */
+.dialog.records-import-dialog { width: min(720px, calc(100vw - 32px)); }
+.records-steps { display: grid; gap: 6px; margin: 0 0 12px; padding-left: 20px; font-size: var(--text-sm); }
+.records-totals { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; padding: 0; list-style: none; }
+.records-totals li { padding: 6px 12px; border-radius: 999px; font-size: var(--text-sm); font-weight: 600; }
+.records-totals [data-kind='new'] { background: var(--badge-approved-bg); color: var(--badge-approved-text); }
+.records-totals [data-kind='update'] { background: var(--badge-review-bg); color: var(--badge-review-text); }
+.records-totals [data-kind='unchanged'] { background: var(--badge-neutral-bg); color: var(--badge-neutral-text); }
+.records-totals [data-kind='error'] { background: var(--badge-rejected-bg); color: var(--badge-rejected-text); }
+.records-only-problems { margin-bottom: 8px; font-size: var(--text-sm); }
+.records-preview-wrap { max-height: 46vh; overflow-y: auto; border: 1px solid var(--border); border-radius: var(--radius-md); }
+.records-preview-table th { position: sticky; top: 0; background: var(--surface, #fff); }
+.records-preview-table th, .records-preview-table td { padding-left: 12px; }
+.records-preview-table td { border-top: 1px solid var(--border); white-space: normal; }
+.records-preview-table .result-error { color: var(--danger); }

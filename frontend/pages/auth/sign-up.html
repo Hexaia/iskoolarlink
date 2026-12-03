@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Create a student account – IskoolarLink</title>
+  <link rel="icon" href="/assets/images/logo-mark.svg" type="image/svg+xml">
+
+  <link rel="stylesheet" href="/css/tokens.css">
+  <link rel="stylesheet" href="/css/base.css">
+  <link rel="stylesheet" href="/css/components.css">
+  <link rel="stylesheet" href="/css/pages/auth.css">
+
+  <script type="module" src="/js/auth/sign-up.js"></script>
+</head>
+<body>
+  <div class="auth">
+    <aside class="auth-side">
+      <p class="auth-side-university">Cavite State University</p>
+      <p class="auth-side-campus">Silang Campus</p>
+      <p class="auth-side-motto">Truth, Integrity, Excellence, and Service</p>
+      <p class="auth-side-system">Student Information and Enrollment Management System</p>
+      <p class="auth-side-tagline">One university. Every possibility.</p>
+      <p class="auth-side-footer">© <span data-year>2026</span> Cavite State University · Office of the Registrar</p>
+      <img class="auth-side-statue" src="/assets/images/statue.png" alt="">
+    </aside>
+
+    <header class="auth-topbar">
+      <a href="/" aria-label="IskoolarLink home">
+        <img src="/assets/images/logo-mark.svg" alt="" width="30" height="30">
+      </a>
+    </header>
+
+    <main class="auth-main">
+      <section class="auth-card signup-card" aria-labelledby="signup-title">
+        <p class="auth-eyebrow">Student sign-up</p>
+
+        <!-- Loading -->
+        <div id="view-loading" class="auth-state">
+          <span class="spinner" aria-hidden="true"></span>
+          <p>Loading…</p>
+        </div>
+
+        <!-- Sign-up closed (or no privacy notice published yet) -->
+        <div id="view-closed" hidden>
+          <h1 class="auth-title">Sign-up is not available.</h1>
+          <p class="auth-subtitle verify-subtitle" id="closed-reason"></p>
+          <a class="btn btn-primary btn-block auth-submit" href="/pages/auth/sign-in.html">Back to sign in</a>
+        </div>
+
+        <!-- Step 1: the form -->
+        <form id="signup-form" novalidate hidden>
+          <h1 class="auth-title" id="signup-title">Create your student account.</h1>
+          <p class="auth-subtitle verify-subtitle">
+            Your details are checked against the Registrar's records. After you verify your email, the registrar approves your account once.
+          </p>
+
+          <fieldset class="signup-types" aria-describedby="requestType-error">
+            <legend class="label">I am…</legend>
+            <label class="signup-type">
+              <input type="radio" name="requestType" value="continuing">
+              <span><strong>A continuing student</strong><small>I'm enrolled and have a student number.</small></span>
+            </label>
+            <label class="signup-type">
+              <input type="radio" name="requestType" value="returnee">
+              <span><strong>A returnee</strong><small>I have a student number and I'm coming back after time away.</small></span>
+            </label>
+            <label class="signup-type">
+              <input type="radio" name="requestType" value="freshman">
+              <span><strong>An incoming freshman</strong><small>I passed the entrance exam and have a control number.</small></span>
+            </label>
+          </fieldset>
+          <p class="field-error" id="requestType-error"></p>
+
+          <div class="field">
+            <label class="label" for="idNumber" id="idNumber-label">Student number</label>
+            <input class="input" id="idNumber" name="idNumber" type="text" maxlength="30" autocomplete="off"
+                   autocapitalize="characters" spellcheck="false" aria-describedby="idNumber-hint idNumber-error" required>
+            <p class="field-hint" id="idNumber-hint">Choose who you are first.</p>
+            <p class="field-error" id="idNumber-error"></p>
+          </div>
+
+          <div class="signup-row">
+            <div class="field">
+              <label class="label" for="lastName">Last name</label>
+              <input class="input" id="lastName" name="lastName" maxlength="80" autocomplete="family-name" aria-describedby="lastName-error" required>
+              <p class="field-error" id="lastName-error"></p>
+            </div>
+            <div class="field">
+              <label class="label" for="firstName">First name</label>
+              <input class="input" id="firstName" name="firstName" maxlength="80" autocomplete="given-name" aria-describedby="firstName-error" required>
+              <p class="field-error" id="firstName-error"></p>
+            </div>
+          </div>
+          <div class="signup-row">
+            <div class="field">
+              <label class="label" for="middleName">Middle name (optional)</label>
+              <input class="input" id="middleName" name="middleName" maxlength="80" autocomplete="additional-name" aria-describedby="middleName-error">
+              <p class="field-error" id="middleName-error"></p>
+            </div>
+            <div class="field">
+              <label class="label" for="birthDate">Birth date</label>
+              <input class="input" id="birthDate" name="birthDate" type="date" autocomplete="bday" aria-describedby="birthDate-error" required>
+              <p class="field-error" id="birthDate-error"></p>
+            </div>
+          </div>
+          <p class="field-hint signup-records-hint">Type your name and birth date exactly as in your school records.</p>
+
+          <div class="field">
+            <label class="label" for="email">Personal email</label>
+            <input class="input" id="email" name="email" type="email" maxlength="191" autocomplete="email"
+                   autocapitalize="none" spellcheck="false" aria-describedby="email-hint email-error" required>
+            <p class="field-hint" id="email-hint">We'll send a 6-digit code here to confirm it's yours.</p>
+            <p class="field-error" id="email-error"></p>
+          </div>
+
+          <div class="field">
+            <label class="label" for="password">Password</label>
+            <div class="auth-password-row">
+              <input class="input" id="password" name="password" type="password" autocomplete="new-password"
+                     aria-describedby="password-error password-rules" required>
+              <button type="button" class="btn btn-secondary auth-show" id="toggle-password"
+                      aria-controls="password" aria-pressed="false" aria-label="Show password">Show</button>
+            </div>
+            <p class="field-error" id="password-error"></p>
+          </div>
+          <ul class="password-rules" id="password-rules" aria-label="Password rules">
+            <li data-rule="length">At least 12 characters <span class="visually-hidden"></span></li>
+            <li data-rule="upper">An uppercase letter <span class="visually-hidden"></span></li>
+            <li data-rule="lower">A lowercase letter <span class="visually-hidden"></span></li>
+            <li data-rule="number">A number <span class="visually-hidden"></span></li>
+            <li data-rule="symbol">A symbol, such as ! @ # or - <span class="visually-hidden"></span></li>
+          </ul>
+          <div class="field">
+            <label class="label" for="confirmPassword">Confirm password</label>
+            <input class="input" id="confirmPassword" name="confirmPassword" type="password" autocomplete="new-password"
+                   aria-describedby="confirmPassword-error" required>
+            <p class="field-error" id="confirmPassword-error"></p>
+          </div>
+
+          <!-- The school's notice, shown BEFORE any data is sent -->
+          <div class="agreement">
+            <h2 class="agreement-title" id="notice-title"></h2>
+            <p class="agreement-meta" id="notice-meta"></p>
+            <div class="agreement-text" id="notice-text" tabindex="0" role="region" aria-labelledby="notice-title"></div>
+            <label class="checkbox agreement-check">
+              <input type="checkbox" name="agree" id="agree" aria-describedby="agree-error">
+              <span id="agree-label">I have read and agree to the User Agreement and Data Privacy Notice.</span>
+            </label>
+            <p class="field-error" id="agree-error"></p>
+          </div>
+
+          <p class="field-error" id="form-error" role="alert"></p>
+          <button type="submit" class="btn btn-primary btn-block auth-submit" id="signup-button">Continue</button>
+          <p class="auth-legal">Already have an account? <a href="/pages/auth/sign-in.html">Sign in</a></p>
+        </form>
+
+        <!-- Step 2: the emailed code -->
+        <div id="view-code" hidden>
+          <h1 class="auth-title">Check your email.</h1>
+          <p class="auth-subtitle verify-subtitle">
+            We sent a 6-digit code to <strong id="masked-email">your email</strong>.
+            It expires in <span id="ttl">10</span> minutes and works once.
+          </p>
+          <div class="alert alert-info auth-notice" id="code-notice" role="status" hidden></div>
+          <form id="code-form" class="auth-form" novalidate>
+            <div class="field">
+              <label class="label" for="code">Sign-up code</label>
+              <input class="input verify-code" id="code" name="code" type="text" inputmode="numeric"
+                     autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" placeholder="000000"
+                     aria-describedby="code-error code-help" required>
+              <p class="field-hint" id="code-help">Check your inbox and spam folder.</p>
+              <p class="field-error" id="code-error" role="alert"></p>
+            </div>
+            <button type="submit" class="btn btn-primary btn-block auth-submit" id="verify-button">Verify email</button>
+          </form>
+          <div class="verify-actions">
+            <button type="button" class="btn btn-secondary" id="resend-button">Resend code</button>
+            <button type="button" class="btn-link" id="restart-button">Wrong email? Start over</button>
+          </div>
+        </div>
+
+        <!-- Step 3: sent to the registrar -->
+        <div id="view-done" hidden>
+          <h1 class="auth-title">Your sign-up is with the registrar.</h1>
+          <p class="auth-subtitle verify-subtitle" id="done-text"></p>
+          <ol class="signup-next">
+            <li>The registrar checks your details against the school's records.</li>
+            <li>You get an email when your account is approved, or if something is needed from you.</li>
+            <li>Then sign in with your number or email and the password you chose.</li>
+          </ol>
+          <a class="btn btn-primary btn-block auth-submit" href="/pages/auth/sign-in.html">Back to sign in</a>
+        </div>
+      </section>
+    </main>
+  </div>
+</body>
+</html>

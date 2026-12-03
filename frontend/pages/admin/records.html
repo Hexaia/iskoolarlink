@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Official records – IskoolarLink Administrator</title>
+  <link rel="icon" href="/assets/images/logo-mark.svg" type="image/svg+xml">
+
+  <link rel="stylesheet" href="/css/tokens.css">
+  <link rel="stylesheet" href="/css/base.css">
+  <link rel="stylesheet" href="/css/components.css">
+  <link rel="stylesheet" href="/css/layout.css">
+  <link rel="stylesheet" href="/css/pages/dashboard.css">
+  <link rel="stylesheet" href="/css/pages/users.css">
+  <link rel="stylesheet" href="/css/pages/records.css">
+
+  <script type="module" src="/js/admin/records.js"></script>
+</head>
+<body class="portal is-loading" data-role="admin">
+  <div class="portal-shell">
+    <aside class="portal-sidebar" id="portal-sidebar"></aside>
+
+    <div class="portal-body">
+      <header class="portal-mobilebar" id="portal-mobilebar"></header>
+      <header class="portal-topbar" id="portal-topbar"></header>
+
+      <main class="portal-main" id="main">
+        <div class="dash">
+          <div class="page-head">
+            <div>
+              <h1 class="page-title">Official records</h1>
+              <p class="page-subtitle">The Registrar's student and admission lists. Student sign-ups are checked against these records.</p>
+            </div>
+            <div class="records-head-actions">
+              <button type="button" class="btn btn-secondary" id="import-button">Import CSV</button>
+              <button type="button" class="btn btn-primary" id="add-button">+ Add record</button>
+            </div>
+          </div>
+
+          <p class="alert alert-info records-note">
+            Records must come from the Registrar's official lists. Importing the same file again updates records instead of duplicating them. Records are never deleted; change a student's status instead.
+          </p>
+
+          <div class="records-tabs" role="tablist" aria-label="Record type">
+            <button type="button" role="tab" id="tab-students" aria-controls="records-panel" aria-selected="true" data-kind="students">
+              Student records <span class="records-tab-count" id="count-students"></span>
+            </button>
+            <button type="button" role="tab" id="tab-admissions" aria-controls="records-panel" aria-selected="false" data-kind="admissions" tabindex="-1">
+              Admission records (freshmen) <span class="records-tab-count" id="count-admissions"></span>
+            </button>
+          </div>
+
+          <section class="card dash-card records-panel" id="records-panel" role="tabpanel" aria-labelledby="tab-students">
+            <div class="accounts-head">
+              <p class="dash-muted records-panel-hint" id="panel-hint"></p>
+              <form class="accounts-filters" id="filters" role="search">
+                <label class="visually-hidden" for="filter-search">Search records</label>
+                <input class="input" id="filter-search" name="q" type="search" maxlength="100"
+                       placeholder="Search number or name" autocomplete="off">
+                <label class="visually-hidden" for="filter-status">Status</label>
+                <select class="input" id="filter-status" name="filter"></select>
+              </form>
+            </div>
+
+            <div class="table-wrap">
+              <table class="data-table records-table">
+                <thead><tr id="records-head"></tr></thead>
+                <tbody id="records"></tbody>
+              </table>
+            </div>
+            <p class="dash-empty" id="records-empty" hidden></p>
+
+            <div class="pager">
+              <p class="pager-count" id="pager-count"></p>
+              <nav class="pager-pages" id="pager-pages" aria-label="Pages"></nav>
+            </div>
+          </section>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- ============ IMPORT A CSV FILE ============ -->
+  <dialog class="dialog records-import-dialog" id="import-dialog" aria-labelledby="import-title">
+    <div class="dialog-header">
+      <h2 class="dialog-title" id="import-title">Import records</h2>
+      <button type="button" class="dialog-close" data-dialog-close aria-label="Close">×</button>
+    </div>
+
+    <!-- Step 1: choose the file -->
+    <form id="import-form" novalidate>
+      <div class="dialog-body">
+        <ol class="records-steps">
+          <li><a href="#" id="template-link" download>Download the template</a> (a CSV file with the right headings).</li>
+          <li>Paste the Registrar's list into it in Excel, one person per row, then <strong>Save As → CSV UTF-8</strong>.</li>
+          <li>Choose the file below. You'll see a preview before anything is saved.</li>
+        </ol>
+        <p class="field-hint" id="import-columns"></p>
+        <div class="field">
+          <label class="label" for="import-file">CSV file</label>
+          <input class="input" id="import-file" name="file" type="file" accept=".csv,text/csv" aria-describedby="file-error" required>
+          <p class="field-error" id="file-error"></p>
+        </div>
+      </div>
+      <div class="dialog-actions">
+        <button type="button" class="btn btn-secondary" data-dialog-close>Cancel</button>
+        <button type="submit" class="btn btn-primary" id="check-button">Check file</button>
+      </div>
+    </form>
+
+    <!-- Step 2: the preview -->
+    <div id="import-preview" hidden>
+      <div class="dialog-body">
+        <p class="dialog-text" id="preview-file"></p>
+        <ul class="records-totals" id="preview-totals"></ul>
+        <label class="checkbox records-only-problems">
+          <input type="checkbox" id="only-problems"> Show only rows with problems
+        </label>
+        <div class="table-wrap records-preview-wrap" tabindex="0" role="region" aria-label="Preview of the file">
+          <table class="data-table records-preview-table">
+            <thead><tr><th scope="col">Row</th><th scope="col">Number</th><th scope="col">Name</th><th scope="col">Result</th></tr></thead>
+            <tbody id="preview-rows"></tbody>
+          </table>
+        </div>
+        <p class="field-hint" id="preview-hint"></p>
+      </div>
+      <div class="dialog-actions">
+        <button type="button" class="btn btn-secondary" id="choose-again">Choose another file</button>
+        <button type="button" class="btn btn-primary" id="import-submit">Import</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- ============ ADD / EDIT ONE RECORD ============ -->
+  <dialog class="dialog dialog-wide" id="record-dialog" aria-labelledby="record-title">
+    <div class="dialog-header">
+      <h2 class="dialog-title" id="record-title">Add record</h2>
+      <button type="button" class="dialog-close" data-dialog-close aria-label="Close">×</button>
+    </div>
+    <form id="record-form" novalidate>
+      <div class="dialog-body">
+        <div class="field">
+          <label class="label" for="rec-number" id="rec-number-label">Student number</label>
+          <input class="input" id="rec-number" name="number" maxlength="30" autocomplete="off" aria-describedby="number-hint number-error" required>
+          <p class="field-hint" id="number-hint"></p>
+          <p class="field-error" id="number-error"></p>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label class="label" for="rec-last">Last name</label>
+            <input class="input" id="rec-last" name="lastName" maxlength="80" aria-describedby="lastName-error" required>
+            <p class="field-error" id="lastName-error"></p>
+          </div>
+          <div class="field">
+            <label class="label" for="rec-first">First name</label>
+            <input class="input" id="rec-first" name="firstName" maxlength="80" aria-describedby="firstName-error" required>
+            <p class="field-error" id="firstName-error"></p>
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label class="label" for="rec-middle">Middle name <span class="optional">(optional)</span></label>
+            <input class="input" id="rec-middle" name="middleName" maxlength="80" aria-describedby="middleName-error">
+            <p class="field-error" id="middleName-error"></p>
+          </div>
+          <div class="field">
+            <label class="label" for="rec-birth">Birth date</label>
+            <input class="input" id="rec-birth" name="birthDate" type="date" aria-describedby="birthDate-error" required>
+            <p class="field-error" id="birthDate-error"></p>
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label class="label" for="rec-program">Program <span class="optional">(optional)</span></label>
+            <select class="input" id="rec-program" name="program" aria-describedby="program-error"></select>
+            <p class="field-error" id="program-error"></p>
+          </div>
+          <!-- Students: status -->
+          <div class="field" data-for="students">
+            <label class="label" for="rec-status">Status</label>
+            <select class="input" id="rec-status" name="status" aria-describedby="status-error">
+              <option value="active">Active</option>
+              <option value="on_leave">On leave / not enrolled</option>
+              <option value="graduated">Graduated</option>
+              <option value="dismissed">Dismissed</option>
+            </select>
+            <p class="field-error" id="status-error"></p>
+          </div>
+          <!-- Admissions: exam result -->
+          <div class="field" data-for="admissions" hidden>
+            <label class="label" for="rec-result">Entrance exam result</label>
+            <select class="input" id="rec-result" name="examResult" aria-describedby="examResult-error">
+              <option value="passed">Passed</option>
+              <option value="not_passed">Not passed</option>
+            </select>
+            <p class="field-error" id="examResult-error"></p>
+          </div>
+        </div>
+        <div class="field" data-for="admissions" hidden>
+          <label class="label" for="rec-year">Academic year <span class="optional">(optional)</span></label>
+          <input class="input" id="rec-year" name="academicYear" maxlength="9" placeholder="2026-2027" aria-describedby="academicYear-error">
+          <p class="field-error" id="academicYear-error"></p>
+        </div>
+      </div>
+      <div class="dialog-actions">
+        <button type="button" class="btn btn-secondary" data-dialog-close>Cancel</button>
+        <button type="submit" class="btn btn-primary" id="record-submit">Save</button>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>

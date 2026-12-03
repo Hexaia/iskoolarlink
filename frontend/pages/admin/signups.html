@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sign-up requests – IskoolarLink Administrator</title>
+  <link rel="icon" href="/assets/images/logo-mark.svg" type="image/svg+xml">
+
+  <link rel="stylesheet" href="/css/tokens.css">
+  <link rel="stylesheet" href="/css/base.css">
+  <link rel="stylesheet" href="/css/components.css">
+  <link rel="stylesheet" href="/css/layout.css">
+  <link rel="stylesheet" href="/css/pages/dashboard.css">
+  <link rel="stylesheet" href="/css/pages/users.css">
+  <link rel="stylesheet" href="/css/pages/records.css">
+  <link rel="stylesheet" href="/css/pages/signups.css">
+
+  <script type="module" src="/js/admin/signups.js"></script>
+</head>
+<body class="portal is-loading" data-role="admin">
+  <div class="portal-shell">
+    <aside class="portal-sidebar" id="portal-sidebar"></aside>
+
+    <div class="portal-body">
+      <header class="portal-mobilebar" id="portal-mobilebar"></header>
+      <header class="portal-topbar" id="portal-topbar"></header>
+
+      <main class="portal-main" id="main">
+        <div class="dash">
+          <div class="page-head">
+            <div>
+              <h1 class="page-title">Sign-up requests</h1>
+              <p class="page-subtitle">Students who signed up and verified their email. Approve each once to create their account.</p>
+            </div>
+          </div>
+
+          <div class="records-tabs" role="tablist" aria-label="Requests">
+            <button type="button" role="tab" id="tab-open" aria-controls="signup-panel" aria-selected="true" data-view="open">
+              Waiting <span class="records-tab-count" id="count-open"></span>
+            </button>
+            <button type="button" role="tab" id="tab-approved" aria-controls="signup-panel" aria-selected="false" data-view="approved" tabindex="-1">
+              Approved <span class="records-tab-count" id="count-approved"></span>
+            </button>
+            <button type="button" role="tab" id="tab-rejected" aria-controls="signup-panel" aria-selected="false" data-view="rejected" tabindex="-1">
+              Rejected <span class="records-tab-count" id="count-rejected"></span>
+            </button>
+          </div>
+
+          <section class="card dash-card records-panel" id="signup-panel" role="tabpanel" aria-labelledby="tab-open">
+            <div class="accounts-head">
+              <form class="accounts-filters" id="filters" role="search">
+                <label class="visually-hidden" for="filter-search">Search requests</label>
+                <input class="input" id="filter-search" type="search" maxlength="100" placeholder="Search name, number or email" autocomplete="off">
+                <label class="visually-hidden" for="filter-type">Type</label>
+                <select class="input" id="filter-type">
+                  <option value="">All types</option>
+                  <option value="continuing">Continuing students</option>
+                  <option value="returnee">Returnees</option>
+                  <option value="freshman">Freshmen</option>
+                </select>
+                <label class="visually-hidden" for="filter-match">Records check</label>
+                <select class="input" id="filter-match">
+                  <option value="">Any records check</option>
+                  <option value="matched">Matched, ready to approve</option>
+                  <option value="review">Needs review</option>
+                </select>
+              </form>
+            </div>
+
+            <!-- Bulk actions (Waiting tab) -->
+            <div class="signup-bulk" id="bulk-bar">
+              <button type="button" class="btn btn-secondary" id="select-matched">Select all matched</button>
+              <span class="signup-bulk-count" id="selected-count" aria-live="polite">0 selected</span>
+              <button type="button" class="btn btn-secondary" id="bulk-reject" disabled>Reject selected</button>
+              <button type="button" class="btn btn-primary" id="bulk-approve" disabled>Approve selected</button>
+            </div>
+
+            <div class="table-wrap">
+              <table class="data-table records-table signup-table">
+                <thead><tr id="signup-head"></tr></thead>
+                <tbody id="signups"></tbody>
+              </table>
+            </div>
+            <p class="dash-empty" id="signups-empty" hidden></p>
+
+            <div class="pager">
+              <p class="pager-count" id="pager-count"></p>
+              <nav class="pager-pages" id="pager-pages" aria-label="Pages"></nav>
+            </div>
+          </section>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- ============ REVIEW ONE REQUEST ============ -->
+  <dialog class="dialog signup-dialog" id="review-dialog" aria-labelledby="review-title">
+    <div class="dialog-header">
+      <h2 class="dialog-title" id="review-title">Sign-up request</h2>
+      <button type="button" class="dialog-close" data-dialog-close aria-label="Close">×</button>
+    </div>
+    <div class="dialog-body">
+      <p class="signup-review-meta" id="review-meta"></p>
+      <div id="review-result"></div>
+      <div class="table-wrap">
+        <table class="data-table signup-compare">
+          <thead><tr><th scope="col">Detail</th><th scope="col">Typed by the student</th><th scope="col" id="record-head">Official record</th><th scope="col">Same?</th></tr></thead>
+          <tbody id="compare-rows"></tbody>
+        </table>
+      </div>
+      <ul class="signup-flags" id="review-flags"></ul>
+            <div class="signup-proof" id="review-proof" hidden>
+        <h3 class="signup-proof-title">Proof document</h3>
+        <p class="signup-proof-status" id="proof-status"></p>
+        <ul class="signup-proof-files" id="proof-files"></ul>
+      </div>
+      <dl class="manage-facts signup-facts" id="review-facts"></dl>
+    </div>
+    <div class="dialog-actions signup-review-actions" id="review-actions"></div>
+  </dialog>
+
+  <!-- ============ ASK FOR A PROOF DOCUMENT ============ -->
+  <dialog class="dialog dialog-wide" id="proof-dialog" aria-labelledby="proof-dialog-title">
+    <div class="dialog-header">
+      <h2 class="dialog-title" id="proof-dialog-title">Ask for a proof document</h2>
+      <button type="button" class="dialog-close" data-dialog-close aria-label="Close">×</button>
+    </div>
+    <form id="proof-form" novalidate>
+      <div class="dialog-body">
+        <p class="dialog-text" id="proof-dialog-text"></p>
+        <div class="field">
+          <label class="label" for="proof-note">Note to the student <span class="optional">(optional)</span></label>
+          <textarea class="input reason-input" id="proof-note" name="note" maxlength="300"
+                    placeholder="e.g. Your birth date is different from our records. Please upload your school ID or COR."
+                    aria-describedby="note-error"></textarea>
+          <p class="field-error" id="note-error"></p>
+        </div>
+      </div>
+      <div class="dialog-actions">
+        <button type="button" class="btn btn-secondary" data-dialog-close>Cancel</button>
+        <button type="submit" class="btn btn-primary" id="proof-submit">Send upload link</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- ============ APPROVE AFTER CHECKING PROOF ============ -->
+  <dialog class="dialog dialog-wide" id="approve-proof-dialog" aria-labelledby="approve-proof-title">
+    <div class="dialog-header">
+      <h2 class="dialog-title" id="approve-proof-title">Approve with a proof document</h2>
+      <button type="button" class="dialog-close" data-dialog-close aria-label="Close">×</button>
+    </div>
+    <form id="approve-proof-form" novalidate>
+      <div class="dialog-body">
+        <p class="dialog-text">This sign-up did not match the official records. Approve it only if the uploaded document clearly shows it is this student.</p>
+        <label class="checkbox">
+          <input type="checkbox" id="proof-checked" aria-describedby="proofChecked-error">
+          I opened the uploaded document and it confirms this student's identity and number.
+        </label>
+        <p class="field-error" id="proofChecked-error"></p>
+      </div>
+      <div class="dialog-actions">
+        <button type="button" class="btn btn-secondary" data-dialog-close>Cancel</button>
+        <button type="submit" class="btn btn-primary" id="approve-proof-submit">Approve</button>
+      </div>
+    </form>
+  </dialog>
+  <!-- ============ REJECT (one or many) ============ -->
+  <dialog class="dialog dialog-wide" id="reject-dialog" aria-labelledby="reject-title">
+    <div class="dialog-header">
+      <h2 class="dialog-title" id="reject-title">Reject sign-up</h2>
+      <button type="button" class="dialog-close" data-dialog-close aria-label="Close">×</button>
+    </div>
+    <form id="reject-form" novalidate>
+      <div class="dialog-body">
+        <p class="dialog-text" id="reject-text"></p>
+        <div class="field">
+          <label class="label" for="reject-reason">Reason (emailed to the student)</label>
+          <textarea class="input reason-input" id="reject-reason" name="reason" maxlength="500"
+                    placeholder="e.g. Your details don't match the Registrar's records. Please visit the Registrar's office."
+                    aria-describedby="reason-error" required></textarea>
+          <p class="field-error" id="reason-error"></p>
+        </div>
+      </div>
+      <div class="dialog-actions">
+        <button type="button" class="btn btn-secondary" data-dialog-close>Cancel</button>
+        <button type="submit" class="btn btn-danger" id="reject-submit">Reject</button>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>

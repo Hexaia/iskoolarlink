@@ -32,11 +32,16 @@ async function currentNumberYear(conn) {
 /** Next free student number, e.g. "2026-00143". */
 async function nextStudentNumber(conn) {
   const year = await currentNumberYear(conn);
-  // Loop in case an administrator already typed this number by hand.
+  // Loop in case the number is already used: typed by hand, or belonging
+  // to someone in the Registrar's official student records.
   for (;;) {
     const value = await nextCounterValue(conn, 'student_number', year);
     const candidate = `${year}-${String(value).padStart(5, '0')}`;
-    const [taken] = await conn.query('SELECT id FROM students WHERE student_number = ?', [candidate]);
+    const [taken] = await conn.query(
+      `SELECT 1 FROM students WHERE student_number = ?
+       UNION ALL SELECT 1 FROM official_student_records WHERE student_number = ?`,
+      [candidate, candidate]
+    );
     if (taken.length === 0) return candidate;
   }
 }

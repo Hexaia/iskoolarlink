@@ -320,3 +320,65 @@
 .verify-actions .btn:disabled { cursor: not-allowed; opacity: 0.7; }
 /* Unlike the sign-in subtitle, this one stays on phones: it says where the code went. */
 @media (max-width: 900px) { .auth-subtitle.verify-subtitle { display: block; } }
+
+
+/* ===== Privacy Notice and User Agreement (agreements.html) ===== */
+.auth-card.agreements-card { max-width: 680px; }
+/* A long page: start at the top instead of centering (centering would cut off the top). */
+.auth-main:has(.agreements-card) { align-items: flex-start; }
+.agreement { margin-top: var(--space-5); }
+.agreement.has-divider { padding-bottom: var(--space-5); border-bottom: 1px solid var(--border); }
+.agreement-title { color: var(--green-900); font-size: 1.05rem; font-weight: 600; }
+.agreement-meta { margin-top: 4px; color: var(--text-muted); font-size: var(--text-xs); }
+.agreement-text {
+  max-height: 42vh;
+  margin-top: 12px;
+  padding: 16px 18px;
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  font-size: var(--text-sm);
+  line-height: 1.6;
+  white-space: pre-line;      /* keeps the school's line breaks */
+  overflow-wrap: anywhere;
+}
+.agreement-text p + p { margin-top: 10px; }
+.agreement-text:focus-visible { outline: 2px solid var(--green-700); outline-offset: 2px; }
+.agreement-check { margin-top: 12px; align-items: flex-start; }
+.agreements-decline { margin-top: 10px; }
+
+/* ===== Student sign-up (sign-up.html) ===== */
+.auth-card.signup-card { max-width: 600px; }
+.auth-main:has(.signup-card) { align-items: flex-start; }
+.signup-types { display: grid; gap: 8px; margin: clamp(16px, 3vh, 24px) 0 0; padding: 0; border: 0; }
+.signup-types legend { margin-bottom: 8px; padding: 0; }
+.signup-type {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  cursor: pointer;
+}
+.signup-type:hover { border-color: var(--green-700); }
+.signup-type:has(input:checked) { border-color: var(--green-900); background: var(--green-50); }
+.signup-type input { margin-top: 3px; accent-color: var(--green-900); }
+.signup-type strong { display: block; color: var(--green-900); font-size: var(--text-sm); }
+.signup-type small { display: block; margin-top: 2px; color: var(--text-muted); font-size: var(--text-xs); }
+.signup-row { display: grid; grid-template-columns: 1fr 1fr; gap: 0 var(--space-4); margin-top: clamp(10px, 2vh, 18px); }
+.signup-row .field + .field { margin-top: 0; }
+.signup-records-hint { margin-top: 4px; }
+.signup-card .field-error + .field,
+.signup-records-hint + .field { margin-top: clamp(10px, 2vh, 18px); }
+.signup-next { display: grid; gap: 6px; margin: var(--space-5) 0 0; padding-left: 20px; font-size: var(--text-sm); }
+.auth-signup { margin-top: var(--space-4); font-size: var(--text-sm); text-align: center; }
+@media (max-width: 480px) { .signup-row { grid-template-columns: 1fr; } }
+
+/* ===== Sign-up proof upload (signup-proof.html) ===== */
+.proof-uploaded { display: grid; gap: 6px; margin: var(--space-4) 0 0; padding: 12px 14px; list-style: none; border-radius: var(--radius-md); background: var(--green-50); font-size: var(--text-sm); }
+.proof-uploaded strong { color: var(--green-900); }
+#kinds { display: grid; gap: 8px; }
+#proof-form .field { margin-top: clamp(10px, 2vh, 18px); }

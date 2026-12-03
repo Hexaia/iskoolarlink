@@ -13,7 +13,7 @@ const { logAudit } = require('../utils/audit');
 // attacker can't use the sign-in form to find out which emails exist.
 // (Wording from the design's "We couldn't sign you in." dialog.)
 const INVALID_CREDENTIALS =
-  'Your email, Student ID, or password is incorrect. Check your details and try again.';
+    'Your email, Student ID, control number, or password is incorrect. Check your details and try again.';
 
 // When no account matches, we still run bcrypt against a dummy hash so
 // the reply takes the same time as a real wrong password.
@@ -30,7 +30,18 @@ function getDummyHash() {
  */
 async function findAccount(identifier, portal) {
   const typed = String(identifier || '').trim();
-  const byStudentNumber = portal === 'student' && isStudentNumber(typed);
+  // Students sign in with their email, their student number, or - only
+  // while they don't have a student number yet (a freshman applicant) -
+  // the control number they received when they passed the entrance exam.
+  let where = 'u.email = ?';
+  let value = normalizeEmail(typed);
+  if (portal === 'student' && isStudentNumber(typed)) {
+    where = 's.student_number = ?';
+    value = typed;
+  } else if (portal === 'student' && !typed.includes('@') && /^[A-Za-z0-9][A-Za-z0-9-]{2,29}$/.test(typed)) {
+    where = 's.admission_number = ? AND s.student_number IS NULL';
+    value = typed.toUpperCase();
+  }
 
   const [rows] = await pool.query(
     `SELECT u.id, u.role, u.email, u.password_hash, u.status, u.display_name,
@@ -40,9 +51,9 @@ async function findAccount(identifier, portal) {
             s.id AS student_id, s.student_number, s.is_archived
        FROM users u
        LEFT JOIN students s ON s.user_id = u.id
-      WHERE ${byStudentNumber ? 's.student_number = ?' : 'u.email = ?'}
+      WHERE ${where}
         AND u.role = ?`,
-    [byStudentNumber ? typed : normalizeEmail(typed), portal]
+    [value, portal]
   );
   return rows[0] || null;
 }

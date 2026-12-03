@@ -1,0 +1,5 @@
+control_number,last_name,first_name,middle_name,birth_date,program,academic_year,exam_result
+CN-2026-90001,Sample,Gabriel,,2008-05-21,BSIT,2026-2027,Passed
+CN-2026-90002,Sample,Hannah,Lopez,2008-09-03,BSCS,2026-2027,Passed
+CN-2026-90003,Sample,Isaac,,2007-12-15,BSTM,2026-2027,Passed
+CN-2026-90004,Sample,Jasmine,,2008-03-27,BSED,2026-2027,Not passed

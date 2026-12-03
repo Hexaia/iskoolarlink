@@ -17,10 +17,10 @@ const PORTAL_TEXT = {
     eyebrow: 'Student portal',
     title: 'Welcome to your next chapter.',
     subtitle: 'Sign in to access your student portal.',
-    label: 'Email address or Student ID',
-    placeholder: 'Enter your email or Student ID',
+    label: 'Email, Student ID, or control number',
+    placeholder: 'Enter your email, Student ID, or control number',
     switchLabel: 'Switch to administrator login',
-    missingIdentifier: 'Email or Student ID is required.',
+    missingIdentifier: 'Email, Student ID, or control number is required.',
   },
   admin: {
     eyebrow: 'Administrator portal',
@@ -50,6 +50,9 @@ function setPortal(next) {
   identifierInput.placeholder = text.placeholder;
   identifierInput.autocomplete = portal === 'admin' ? 'email' : 'username';
   document.getElementById('switch-portal').textContent = text.switchLabel;
+    // Only students can sign up; administrators are invited.
+  const signupLink = document.getElementById('signup-link');
+  if (signupLink) signupLink.hidden = portal === 'admin';
 
   document.querySelectorAll('.auth-tab').forEach((tab) => {
     tab.setAttribute('aria-selected', String(tab.dataset.portal === portal));
@@ -92,8 +95,7 @@ form.addEventListener('submit', async (event) => {
     showFieldErrors(form, missing);
     await showDialog({
       title: 'A few details are missing.',
-      message: `Enter your ${portal === 'admin' ? 'email address' : 'email or Student ID'} and password to continue.`,
-      errors: Object.values(missing),
+      message: `Enter your ${portal === 'admin' ? 'email address' : 'email, Student ID, or control number'} and password to continue.`,      errors: Object.values(missing),
       confirmText: 'OK',
     });
     (missing.identifier ? identifierInput : passwordInput).focus();
@@ -232,6 +234,7 @@ async function init() {
     reset: 'Your password has been changed. Please sign in with your new password.',
     expired: 'Your session has ended. Please sign in again.',
     signedout: 'You have signed out.',
+    declined: 'You signed out without accepting the User Agreement and Data Privacy Notice. You need to accept them to use IskoolarLink; contact the registrar if you have questions.',
   };
     const key = Object.keys(notices).find((k) => params.has(k));
   if (key) {

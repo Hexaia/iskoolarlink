@@ -175,6 +175,7 @@
 .alert-success { background: var(--badge-approved-bg); color: var(--green-600); border-color: #cfe3d4; }
 .alert-error   { background: var(--danger-bg);         color: var(--danger);    border-color: #f0cdc8; }
 .alert-info    { background: var(--badge-review-bg);   color: var(--badge-review-text); border-color: #d3e5f2; }
+.alert-warning { background: var(--badge-pending-bg);  color: var(--badge-pending-text); border-color: #f1e3b5; }
 
 /* ======================= DIALOGS (pop-up messages) ======================= */
 /* Matches the INVALID / LOGINERROR / FORGOT / RESETLINK screens.
@@ -255,3 +256,16 @@
 .two-factor-status { margin-top: 8px; }
 .two-factor-status.is-low { color: var(--danger); }
 @media (max-width: 480px) { .recovery-list { grid-template-columns: 1fr; } }
+
+/* Settings: "Privacy and agreements" card (js/core/agreements-card.js) */
+.agreement-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 12px; padding: 12px 14px; border: 1px solid var(--border); border-radius: var(--radius-md); }
+.agreement-row-title { font-weight: 600; }
+.agreement-row-meta { margin-top: 2px; font-size: var(--text-sm); }
+.agreement-earlier { margin-top: 12px; font-size: var(--text-sm); }
+.agreement-earlier summary { cursor: pointer; color: var(--green-900); }
+.agreement-earlier ul { margin-top: 8px; padding-left: 0; list-style: none; }
+.agreement-earlier li { display: flex; justify-content: space-between; gap: 12px; padding: 4px 0; border-bottom: 1px solid var(--border); }
+.dialog.agreement-view-dialog { width: min(760px, calc(100vw - 32px)); }
+.agreement-view-meta { font-size: var(--text-sm); }
+.agreement-view-text { max-height: 60vh; margin-top: 12px; padding: 16px 18px; overflow-y: auto; border: 1px solid var(--border); border-radius: var(--radius-md); font-size: var(--text-sm); line-height: 1.6; white-space: pre-line; overflow-wrap: anywhere; }
+@media (max-width: 480px) { .agreement-row { flex-direction: column; align-items: flex-start; } }

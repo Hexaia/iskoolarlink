@@ -1,0 +1,51 @@
+/* frontend/css/pages/agreements.css
+   Privacy & Agreements (admin). Builds on dashboard.css. */
+
+.legal-missing { margin-bottom: var(--space-5); }
+.legal-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-5);
+}
+.legal-card { display: flex; flex-direction: column; gap: 6px; }
+.legal-card.is-missing { border-style: dashed; }
+.legal-audience { color: var(--text-muted); font-size: var(--text-xs); font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; }
+.legal-doc-title { font-weight: 600; }
+.legal-empty { color: var(--text-muted); font-size: var(--text-sm); }
+.legal-facts { display: grid; grid-template-columns: max-content 1fr; gap: 4px 14px; margin-top: 6px; font-size: var(--text-sm); }
+.legal-facts dt { color: var(--text-muted); }
+.legal-facts dd { overflow-wrap: anywhere; }
+.legal-progress { height: 6px; margin-top: 8px; border-radius: 999px; background: var(--page-bg); overflow: hidden; }
+.legal-progress span { display: block; height: 100%; background: var(--green-700); }
+.legal-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: auto; padding-top: var(--space-4); }
+.legal-history { margin-top: var(--space-3); font-size: var(--text-sm); }
+.legal-history summary { cursor: pointer; color: var(--green-900); }
+.legal-history ul { margin-top: 8px; padding-left: 0; list-style: none; }
+.legal-history li { display: flex; justify-content: space-between; gap: 12px; padding: 4px 0; border-bottom: 1px solid var(--border); }
+
+.legal-contact { margin-top: var(--space-5); max-width: 640px; }
+.legal-hint { margin-top: 4px; font-size: var(--text-sm); }
+
+/* Dialogs: wider, for reading and pasting long texts */
+.dialog.legal-dialog { width: min(760px, calc(100vw - 32px)); }
+.legal-form-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 16px; }
+.legal-body-input { min-height: 240px; resize: vertical; font-size: var(--text-sm); line-height: 1.5; }
+.legal-publish-warning { margin-top: var(--space-5); font-size: var(--text-sm); }
+.legal-meta { color: var(--text-muted); font-size: var(--text-sm); }
+.legal-text {
+  max-height: 60vh;
+  margin-top: 12px;
+  padding: 16px 18px;
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  font-size: var(--text-sm);
+  line-height: 1.6;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.legal-text p + p { margin-top: 10px; }
+
+@media (max-width: 900px) {
+  .legal-grid, .legal-form-row { grid-template-columns: 1fr; }
+}

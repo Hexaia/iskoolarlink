@@ -276,7 +276,7 @@ async function openManage(userId) {
   renderManage(data);
 }
 
-function renderManage({ account, invitation, history, twoFactor }) {  const isMe = account.id === myUserId;
+function renderManage({ account, invitation, history, twoFactor, agreements }) {
   document.getElementById('manage-title').textContent = account.name;
 
   const facts = document.getElementById('manage-facts');
@@ -298,6 +298,13 @@ function renderManage({ account, invitation, history, twoFactor }) {  const isMe
   if (account.status === 'invited' && invitation) {
     addFact(facts, 'Invitation link', LINK_LABEL[invitation.status] || invitation.status);
     if (invitation.status === 'pending') addFact(facts, 'Link expires', formatDateTime(invitation.expiresAt));
+  }
+    if (account.status !== 'invited' && agreements) {
+    // Newest acceptance first (User Agreement and Data Privacy Notice).
+    const latest = agreements[0];
+    addFact(facts, 'Agreement', latest
+      ? `Version ${latest.versionLabel} accepted ${formatDateTime(latest.acceptedAt)}`
+      : 'Not yet accepted');
   }
   addFact(facts, 'Created', `${formatDateTime(account.createdAt)}${account.createdByName ? ` by ${account.createdByName}` : ''}`);
 

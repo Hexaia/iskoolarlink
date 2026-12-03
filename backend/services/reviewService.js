@@ -22,6 +22,8 @@ const fileStorage = require('../utils/fileStorage');
 const { notify } = require('./notificationService');
 const { getCurrentTerm, termLabel } = require('./portalService');
 const { isRequired } = require('./applicationService');
+const { nextStudentNumber } = require('../utils/idGenerator');
+const { sendMail } = require('./mailService');
 
 const PAGE_SIZE = 10;
 const REVIEWABLE = ['pending', 'under_review'];
@@ -280,6 +282,33 @@ async function approve(applicationId, adminUserId, req) {
       'UPDATE users u JOIN students s ON s.user_id = u.id SET u.display_name = ? WHERE s.id = ?',
       [`${det.first_name} ${det.last_name}`, app.student_id]
     );
+    
+    // A freshman who signed up with a control number gets the official
+    // student number now, automatically (same numbering as everyone else).
+    const [[who]] = await conn.query(
+      `SELECT s.student_number, s.admission_number, u.email
+         FROM students s JOIN users u ON u.id = s.user_id WHERE s.id = ? FOR UPDATE`,
+      [app.student_id]
+    );
+    let newStudentNumber = null;
+    if (!who.student_number) {
+      newStudentNumber = await nextStudentNumber(conn);
+      await conn.query('UPDATE students SET student_number = ? WHERE id = ?', [newStudentNumber, app.student_id]);
+      conn.afterCommit(() => sendMail({
+        to: who.email,
+        subject: `Your student number is ${newStudentNumber}`,
+        text: [
+          `Hello ${det.first_name},`,
+          '',
+          `Your enrollment application ${app.reference_no} was approved.`,
+          `Your official student number is: ${newStudentNumber}`,
+          '',
+          'From now on, sign in to IskoolarLink with this student number (or your email).',
+          `Your control number${who.admission_number ? ` (${who.admission_number})` : ''} no longer works for signing in.`,
+          'Your section will be assigned next.',
+        ].join('\n'),
+      }));
+    }
     // The enrollment a section is assigned to next.
     await conn.query(
       `INSERT INTO student_enrollments (student_id, term_id, application_id, program_id, year_level, status, approved_by, approved_at)
@@ -290,19 +319,23 @@ async function approve(applicationId, adminUserId, req) {
     await logAudit(
       {
         actorUserId: adminUserId, action: 'application.approved', entityType: 'application', entityId: app.id,
-        summary: `Approved ${app.reference_no} (${app.name})`, req,
+        summary: `Approved ${app.reference_no} (${app.name})${newStudentNumber ? `; student number ${newStudentNumber} assigned` : ''}`,
+        details: newStudentNumber ? { studentNumber: newStudentNumber } : undefined,
+        req,
       },
       conn
     );
     await notify(
       {
         userId: app.user_id, type: 'application_status', title: 'Your application was approved',
-        body: `${app.reference_no} was approved. Your section will be assigned next.`,
+        body: newStudentNumber
+          ? `${app.reference_no} was approved. Your student number is ${newStudentNumber}; use it to sign in from now on. Your section will be assigned next.`
+          : `${app.reference_no} was approved. Your section will be assigned next.`,
         linkUrl: '/pages/student/enrollment.html',
       },
       conn
     );
-    return { status: 'approved' };
+        return { status: 'approved', studentNumber: newStudentNumber };
   });
 }
 

@@ -26,6 +26,11 @@ SET time_zone = '+08:00';
 -- ---------------------------------------------------------------------
 SET FOREIGN_KEY_CHECKS = 0;
 DROP TRIGGER IF EXISTS trg_grades_protect_released;
+DROP TRIGGER IF EXISTS trg_legal_documents_no_update;
+DROP TRIGGER IF EXISTS trg_legal_documents_no_delete;
+DROP TRIGGER IF EXISTS trg_acceptances_no_update;
+DROP TRIGGER IF EXISTS trg_acceptances_no_delete;
+
 DROP TABLE IF EXISTS
   sessions, id_counters, audit_logs, system_settings, update_requests,
   notifications, grade_change_log, grades, grade_releases,
@@ -34,6 +39,8 @@ DROP TABLE IF EXISTS
   sections, subjects, room_unavailability, rooms, document_reviews,
   enrollment_documents, document_requirements, application_status_history,
   enrollment_application_details, enrollment_applications,
+  registration_documents, registration_requests, admission_records, official_student_records,
+  agreement_acceptances, legal_documents,
   two_factor_recovery_codes, two_factor_codes,
   password_reset_tokens, invitations, students, academic_terms, programs,
   departments, users;
@@ -245,6 +252,44 @@ CREATE TABLE two_factor_recovery_codes (
   CONSTRAINT fk_2fa_recovery_user FOREIGN KEY (user_id) REFERENCES users (id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- Every published version of the User Agreement and Data Privacy Notice,
+-- for each role. A published version is never edited: a change is a new version.
+CREATE TABLE legal_documents (
+  id             INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  doc_type       ENUM('privacy_notice','user_agreement','combined') NOT NULL COMMENT 'combined = User Agreement and Data Privacy Notice',
+  audience       ENUM('student','admin') NOT NULL,
+  version_label  VARCHAR(40)  NOT NULL COMMENT 'e.g. 2026-1',
+  title          VARCHAR(150) NOT NULL,
+  body           MEDIUMTEXT   NOT NULL COMMENT 'Plain text as supplied by the school',
+  effective_date DATE         NOT NULL,
+  approval_note  VARCHAR(300) NOT NULL COMMENT 'Who approved it, e.g. CvSU DPO memo no. ...',
+  content_hash   CHAR(64)     NOT NULL COMMENT 'SHA-256 of title + body',
+  published_by   INT UNSIGNED NOT NULL,
+  published_at   DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_legal_version (doc_type, audience, version_label),
+  KEY idx_legal_current (doc_type, audience, published_at),
+  CONSTRAINT fk_legal_published_by FOREIGN KEY (published_by) REFERENCES users (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Who acknowledged which exact version, when, and from where.
+CREATE TABLE agreement_acceptances (
+  id           INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  user_id      INT UNSIGNED NOT NULL,
+  document_id  INT UNSIGNED NOT NULL,
+  content_hash CHAR(64)     NOT NULL COMMENT 'Hash of the text the person saw',
+  accepted_at  DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  ip_address   VARCHAR(45)  NULL,
+  user_agent   VARCHAR(255) NULL,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_acceptance (user_id, document_id),
+  KEY idx_acceptance_document (document_id),
+  CONSTRAINT fk_acceptance_user     FOREIGN KEY (user_id)     REFERENCES users (id),
+  CONSTRAINT fk_acceptance_document FOREIGN KEY (document_id) REFERENCES legal_documents (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+  CONSTRAINT fk_2fa_recovery_user FOREIGN KEY (user_id) REFERENCES users (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 -- =====================================================================
 -- 4. ENROLLMENT APPLICATIONS
 -- =====================================================================
@@ -836,5 +881,159 @@ BEGIN
   END IF;
 END$$
 DELIMITER ;
+-- =====================================================================
+-- 11. RECORDS THAT CANNOT BE CHANGED: published documents, acceptances
+-- =====================================================================
+DELIMITER $$
+CREATE TRIGGER trg_legal_documents_no_update BEFORE UPDATE ON legal_documents FOR EACH ROW
+BEGIN
+  SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'A published document cannot be changed. Publish a new version instead.';
+END$$
+CREATE TRIGGER trg_legal_documents_no_delete BEFORE DELETE ON legal_documents FOR EACH ROW
+BEGIN
+  SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'A published document cannot be deleted.';
+END$$
+CREATE TRIGGER trg_acceptances_no_update BEFORE UPDATE ON agreement_acceptances FOR EACH ROW
+BEGIN
+  SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Acceptance records cannot be changed.';
+END$$
+CREATE TRIGGER trg_acceptances_no_delete BEFORE DELETE ON agreement_acceptances FOR EACH ROW
+BEGIN
+  SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Acceptance records cannot be deleted.';
+END$$
+DELIMITER ;
 
+-- =====================================================================
+-- 12. STUDENT SELF-REGISTRATION (migrations 004 and 005)
+-- =====================================================================
+-- Official records supplied by the Registrar. Sign-ups are checked
+-- against them: student number (or control number), last name, birth date.
+CREATE TABLE official_student_records (
+  id              INT UNSIGNED      NOT NULL AUTO_INCREMENT,
+  student_number  VARCHAR(20)       NOT NULL COMMENT 'Format 2026-00142',
+  last_name       VARCHAR(80)       NOT NULL,
+  first_name      VARCHAR(80)       NOT NULL,
+  middle_name     VARCHAR(80)       NULL,
+  birth_date      DATE              NOT NULL,
+  program_id      SMALLINT UNSIGNED NULL,
+  record_status   ENUM('active','on_leave','graduated','dismissed') NOT NULL DEFAULT 'active'
+                  COMMENT 'on_leave = not enrolled / returnee',
+  source          ENUM('import','manual') NOT NULL DEFAULT 'manual',
+  created_by      INT UNSIGNED      NULL,
+  updated_by      INT UNSIGNED      NULL,
+  created_at      DATETIME          NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at      DATETIME          NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_official_student_number (student_number),
+  KEY idx_official_name (last_name, first_name),
+  CONSTRAINT fk_official_program    FOREIGN KEY (program_id) REFERENCES programs (id),
+  CONSTRAINT fk_official_created_by FOREIGN KEY (created_by) REFERENCES users (id),
+  CONSTRAINT fk_official_updated_by FOREIGN KEY (updated_by) REFERENCES users (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Admitted freshmen. Only exam_result = 'passed' can create an account.
+CREATE TABLE admission_records (
+  id                INT UNSIGNED      NOT NULL AUTO_INCREMENT,
+  admission_number  VARCHAR(30)       NOT NULL COMMENT 'Admission reference / control number',
+  last_name         VARCHAR(80)       NOT NULL,
+  first_name        VARCHAR(80)       NOT NULL,
+  middle_name       VARCHAR(80)       NULL,
+  birth_date        DATE              NOT NULL,
+  program_id        SMALLINT UNSIGNED NULL,
+  academic_year     VARCHAR(9)        NULL COMMENT 'e.g. 2026-2027',
+  exam_result       ENUM('passed','not_passed') NOT NULL,
+  source            ENUM('import','manual') NOT NULL DEFAULT 'manual',
+  created_by        INT UNSIGNED      NULL,
+  updated_by        INT UNSIGNED      NULL,
+  created_at        DATETIME          NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at        DATETIME          NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_admission_number (admission_number),
+  KEY idx_admission_name (last_name, first_name),
+  CONSTRAINT fk_admission_program    FOREIGN KEY (program_id) REFERENCES programs (id),
+  CONSTRAINT fk_admission_created_by FOREIGN KEY (created_by) REFERENCES users (id),
+  CONSTRAINT fk_admission_updated_by FOREIGN KEY (updated_by) REFERENCES users (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Sign-ups waiting for the email code or the registrar's one-time approval.
+-- A person here is NOT a user yet. Only one open request per number and
+-- per email (unique indexes on the generated open_flag).
+CREATE TABLE registration_requests (
+  id                     INT UNSIGNED     NOT NULL AUTO_INCREMENT,
+  request_type           ENUM('continuing','returnee','freshman') NOT NULL,
+  id_number              VARCHAR(30)      NOT NULL COMMENT 'Student number, or control number for freshmen',
+  last_name              VARCHAR(80)      NOT NULL,
+  first_name             VARCHAR(80)      NOT NULL,
+  middle_name            VARCHAR(80)      NULL,
+  birth_date             DATE             NOT NULL,
+  email                  VARCHAR(191)     NOT NULL,
+  password_hash          VARCHAR(255)     NOT NULL COMMENT 'bcrypt; moved to the account on approval',
+  status                 ENUM('email_unverified','pending_review','needs_documents',
+                              'approved','rejected','expired') NOT NULL DEFAULT 'email_unverified',
+  open_flag              TINYINT(1) AS (IF(status IN ('email_unverified','pending_review','needs_documents'), 1, NULL)) STORED,
+  email_code_hash        CHAR(64)         NULL COMMENT 'HMAC-SHA256 of the 6-digit code',
+  email_code_expires_at  DATETIME         NULL,
+  email_code_attempts    TINYINT UNSIGNED NOT NULL DEFAULT 0,
+  email_code_sent_at     DATETIME         NULL,
+  email_codes_sent       TINYINT UNSIGNED NOT NULL DEFAULT 0 COMMENT 'Codes sent in the current hour',
+  email_codes_window_at  DATETIME         NULL COMMENT 'Start of that hour',
+  email_verified_at      DATETIME         NULL,
+  match_result           ENUM('matched','mismatch','not_found','blocked') NULL,
+  match_details          LONGTEXT         NULL COMMENT 'JSON: which fields matched, flags',
+  official_record_id     INT UNSIGNED     NULL,
+  admission_record_id    INT UNSIGNED     NULL,
+  existing_user_id       INT UNSIGNED     NULL COMMENT 'Returnee: archived account to restore',
+  agreement_document_id  INT UNSIGNED     NULL COMMENT 'Privacy notice shown at sign-up',
+  agreement_hash         CHAR(64)         NULL,
+  agreed_at              DATETIME         NULL,
+  decided_by             INT UNSIGNED     NULL,
+  decided_at             DATETIME         NULL,
+  decision_reason        TEXT             NULL,
+  proof_requested_at     DATETIME         NULL,
+  proof_note             VARCHAR(300)     NULL COMMENT 'What the registrar asked for',
+  proof_token_hash       CHAR(64)         NULL COMMENT 'SHA-256 of the upload link token',
+  proof_token_expires_at DATETIME         NULL,
+  created_user_id        INT UNSIGNED     NULL COMMENT 'Account created or restored on approval',
+  ip_address             VARCHAR(45)      NULL,
+  user_agent             VARCHAR(255)     NULL,
+  created_at             DATETIME         NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at             DATETIME         NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_registration_open_number (id_number, open_flag),
+  UNIQUE KEY uq_registration_open_email (email, open_flag),
+  UNIQUE KEY uq_registration_proof_token (proof_token_hash),
+  KEY idx_registration_status (status, created_at),
+  CONSTRAINT fk_registration_official  FOREIGN KEY (official_record_id)    REFERENCES official_student_records (id),
+  CONSTRAINT fk_registration_admission FOREIGN KEY (admission_record_id)   REFERENCES admission_records (id),
+  CONSTRAINT fk_registration_existing  FOREIGN KEY (existing_user_id)      REFERENCES users (id),
+  CONSTRAINT fk_registration_agreement FOREIGN KEY (agreement_document_id) REFERENCES legal_documents (id),
+  CONSTRAINT fk_registration_decider   FOREIGN KEY (decided_by)            REFERENCES users (id),
+  CONSTRAINT fk_registration_user      FOREIGN KEY (created_user_id)       REFERENCES users (id),
+  CONSTRAINT chk_registration_details CHECK (match_details IS NULL OR JSON_VALID(match_details)),
+  CONSTRAINT chk_registration_rejected CHECK (status <> 'rejected' OR (decision_reason IS NOT NULL AND decision_reason <> ''))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Proof uploaded ONLY when a sign-up could not be matched to the records.
+CREATE TABLE registration_documents (
+  id             INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  request_id     INT UNSIGNED NOT NULL,
+  doc_kind       ENUM('school_id','cor','proof_of_admission') NOT NULL,
+  original_name  VARCHAR(255) NOT NULL,
+  stored_name    VARCHAR(100) NOT NULL COMMENT 'Random name inside storage/uploads',
+  mime_type      VARCHAR(100) NOT NULL,
+  size_bytes     INT UNSIGNED NOT NULL,
+  uploaded_at    DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  deleted_at     DATETIME     NULL,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_registration_doc_stored (stored_name),
+  KEY idx_registration_doc_request (request_id),
+  CONSTRAINT fk_registration_doc_request FOREIGN KEY (request_id) REFERENCES registration_requests (id),
+  CONSTRAINT chk_registration_doc_size CHECK (size_bytes > 0)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- A freshman's control number stays on their record (admission -> student).
+ALTER TABLE students
+  ADD COLUMN admission_number VARCHAR(30) NULL
+      COMMENT 'Control number of an admitted freshman' AFTER student_number,
+  ADD UNIQUE KEY uq_students_admission (admission_number);
 -- End of schema.sql

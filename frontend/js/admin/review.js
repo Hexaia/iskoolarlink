@@ -56,7 +56,7 @@ function render() {
   document.title = `${app.referenceNo} – Review – IskoolarLink`;
   $('crumb-reference').textContent = app.referenceNo;
   $('student-name').textContent = fullName;
-  $('student-meta').textContent = `${app.studentNumber} · Submitted ${dateTime(app.submittedAt)}`;
+  $('student-meta').textContent = `${app.studentNumber || 'No student number yet'} · Submitted ${dateTime(app.submittedAt)}`;
   const status = $('review-status');
   status.textContent = STATUS[app.status] || app.status;
   status.dataset.status = app.status;
@@ -185,6 +185,7 @@ async function approve() {
   const yes = await showDialog({
     title: 'Approve this application?',
     message: `Confirm that all required documents have been verified. ${d.firstName} will be notified of your decision. `
+      + (app.studentNumber ? '' : 'A student number will be assigned automatically. ')
       + `(${d.firstName} ${d.lastName} · ${app.referenceNo} · ${d.departmentCode} · ${app.academicYear.replace('-', '–')})`,
     confirmText: 'Confirm approval',
     cancelText: 'Cancel',
@@ -193,9 +194,16 @@ async function approve() {
   const button = $('approve-button');
   setBusy(button, true, 'Approving...');
   try {
-    await api.post(`/api/admin/applications/${applicationId}/approve`);
+    const result = await api.post(`/api/admin/applications/${applicationId}/approve`);
     await load();
     render();
+    if (result.studentNumber) {
+      await showDialog({
+        title: `Student number ${result.studentNumber} assigned.`,
+        message: `${d.firstName} was emailed their new student number and now signs in with it.`,
+        confirmText: 'Done',
+      });
+    }
   } catch (error) {
     await showDialog({ title: 'The application was not approved.', message: error.message, confirmText: 'Close' });
   } finally {

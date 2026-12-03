@@ -42,8 +42,8 @@ router.post(
   validate([
     body('identifier')
       .trim()
-      .notEmpty().withMessage('Email or Student ID is required.')
-      .isLength({ max: 191 }).withMessage('That is too long to be an email or Student ID.'),
+      .notEmpty().withMessage('Email, Student ID or control number is required.')
+      .isLength({ max: 191 }).withMessage('That is too long to be an email, Student ID or control number.'),
     body('password')
       .notEmpty().withMessage('Password is required.')
       .isLength({ max: 200 }).withMessage('That password is too long.'),

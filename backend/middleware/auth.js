@@ -7,6 +7,12 @@
 
 const { pool } = require('../config/db');
 const AppError = require('../utils/AppError');
+const agreementService = require('../services/agreementService');
+
+// While someone still has to accept the current Privacy Notice / User
+// Agreement, only these calls work. Everything else answers 403.
+const AGREEMENTS_PAGE = '/pages/auth/agreements.html';
+const ALLOWED_WHILE_PENDING = ['/api/agreements', '/api/auth/me'];
 
 /** Ends the session and reports why. */
 function endSession(req, next, message) {
@@ -57,6 +63,16 @@ async function requireAuth(req, res, next) {
     studentNumber: user.student_number || null,
     classification: user.classification || null,
   };
+
+    // The User Agreement and Data Privacy Notice must be accepted before anything else.
+  const path = req.originalUrl.split('?')[0];
+  if (!ALLOWED_WHILE_PENDING.some((p) => path === p || path.startsWith(`${p}/`))
+      && (await agreementService.hasPending(user.id, user.role))) {
+    return next(new AppError(403, 'Please read and accept the User Agreement and Data Privacy Notice to continue.', {
+      agreementsRequired: true,
+      redirectTo: AGREEMENTS_PAGE,
+    }));
+  }
   return next();
 }
 
@@ -72,4 +88,4 @@ function requireRole(...roles) {
   };
 }
 
-module.exports = { requireAuth, requireRole };
+module.exports = { requireAuth, requireRole, AGREEMENTS_PAGE };

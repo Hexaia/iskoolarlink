@@ -1,0 +1,7 @@
+student_number,last_name,first_name,middle_name,birth_date,program,status
+2025-90001,Sample,Andrea,Cruz,2006-04-12,BSIT,Active
+2025-90002,Sample,Bernard,,3/2/2005,BSCS,Active
+2025-90003,Sample,Carla,Mendoza,2005-11-30,BSP,Active
+2024-90004,Sample,Daniel,,2004-07-08,BSBA,On leave
+2023-90005,Sample,Elena,Reyes,2003-01-19,BSHM,Graduated
+2025-90006,Sample,Felix,,2006-02-30,BSIT,Active

@@ -60,10 +60,10 @@
 
         <form id="sign-in-form" novalidate>
           <div class="field">
-            <label class="label" for="identifier" data-portal-text="label">Email address or Student ID</label>
+            <label class="label" for="identifier" data-portal-text="label">Email address, Student ID or control number</label>
             <input class="input" id="identifier" name="identifier" type="text"
                    autocomplete="username" autocapitalize="none" spellcheck="false"
-                   placeholder="Enter your email or Student ID"
+                   placeholder="Enter your email, Student ID, or control number"
                    aria-describedby="identifier-error" required>
             <p class="field-error" id="identifier-error"></p>
           </div>
@@ -90,6 +90,8 @@
 
           <button type="submit" class="btn btn-primary btn-block auth-submit" id="sign-in-button">Sign in</button>
         </form>
+
+        <p class="auth-signup" id="signup-link">New here? <a href="/pages/auth/sign-up.html">Create a student account</a></p>
 
         <p class="auth-legal">
           By signing in, you agree to the university's acceptable use and student data privacy policies.

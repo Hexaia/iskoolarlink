@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Privacy &amp; Agreements – IskoolarLink Administrator</title>
+  <link rel="icon" href="/assets/images/logo-mark.svg" type="image/svg+xml">
+
+  <link rel="stylesheet" href="/css/tokens.css">
+  <link rel="stylesheet" href="/css/base.css">
+  <link rel="stylesheet" href="/css/components.css">
+  <link rel="stylesheet" href="/css/layout.css">
+  <link rel="stylesheet" href="/css/pages/dashboard.css">
+  <link rel="stylesheet" href="/css/pages/agreements.css">
+
+  <script type="module" src="/js/admin/agreements.js"></script>
+</head>
+<body class="portal is-loading" data-role="admin">
+  <div class="portal-shell">
+    <aside class="portal-sidebar" id="portal-sidebar"></aside>
+
+    <div class="portal-body">
+      <header class="portal-mobilebar" id="portal-mobilebar"></header>
+      <header class="portal-topbar" id="portal-topbar"></header>
+
+      <main class="portal-main" id="main">
+        <div class="dash">
+          <div class="page-head">
+            <div>
+              <h1 class="page-title">Privacy &amp; Agreements</h1>
+              <p class="page-subtitle">Publish the User Agreement and Data Privacy Notice supplied by the school: one for students, one for administrators. People accept the newest version after signing in.</p>
+            </div>
+          </div>
+
+          <div class="alert alert-warning legal-missing" id="missing" role="status" hidden></div>
+
+          <section class="legal-grid" id="slots" aria-label="Documents"></section>
+
+          <!-- Privacy contact -->
+          <form class="card dash-card legal-contact" id="contact-form" novalidate aria-labelledby="contact-title">
+            <h2 class="dash-card-title" id="contact-title">Privacy contact</h2>
+            <p class="dash-muted legal-hint">Shown to everyone in Settings → Privacy and agreements. Use the contact given by the school's Data Protection Officer.</p>
+            <div class="field">
+              <label class="label" for="privacy-contact">Contact (email or office)</label>
+              <input class="input" id="privacy-contact" name="privacyContact" maxlength="200" aria-describedby="privacyContact-error">
+              <p class="field-error" id="privacyContact-error"></p>
+            </div>
+            <div class="legal-actions">
+              <button type="submit" class="btn btn-secondary" id="contact-submit">Save contact</button>
+              <p class="settings-saved" id="contact-status" role="status" aria-live="polite"></p>
+            </div>
+          </form>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- ============ PUBLISH A VERSION ============ -->
+  <dialog class="dialog legal-dialog" id="publish-dialog" aria-labelledby="publish-title">
+    <div class="dialog-header">
+      <h2 class="dialog-title" id="publish-title">Publish a new version</h2>
+      <button type="button" class="dialog-close" data-dialog-close aria-label="Close">×</button>
+    </div>
+    <form id="publish-form" novalidate>
+      <div class="dialog-body">
+        <p class="dialog-text" id="publish-text"></p>
+        <input type="hidden" name="docType">
+        <input type="hidden" name="audience">
+        <div class="field">
+          <label class="label" for="pub-title">Title</label>
+          <input class="input" id="pub-title" name="title" maxlength="150" aria-describedby="title-error" required>
+          <p class="field-error" id="title-error"></p>
+        </div>
+        <div class="legal-form-row">
+          <div class="field">
+            <label class="label" for="pub-version">Version label</label>
+            <input class="input" id="pub-version" name="versionLabel" maxlength="40" placeholder="2026-1" aria-describedby="versionLabel-error" required>
+            <p class="field-error" id="versionLabel-error"></p>
+          </div>
+          <div class="field">
+            <label class="label" for="pub-date">Effective date</label>
+            <input class="input" id="pub-date" name="effectiveDate" type="date" aria-describedby="effectiveDate-error" required>
+            <p class="field-error" id="effectiveDate-error"></p>
+          </div>
+        </div>
+        <div class="field">
+          <label class="label" for="pub-approval">Approved by</label>
+          <input class="input" id="pub-approval" name="approvalNote" maxlength="300"
+                 placeholder="e.g. CvSU Data Protection Officer, memo no. …" aria-describedby="approvalNote-error approval-hint" required>
+          <p class="field-hint" id="approval-hint">Who supplied or approved this exact text, and how. If it still needs approval, say so.</p>
+          <p class="field-error" id="approvalNote-error"></p>
+        </div>
+        <div class="field">
+          <label class="label" for="pub-body">Full text</label>
+          <textarea class="input legal-body-input" id="pub-body" name="body" rows="12"
+                    aria-describedby="body-error body-hint" required></textarea>
+          <p class="field-hint" id="body-hint">Paste the approved text exactly. A blank line starts a new paragraph. Shown as plain text.</p>
+          <p class="field-error" id="body-error"></p>
+        </div>
+        <div class="alert alert-warning legal-publish-warning">
+          A published version can't be edited or deleted. Everyone in this role will be asked to accept it before they continue.
+        </div>
+      </div>
+      <div class="dialog-actions">
+        <button type="button" class="btn btn-secondary" data-dialog-close>Cancel</button>
+        <button type="submit" class="btn btn-primary" id="publish-submit">Publish</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- ============ VIEW A VERSION ============ -->
+  <dialog class="dialog legal-dialog" id="view-dialog" aria-labelledby="view-title">
+    <div class="dialog-header">
+      <h2 class="dialog-title" id="view-title">Document</h2>
+      <button type="button" class="dialog-close" data-dialog-close aria-label="Close">×</button>
+    </div>
+    <div class="dialog-body">
+      <p class="legal-meta" id="view-meta"></p>
+      <div class="legal-text" id="view-text" tabindex="0" role="region" aria-label="Document text"></div>
+    </div>
+    <div class="dialog-actions">
+      <button type="button" class="btn btn-secondary" data-dialog-close>Close</button>
+    </div>
+  </dialog>
+</body>
+</html>

@@ -12,6 +12,7 @@
 const env = require('../config/env');
 const authService = require('../services/authService');
 const twoFactorService = require('../services/twoFactorService');
+const agreementService = require('../services/agreementService');
 const { getSettings } = require('../services/settingsService');
 const { getCsrfToken } = require('../middleware/csrf');
 const { logAudit } = require('../utils/audit');
@@ -25,6 +26,7 @@ const HOME_PAGE = {
 const SIGN_IN_PAGE = '/pages/auth/sign-in.html';
 const VERIFY_PAGE = '/pages/auth/verify.html';
 const RECOVERY_PAGE = '/pages/auth/recovery-codes.html';
+const AGREEMENTS_PAGE = '/pages/auth/agreements.html';
 
 // express-session uses callbacks; these wrap them so we can use await.
 const regenerateSession = (req) =>
@@ -91,6 +93,17 @@ async function getPending(req) {
   return pending;
 }
 
+/**
+ * Where a freshly signed-in person goes: first the Privacy Notice and
+ * User Agreement (if a current version is not accepted yet), then their
+ * recovery codes (if they have none), then their dashboard.
+ */
+async function nextPageAfterSignIn(user) {
+  if ((await agreementService.pendingFor(user.id, user.role)).length) return AGREEMENTS_PAGE;
+  const { total } = await twoFactorService.recoveryStatus(user.id);
+  return total === 0 ? RECOVERY_PAGE : HOME_PAGE[user.role];
+}
+
 /** Second step passed: turn the pending session into a real one. */
 async function finishSignIn(req, res, pending, extra = {}) {
   const user = await authService.completeLogin(pending.userId, req);
@@ -112,8 +125,7 @@ async function finishSignIn(req, res, pending, extra = {}) {
   await saveSession(req);
 
   // No recovery codes yet: show them once before the dashboard.
-  const { total } = await twoFactorService.recoveryStatus(user.id);
-  const redirectTo = total === 0 ? RECOVERY_PAGE : HOME_PAGE[user.role];
+    const redirectTo = await nextPageAfterSignIn(user);
 
   res.json({ ok: true, user, csrfToken, redirectTo, ...extra });
 }
@@ -183,6 +195,7 @@ module.exports = {
   verifyTwoFactor,
   useRecoveryCode,
   resendTwoFactor,
+  nextPageAfterSignIn,
   HOME_PAGE,
   SIGN_IN_PAGE,
 };

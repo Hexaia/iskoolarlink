@@ -92,8 +92,8 @@ INSERT INTO system_settings (setting_key, setting_value, value_type, description
   ('two_factor_resend_cooldown_seconds', '60', 'integer', 'Wait before another sign-in code can be sent'),
   ('two_factor_max_codes_per_window',    '5',  'integer', 'Most sign-in codes sent to one account per 15 minutes'),
   ('two_factor_pending_minutes',         '10', 'integer', 'Time allowed to finish the second step after the password'),
-  ('two_factor_recovery_code_count',     '10', 'integer', 'Recovery codes in one set');
--- ---------------------------------------------------------------------
+  ('two_factor_recovery_code_count',     '10', 'integer', 'Recovery codes in one set'),
+  ('privacy_contact', '', 'string', 'Data Protection Officer contact shown to users (supplied by the school)');-- ---------------------------------------------------------------------
 -- Grade transmutation table (CvSU Standard Transmutation Table for All
 -- Courses, as supplied). Conversion rule used by the backend:
 --   a percentage gets the grade of the band with the HIGHEST
@@ -135,5 +135,17 @@ INSERT INTO id_counters (counter_name, counter_year, last_value) VALUES
   ('student_number',  2026, 0);
 
 COMMIT;
+-- ---------------------------------------------------------------------
+-- Student self-registration settings (migrations 004 and 005).
+-- ---------------------------------------------------------------------
+INSERT INTO system_settings (setting_key, setting_value, value_type, description) VALUES
+  ('registration_open',                    'true', 'boolean', 'Students can create their own accounts from the sign-in page'),
+  ('registration_code_ttl_minutes',        '10',   'integer', 'How long the sign-up email code stays valid'),
+  ('registration_code_max_attempts',       '5',    'integer', 'Wrong tries before a sign-up code is cancelled'),
+  ('registration_resend_cooldown_seconds', '60',   'integer', 'Wait before another sign-up code can be sent'),
+  ('registration_max_codes_per_hour',      '5',    'integer', 'Most sign-up codes sent for one request per hour'),
+  ('registration_unverified_expiry_hours', '24',   'integer', 'Sign-ups whose email is not verified are removed after this'),
+  ('registration_retention_days',          '30',   'integer', 'Days after a decision before uploaded proof is deleted'),
+  ('registration_proof_link_days',         '7',    'integer', 'Days the proof upload link sent to a student stays valid');
 
 -- End of seed.sql

@@ -68,7 +68,8 @@ function render() {
   const name = [s.firstName, s.middleName, s.lastName].filter(Boolean).join(' ');
   document.getElementById('profile-name').textContent = name;
   document.getElementById('profile-meta').textContent =
-    [`Student ID ${s.studentNumber}`, s.departmentCode, YEAR_WORD[s.yearLevel]].filter(Boolean).join(' · ');
+    [s.studentNumber ? `Student ID ${s.studentNumber}` : 'Student ID given when your enrollment is approved',
+      s.departmentCode, YEAR_WORD[s.yearLevel]].filter(Boolean).join(' · ');
   document.getElementById('profile-program').textContent = s.programName || '';
   renderPhoto();
 

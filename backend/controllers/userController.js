@@ -3,6 +3,7 @@
 
 const userService = require('../services/userService');
 const twoFactorService = require('../services/twoFactorService');
+const agreementService = require('../services/agreementService');
 
 /** GET /api/admin/users?search=&role=&status=&page= */
 async function list(req, res) {
@@ -20,11 +21,18 @@ async function list(req, res) {
 /** GET /api/admin/users/:userId */
 async function detail(req, res) {
   const userId = Number(req.params.userId);
-  const [details, twoFactor] = await Promise.all([
+  const [details, twoFactor, agreements] = await Promise.all([
     userService.getAccount(userId),
     twoFactorService.recoveryStatus(userId),
+    agreementService.acceptancesOf(userId),
   ]);
-  res.json({ ok: true, ...details, twoFactor: { remaining: twoFactor.remaining, total: twoFactor.total } });}
+  res.json({
+    ok: true,
+    ...details,
+    twoFactor: { remaining: twoFactor.remaining, total: twoFactor.total },
+    agreements,
+  });
+}
 
 /** POST /api/admin/users/:userId/deactivate  { reason } */
 async function deactivate(req, res) {

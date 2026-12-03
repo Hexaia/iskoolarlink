@@ -15,9 +15,10 @@
   <link rel="stylesheet" href="/css/pages/review.css">
   <link rel="stylesheet" href="/css/pages/students.css">
   <link rel="stylesheet" href="/css/pages/settings.css">
-<!-- ============ TWO-FACTOR AUTHENTICATION ============ -->
-    <div id="two-factor-card"></div>
+
   <script type="module" src="/js/admin/settings.js"></script>
+  <script type="module" src="/js/core/two-factor-card.js"></script>
+  <script type="module" src="/js/core/agreements-card.js"></script>
 </head>
 <body class="portal is-loading" data-role="admin">
   <div class="portal-shell">
@@ -119,9 +120,12 @@
               <button type="button" class="btn btn-secondary" id="password-button">Update password</button>
             </div>
           </section>
-          
-        <!-- ============ TWO-FACTOR AUTHENTICATION ============ -->
-        <div id="two-factor-card"></div>
+
+          <!-- ============ TWO-FACTOR AUTHENTICATION ============ -->
+          <div id="two-factor-card"></div>
+
+          <!-- ============ PRIVACY AND AGREEMENTS ============ -->
+          <div id="agreements-card"></div>
 
           <!-- ============ INSTITUTION DETAILS ============ -->
           <form class="card profile-card add-form" id="institution-form" novalidate aria-labelledby="institution-title">
