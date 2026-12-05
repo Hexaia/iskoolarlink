@@ -203,7 +203,7 @@ $('contact-form').addEventListener('submit', async (event) => {
 
 // ---------------- start ----------------
 async function main() {
-  await initPortal({ role: 'admin', active: 'agreements' });
+  await initPortal({ role: 'admin', active: 'settings' });
   try {
     await load();
   } catch (error) {

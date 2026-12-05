@@ -14,13 +14,12 @@ const router = express.Router();
 // Every route below: signed in AND a student.
 router.use(requireAuth, requireRole('student'));
 
-const NAME = /^[\p{L} .'-]+$/u;           // letters, spaces, dots, apostrophes, dashes
-const PHONE = /^[+0-9][0-9 ()-]{6,19}$/;  // e.g. +63 917 555 0142 or 0917-555-0142
-
+const NAME = /^[\p{L} .'-]+$/u;  
+const { mobileRule, phoneRule } = require('../middleware/fieldRules');
+const { squashSpaces } = require('../utils/normalize');  // letters, spaces, dots, apostrophes, dashes
 const name = (field, label, required = true) => {
   const start = required ? body(field) : body(field).optional({ values: 'falsy' });
-  const chain = start.isString().withMessage(`${label} is required.`).trim();
-  return (required ? chain.notEmpty().withMessage(`${label} is required.`) : chain)
+  const chain = start.isString().withMessage(`${label} is required.`).trim().customSanitizer(squashSpaces);  return (required ? chain.notEmpty().withMessage(`${label} is required.`) : chain)
     .isLength({ max: 80 }).withMessage(`${label} is too long.`)
     .matches(NAME).withMessage(`${label} can only contain letters, spaces, dots, apostrophes and dashes.`);
 };
@@ -39,14 +38,14 @@ const STEP_RULES = {
     body('birthDate').isISO8601({ strict: true }).withMessage('Enter your date of birth.')
       .custom((v) => v <= yearsAgo(10) && v >= yearsAgo(100)).withMessage('Check your date of birth.'),
     body('gender').isIn(['Female', 'Male', 'Prefer not to say']).withMessage('Choose an option.'),
-    body('contactNumber').isString().trim().matches(PHONE).withMessage('Enter a valid contact number, e.g. +63 917 555 0142.'),
+    mobileRule('contactNumber'),    
     body('email').isString().trim().isEmail().withMessage('Enter a valid email address.')
       .isLength({ max: 191 }).withMessage('That email is too long.'),
     body('homeAddress').isString().trim().isLength({ min: 5, max: 255 }).withMessage('Enter your home address.'),
     body('emergencyName').isString().trim().isLength({ min: 2, max: 150 }).withMessage('Enter an emergency contact name.'),
     body('emergencyRelationship').isString().trim().isLength({ min: 2, max: 50 }).withMessage('Enter the relationship, e.g. Mother.'),
-    body('emergencyNumber').isString().trim().matches(PHONE).withMessage('Enter a valid contact number.'),
-  ],
+    phoneRule('emergencyNumber'),
+    ],
   2: [
     body('departmentId').isInt({ min: 1 }).withMessage('Choose a department.').toInt(),
     body('programId').isInt({ min: 1 }).withMessage('Choose a program.').toInt(),

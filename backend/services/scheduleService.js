@@ -14,12 +14,17 @@
 //   3. a time the room is marked UNAVAILABLE
 // Two time slots overlap when each one starts before the other ends, so
 // 08:00–09:00 and 09:00–10:00 can follow each other.
+//
+// Revision 4: each meeting is a lecture or a laboratory meeting (it fills
+// in from the room's type and can be changed), several days can be added
+// in one step ("MW 8:00–9:30"), and each class shows how many of its
+// expected weekly hours (from its lecture/lab units) are scheduled.
 
 const { pool, withTransaction } = require('../config/db');
 const AppError = require('../utils/AppError');
 const { logAudit } = require('../utils/audit');
 const { termLabel } = require('./portalService');
-const { DAY_NAMES } = require('./catalogService');
+const { DAY_NAMES, splitUnits, contactHours } = require('./catalogService');
 
 const SEATED = "('approved', 'enrolled')";
 
@@ -46,8 +51,7 @@ async function getSchedule(sectionId) {
   const section = await loadSection(pool, sectionId);
 
   const [classes] = await pool.query(
-    `SELECT c.id, sub.id AS subjectId, sub.code, sub.title, sub.units
-       FROM classes c JOIN subjects sub ON sub.id = c.subject_id
+    `SELECT c.id, c.instructor_name, sub.id AS subjectId, sub.code, sub.title, sub.units, sub.lec_units, sub.lab_units       FROM classes c JOIN subjects sub ON sub.id = c.subject_id
       WHERE c.section_id = ?
       ORDER BY sub.code`,
     [sectionId]
@@ -55,7 +59,7 @@ async function getSchedule(sectionId) {
   const [meetings] = await pool.query(
     `SELECT cs.id, cs.class_id AS classId, cs.day_of_week AS day,
             TIME_FORMAT(cs.start_time, '%H:%i') AS start, TIME_FORMAT(cs.end_time, '%H:%i') AS end,
-            r.id AS roomId, r.code AS roomCode
+            cs.meeting_type AS type, r.id AS roomId, r.code AS roomCode
        FROM class_schedules cs
        JOIN classes c ON c.id = cs.class_id
        JOIN rooms r ON r.id = cs.room_id
@@ -76,11 +80,29 @@ async function getSchedule(sectionId) {
     `SELECT id, code, room_type AS roomType, capacity FROM rooms WHERE is_active = 1 ORDER BY code`
   );
 
-  const list = classes.map((c) => ({
-    ...c,
-    units: Number(c.units),
-    meetings: meetings.filter((m) => m.classId === c.id).map((m) => ({ ...m, dayName: DAY_NAMES[m.day] })),
-  }));
+  const perUnit = await contactHours();
+  const minutes = (m) => toMinutes(m.end) - toMinutes(m.start);
+  const list = classes.map((c) => {
+    const { lecUnits, labUnits } = splitUnits(c.units, c.lec_units, c.lab_units);
+    const own = meetings.filter((m) => m.classId === c.id);
+    const sum = (type) => own.filter((m) => m.type === type).reduce((t, m) => t + minutes(m), 0) / 60;
+    return {
+      id: c.id,
+      subjectId: c.subjectId,
+      code: c.code,
+      title: c.title,
+      instructorName: c.instructor_name || '',
+      units: Number(c.units),
+      lecUnits,
+      labUnits,
+      // Weekly contact hours: expected from the units, and already scheduled.
+      hours: {
+        lecture: { expected: lecUnits * perUnit.lecture, scheduled: sum('lecture') },
+        laboratory: { expected: labUnits * perUnit.laboratory, scheduled: sum('laboratory') },
+      },
+      meetings: own.map((m) => ({ ...m, dayName: DAY_NAMES[m.day] })),
+    };
+  });
   return {
     section,
     classes: list,
@@ -257,6 +279,65 @@ async function addMeeting(classId, { day, start, end, roomId }, adminUserId, req
   });
 }
 
+const MEETING_TYPES = ['lecture', 'laboratory'];
+const toMinutes = (t) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
+const DAY_SHORT = ['', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+
+/**
+ * Admin action: add the same time to one or more days ("MW 8:00–9:30").
+ * Every day is checked first; if any day clashes, nothing is saved.
+ * meetingType: 'lecture' | 'laboratory' (empty = from the room's type).
+ */
+async function addMeetings(classId, { days, start, end, roomId, meetingType }, adminUserId, req) {
+  const list = [...new Set((days || []).map(Number))].filter((d) => d >= 1 && d <= 7).sort((a, b) => a - b);
+  if (!list.length) throw new AppError(400, 'Choose at least one day.', { days: 'Choose at least one day.' });
+
+  return withTransaction(async (conn) => {
+    const [[cls]] = await conn.query(
+      `SELECT c.id, c.section_id AS sectionId, sub.code FROM classes c
+         JOIN subjects sub ON sub.id = c.subject_id WHERE c.id = ?`,
+      [classId]
+    );
+    if (!cls) throw new AppError(404, 'Class not found.');
+    const section = await loadSection(conn, cls.sectionId, true);
+    if (!section.isActive) throw new AppError(409, 'This section is closed. Reopen it before changing its schedule.');
+    const [[room]] = await conn.query(
+      'SELECT id, code, capacity, room_type, is_active FROM rooms WHERE id = ? FOR UPDATE',
+      [roomId]
+    );
+    if (!room || !room.is_active) throw new AppError(409, 'Choose a room that is in use.', { roomId: 'Choose a room that is in use.' });
+    const type = MEETING_TYPES.includes(meetingType) ? meetingType : (room.room_type === 'laboratory' ? 'laboratory' : 'lecture');
+
+    for (const day of list) {
+      const conflict = await findConflict(conn, { termId: section.termId, sectionId: section.id, roomId, day, start, end });
+      if (conflict) {
+        const message = `${DAY_NAMES[day]}: ${conflict.message} Nothing was saved.`;
+        throw new AppError(409, message, { [conflict.field]: message });
+      }
+    }
+    const ids = [];
+    for (const day of list) {
+      const [result] = await conn.query(
+        `INSERT INTO class_schedules (class_id, day_of_week, start_time, end_time, room_id, meeting_type)
+         VALUES (?, ?, ?, ?, ?, ?)`,
+        [classId, day, start, end, roomId, type]
+      );
+      ids.push(result.insertId);
+    }
+    await logAudit(
+      {
+        actorUserId: adminUserId, action: 'schedule.meeting_added', entityType: 'section', entityId: section.id,
+        summary: `${section.name}: ${cls.code} ${type} on ${list.map((d) => DAY_SHORT[d]).join('/')} ${start}–${end} in ${room.code}`, req,
+      },
+      conn
+    );
+    const warning = room.capacity && room.capacity < section.capacity
+      ? `${room.code} has ${room.capacity} seats but ${section.name} allows ${section.capacity} students.`
+      : null;
+    return { ids, type, warning };
+  });
+}
+
 async function removeMeeting(meetingId, adminUserId, req) {
   return withTransaction(async (conn) => {
     const [[meeting]] = await conn.query(
@@ -307,4 +388,4 @@ async function roomAvailability(roomId, termId) {
   return { room, busy };
 }
 
-module.exports = { getSchedule, addClass, removeClass, addMeeting, removeMeeting, roomAvailability };
+module.exports = { getSchedule, addClass, removeClass, addMeeting, addMeetings, removeMeeting, roomAvailability };

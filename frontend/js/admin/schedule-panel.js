@@ -1,8 +1,13 @@
 // frontend/js/admin/schedule-panel.js
 // The section Schedule panel (Phase 2 decision Q7), opened from the
 // section panel on the Classes and sections page:
-//   - add a subject (class) to the section
-//   - add meeting times (day, start, end, room) to each class
+//   - add a subject (class) to the section, or all fitting subjects at
+//     once ("Load curriculum subjects")
+//   - add meeting times to each class: one or more days at once
+//     ("Mon + Wed 8:00–9:30"), a room, and Lecture or Laboratory (filled
+//     in from the room's type)
+//   - each class shows its weekly hours: scheduled vs expected from its
+//     lecture and laboratory units (information only)
 //   - see when a room is already busy before choosing it
 //   - remove meeting times and subjects
 // The server refuses overlaps (same room, same section, unavailable room);
@@ -72,7 +77,8 @@ function showFormError(form, error) {
   form.querySelectorAll('[aria-invalid]').forEach((n) => n.removeAttribute('aria-invalid'));
   const slot = form.querySelector('.field-error');
   const field = error.details ? Object.keys(error.details)[0] : null;
-  if (field && form.elements.namedItem(field)) form.elements.namedItem(field).setAttribute('aria-invalid', 'true');
+  const input = field ? form.elements.namedItem(field) : null;
+  if (input && input.setAttribute) input.setAttribute('aria-invalid', 'true');
   slot.textContent = (field && error.details[field]) || error.message;
 }
 
@@ -114,6 +120,13 @@ function render() {
       'Subjects appear here when they match this section’s program (or are GE of its department), year level and semester. Add them in the Subjects tab.'));
   }
   addForm.addEventListener('submit', (event) => addSubject(event, addForm, addButton));
+  if (availableSubjects.length > 1 && canEdit) {
+    const all = el('button', 'btn btn-secondary btn-block schedule-load',
+      `Load curriculum subjects (add all ${availableSubjects.length})`);
+    all.type = 'button';
+    all.addEventListener('click', () => loadCurriculum(all, addForm));
+    addForm.append(all);
+  }
   body.append(addForm);
 
   // ---- classes ----
@@ -125,21 +138,25 @@ function classCard(cls, rooms, canEdit) {
   const card = el('section', 'schedule-class');
   const head = el('div', 'schedule-class-head');
   const name = el('h3', 'schedule-class-title', `${cls.code} · ${cls.title}`);
-  head.append(name, el('span', 'schedule-units', `${formatUnits(cls.units)} units`));
+  head.append(name, el('span', 'schedule-units', cls.labUnits
+    ? `${formatUnits(cls.units)} units (${formatUnits(cls.lecUnits)} lec + ${formatUnits(cls.labUnits)} lab)`
+    : `${formatUnits(cls.units)} units`));
   if (canEdit) {
     const remove = el('button', 'btn-link schedule-remove', 'Remove subject');
     remove.type = 'button';
     remove.addEventListener('click', () => removeSubject(cls));
     head.append(remove);
   }
-  card.append(head);
+    card.append(head, hoursLine(cls), instructorRow(cls, canEdit));
 
   // existing meeting times
   const list = el('ul', 'schedule-meetings');
   if (!cls.meetings.length) list.append(el('li', 'schedule-none', 'No meeting times yet.'));
   for (const m of cls.meetings) {
     const li = el('li');
-    li.append(el('span', '', `${DAYS[m.day]} ${clock(m.start)}–${clock(m.end)} · ${m.roomCode}`));
+    const text = el('span', '', `${DAYS[m.day]} ${clock(m.start)}–${clock(m.end)} · ${m.roomCode} `);
+    text.append(el('span', `schedule-type is-${m.type}`, m.type === 'laboratory' ? 'Lab' : 'Lec'));
+    li.append(text);
     if (canEdit) {
       const x = el('button', 'btn-link schedule-remove', 'Remove');
       x.type = 'button';
@@ -152,35 +169,105 @@ function classCard(cls, rooms, canEdit) {
   card.append(list);
   if (!canEdit) return card;
 
-  // add a meeting time
+  // add meeting times: day buttons, start, end, room, type
   const form = el('form', 'schedule-meeting-form');
   form.noValidate = true;
-  const day = el('select', 'input');
-  day.name = 'day';
-  day.setAttribute('aria-label', `Day for ${cls.code}`);
-  for (let d = 1; d <= 6; d += 1) day.append(option(d, DAY_LONG[d]));
+  const days = el('div', 'schedule-days');
+  days.setAttribute('role', 'group');
+  days.setAttribute('aria-label', `Days for ${cls.code}`);
+  for (let d = 1; d <= 6; d += 1) {
+    const label = el('label', 'schedule-day');
+    const box = el('input');
+    Object.assign(box, { type: 'checkbox', name: 'days', value: d });
+    box.setAttribute('aria-label', DAY_LONG[d]);
+    label.append(box, el('span', '', DAYS[d]));
+    days.append(label);
+  }
   const start = el('input', 'input');
   Object.assign(start, { type: 'time', name: 'start', min: '06:00', max: '22:00', step: 900, value: '08:00' });
   start.setAttribute('aria-label', `Start time for ${cls.code}`);
   const end = el('input', 'input');
-  Object.assign(end, { type: 'time', name: 'end', min: '06:00', max: '22:00', step: 900, value: '10:00' });
+  Object.assign(end, { type: 'time', name: 'end', min: '06:00', max: '22:00', step: 900, value: '09:30' });
   end.setAttribute('aria-label', `End time for ${cls.code}`);
   const room = el('select', 'input');
   room.name = 'roomId';
   room.setAttribute('aria-label', `Room for ${cls.code}`);
-  room.append(option('', rooms.length ? 'Choose a room' : 'No rooms yet'));
-  rooms.forEach((r) => room.append(option(r.id, `${r.code}${r.capacity ? ` (${r.capacity} seats)` : ''}`)));
+  room.append(option('', rooms.length ? 'Room' : 'No rooms yet'));
+  rooms.forEach((r) => room.append(option(r.id, `${r.code}${r.roomType === 'laboratory' ? ' · lab' : ''}${r.capacity ? ` · ${r.capacity}` : ''}`)));
+  const type = el('select', 'input');
+  type.name = 'meetingType';
+  type.setAttribute('aria-label', `Lecture or laboratory for ${cls.code}`);
+  type.append(option('lecture', 'Lecture'), option('laboratory', 'Laboratory'));
+  // A subject with only lab units starts as Laboratory.
+  if (!cls.lecUnits && cls.labUnits) type.value = 'laboratory';
   const add = el('button', 'btn btn-secondary', 'Add time');
   add.type = 'submit';
   const fields = el('div', 'schedule-meeting-row');
-  fields.append(day, start, end, room, add);
+  fields.append(start, end, room, type, add);
   const busy = el('p', 'field-hint schedule-busy');
-  form.append(fields, el('p', 'field-error'), busy);
+  form.append(days, fields, el('p', 'field-error'), busy);
 
-  room.addEventListener('change', () => showRoomBusy(room.value, busy));
+  room.addEventListener('change', () => {
+    const chosen = rooms.find((r) => String(r.id) === room.value);
+    if (chosen) type.value = chosen.roomType === 'laboratory' ? 'laboratory' : 'lecture';
+    showRoomBusy(room.value, busy);
+  });
   form.addEventListener('submit', (event) => addMeeting(event, cls, form, add));
   card.append(form);
   return card;
+}
+
+/** "Instructor (optional)" with a Save button, or just the name when closed. */
+function instructorRow(cls, canEdit) {
+  if (!canEdit) {
+    return el('p', 'schedule-instructor-text', cls.instructorName ? `Instructor: ${cls.instructorName}` : '');
+  }
+  const form = el('form', 'schedule-instructor');
+  form.noValidate = true;
+  const input = el('input', 'input');
+  Object.assign(input, { type: 'text', name: 'instructorName', maxLength: 120, value: cls.instructorName, placeholder: 'Instructor (optional)', autocomplete: 'off' });
+  input.setAttribute('aria-label', `Instructor for ${cls.code} (optional)`);
+  const save = el('button', 'btn btn-secondary', 'Save');
+  save.type = 'submit';
+  save.disabled = true;
+  const note = el('span', 'schedule-instructor-note');
+  note.setAttribute('aria-live', 'polite');
+  input.addEventListener('input', () => {
+    save.disabled = input.value.trim() === cls.instructorName;
+    note.textContent = '';
+  });
+  form.append(input, save, note, el('p', 'field-error'));
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    setBusy(save, true, 'Saving...');
+    try {
+      const result = await api.put(`/api/admin/section-tools/classes/${cls.id}/instructor`, { instructorName: input.value.trim() || null });
+      cls.instructorName = result.instructorName || '';
+      input.value = cls.instructorName;
+      note.textContent = cls.instructorName ? 'Saved.' : 'Cleared.';
+      form.querySelector('.field-error').textContent = '';
+    } catch (error) {
+      showFormError(form, error);
+    } finally {
+      setBusy(save, false);
+      save.disabled = input.value.trim() === cls.instructorName;
+    }
+  });
+  return form;
+}
+
+/** "Scheduled 3 of 5 hours a week: lecture 1.5 of 2, laboratory 1.5 of 3" */
+function hoursLine(cls) {
+  const { lecture, laboratory } = cls.hours;
+  const fmt = (n) => (Number.isInteger(n) ? String(n) : n.toFixed(1));
+  const expected = lecture.expected + laboratory.expected;
+  const scheduled = lecture.scheduled + laboratory.scheduled;
+  const parts = [];
+  if (lecture.expected || lecture.scheduled) parts.push(`lecture ${fmt(lecture.scheduled)} of ${fmt(lecture.expected)}`);
+  if (laboratory.expected || laboratory.scheduled) parts.push(`laboratory ${fmt(laboratory.scheduled)} of ${fmt(laboratory.expected)}`);
+  const done = lecture.scheduled >= lecture.expected && laboratory.scheduled >= laboratory.expected;
+  return el('p', `schedule-hours${done ? ' is-done' : ''}`,
+    `Scheduled ${fmt(scheduled)} of ${fmt(expected)} hours a week${parts.length ? `: ${parts.join(', ')}` : ''}.`);
 }
 
 /** "DIT 201 is busy: Mon 8:00 AM–10:00 AM (ITEC 101 · BSIT 1-A); ..." */
@@ -225,6 +312,23 @@ async function addSubject(event, form, button) {
   }
 }
 
+/** Adds every subject that fits the section and isn't in it yet. */
+async function loadCurriculum(button, form) {
+  setBusy(button, true, 'Adding...');
+  try {
+    const result = await api.post(`/api/admin/section-tools/sections/${current.sectionId}/load-curriculum`, {});
+    await reload();
+    await showDialog({
+      title: `${result.added.length} subject${result.added.length === 1 ? '' : 's'} added.`,
+      message: `${result.added.join(', ')}.${result.students ? ` The ${result.students} student${result.students === 1 ? '' : 's'} already in this section ${result.students === 1 ? 'is' : 'are'} now registered in ${result.added.length === 1 ? 'it' : 'them'}.` : ''} Add their meeting times below.`,
+      confirmText: 'Done',
+    });
+  } catch (error) {
+    setBusy(button, false);
+    showFormError(form, error);
+  }
+}
+
 async function removeSubject(cls) {
   const yes = await showDialog({
     title: `Remove ${cls.code}?`,
@@ -245,7 +349,12 @@ async function removeSubject(cls) {
 async function addMeeting(event, cls, form, button) {
   event.preventDefault();
   const f = form.elements;
-  const payload = { day: Number(f.day.value), start: f.start.value, end: f.end.value, roomId: Number(f.roomId.value) };
+  const days = [...form.querySelectorAll('input[name="days"]:checked')].map((b) => Number(b.value));
+  const payload = { days, start: f.start.value, end: f.end.value, roomId: Number(f.roomId.value), meetingType: f.meetingType.value };
+  if (!days.length) {
+    showFormError(form, { message: 'Choose at least one day.' });
+    return;
+  }
   if (!payload.roomId) {
     showFormError(form, { message: 'Choose a room.', details: { roomId: 'Choose a room.' } });
     return;
@@ -256,7 +365,7 @@ async function addMeeting(event, cls, form, button) {
   }
   setBusy(button, true, 'Adding...');
   try {
-    const result = await api.post(`/api/admin/schedule/classes/${cls.id}/meetings`, payload);
+    const result = await api.post(`/api/admin/schedule/classes/${cls.id}/meeting-days`, payload);
     await reload();
     if (result.warning) await showDialog({ title: 'Added, with a note.', message: result.warning, confirmText: 'OK' });
   } catch (error) {

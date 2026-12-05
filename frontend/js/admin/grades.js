@@ -81,7 +81,7 @@ async function load(termId) {
 }
 
 async function main() {
-  await initPortal({ role: 'admin', active: 'sections' });
+  await initPortal({ role: 'admin', active: 'grades' });
   const form = document.getElementById('filters');
   form.addEventListener('submit', (event) => event.preventDefault());
   form.elements.search.addEventListener('input', render);

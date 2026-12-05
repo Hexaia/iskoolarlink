@@ -12,6 +12,7 @@
   <link rel="stylesheet" href="/css/layout.css">
   <link rel="stylesheet" href="/css/pages/dashboard.css">
   <link rel="stylesheet" href="/css/pages/users.css">
+  <link rel="stylesheet" href="/css/pages/records.css">
   <link rel="stylesheet" href="/css/pages/sections.css">
 
   <script type="module" src="/js/admin/subjects.js"></script>
@@ -31,18 +32,26 @@
               <h1 class="page-title">Subjects</h1>
               <p class="page-subtitle">The course catalogue that sections are scheduled from.</p>
             </div>
-            <button type="button" class="btn btn-primary page-head-action" id="add-button">+ Add subject</button>
+            <div class="records-head-actions">
+              <button type="button" class="btn btn-secondary" id="import-button">Import CSV</button>
+              <button type="button" class="btn btn-primary" id="add-button">+ Add subject</button>
+            </div>
           </div>
 
           <nav class="page-tabs" aria-label="Class and section management">
             <a href="/pages/admin/sections.html">Sections</a>
             <a href="/pages/admin/subjects.html" aria-current="page">Subjects</a>
             <a href="/pages/admin/rooms.html">Rooms</a>
-                        <a href="/pages/admin/grades.html">Grades</a>
           </nav>
 
           <section class="card dash-card" aria-labelledby="catalog-title">
-            <h2 class="dash-card-title section-directory-title" id="catalog-title">Course catalogue</h2>
+            <div class="catalog-head">
+              <h2 class="dash-card-title section-directory-title" id="catalog-title">Course catalogue</h2>
+              <div class="view-switch" role="group" aria-label="View">
+                <button type="button" class="view-switch-btn" id="view-list" aria-pressed="true">List</button>
+                <button type="button" class="view-switch-btn" id="view-curriculum" aria-pressed="false">Curriculum</button>
+              </div>
+            </div>
             <form class="catalog-filters" id="filters" role="search">
               <label class="visually-hidden" for="filter-search">Search subjects</label>
               <input class="input" id="filter-search" name="search" type="search" maxlength="100"
@@ -66,10 +75,21 @@
               </select>
             </form>
 
+            <!-- LIST VIEW -->
+            <div id="list-view">
+            <div class="bulk-bar" id="bulk-bar" hidden>
+              <span class="bulk-count" id="bulk-count" aria-live="polite"></span>
+              <button type="button" class="btn btn-secondary" data-bulk="place">Change year / semester</button>
+              <button type="button" class="btn btn-secondary" data-bulk="program">Move to program</button>
+              <button type="button" class="btn btn-secondary" data-bulk="deactivate">Switch off</button>
+              <button type="button" class="btn btn-secondary" data-bulk="activate">Switch on</button>
+              <button type="button" class="btn-link" id="bulk-clear">Clear selection</button>
+            </div>
             <div class="table-wrap">
               <table class="data-table accounts-table">
                 <thead>
                   <tr>
+                    <th scope="col" class="check-col"><input type="checkbox" id="select-page" aria-label="Select all subjects on this page"></th>
                     <th scope="col">Code</th>
                     <th scope="col">Title</th>
                     <th scope="col">Units</th>
@@ -87,11 +107,107 @@
               <p class="pager-count" id="pager-count" aria-live="polite"></p>
               <nav class="pager-pages" id="pager-pages" aria-label="Pages"></nav>
             </div>
+            </div>
+
+            <!-- CURRICULUM VIEW -->
+            <div id="curriculum-view" hidden>
+              <p class="dash-empty" id="curriculum-empty"></p>
+              <div class="curriculum" id="curriculum"></div>
+            </div>
           </section>
         </div>
       </main>
     </div>
   </div>
+
+  <!-- ============ BULK CHANGE ============ -->
+  <dialog class="dialog" id="bulk-dialog" aria-labelledby="bulk-title">
+    <div class="dialog-header">
+      <h2 class="dialog-title" id="bulk-title">Change subjects</h2>
+      <button type="button" class="dialog-close" data-dialog-close aria-label="Close">×</button>
+    </div>
+    <form id="bulk-form" novalidate>
+      <div class="dialog-body">
+        <p class="dialog-text" id="bulk-text"></p>
+        <div class="field-row" id="bulk-place">
+          <div class="field">
+            <label class="label" for="bulk-year">Year level</label>
+            <select class="input" id="bulk-year" name="yearLevel">
+              <option value="1">1st year</option><option value="2">2nd year</option>
+              <option value="3">3rd year</option><option value="4">4th year</option>
+            </select>
+          </div>
+          <div class="field">
+            <label class="label" for="bulk-semester">Semester</label>
+            <select class="input" id="bulk-semester" name="semester">
+              <option value="first">First semester</option>
+              <option value="second">Second semester</option>
+              <option value="midyear">Midyear</option>
+            </select>
+          </div>
+        </div>
+        <div class="field" id="bulk-program-field">
+          <label class="label" for="bulk-program">Program</label>
+          <select class="input" id="bulk-program" name="programId"></select>
+        </div>
+      </div>
+      <div class="dialog-actions">
+        <button type="button" class="btn btn-secondary" data-dialog-close>Cancel</button>
+        <button type="submit" class="btn btn-primary" id="bulk-submit">Apply</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- ============ IMPORT SUBJECTS (CSV) ============ -->
+  <dialog class="dialog records-import-dialog" id="import-dialog" aria-labelledby="import-title">
+    <div class="dialog-header">
+      <h2 class="dialog-title" id="import-title">Import subjects</h2>
+      <button type="button" class="dialog-close" data-dialog-close aria-label="Close">×</button>
+    </div>
+
+    <!-- Step 1: choose the file -->
+    <form id="import-form" novalidate>
+      <div class="dialog-body">
+        <ol class="records-steps">
+          <li><a href="/api/admin/subject-tools/import/template" download>Download the template</a> and replace the two example rows with your subjects, one per row.</li>
+          <li>In Excel: <strong>Save As → CSV UTF-8</strong>.</li>
+          <li>Choose the file below. You'll see a preview before anything is saved.</li>
+        </ol>
+        <p class="field-hint">Columns: code, title, lec_units, lab_units, department (code such as DIT), program (code such as BSCS; blank = general education), year_level (1–6), semester (first, second or midyear), description (optional). A code that already exists is updated, not duplicated. At most 500 rows.</p>
+        <div class="field">
+          <label class="label" for="import-file">CSV file</label>
+          <input class="input" id="import-file" name="file" type="file" accept=".csv,text/csv" aria-describedby="file-error" required>
+          <p class="field-error" id="file-error"></p>
+        </div>
+      </div>
+      <div class="dialog-actions">
+        <button type="button" class="btn btn-secondary" data-dialog-close>Cancel</button>
+        <button type="submit" class="btn btn-primary" id="check-button">Check file</button>
+      </div>
+    </form>
+
+    <!-- Step 2: the preview -->
+    <div id="import-preview" hidden>
+      <div class="dialog-body">
+        <p class="dialog-text" id="preview-file"></p>
+        <ul class="records-totals" id="preview-totals"></ul>
+        <label class="checkbox records-only-problems">
+          <input type="checkbox" id="only-problems"> Show only rows with problems
+        </label>
+        <div class="table-wrap records-preview-wrap" tabindex="0" role="region" aria-label="Preview of the file">
+          <table class="data-table records-preview-table">
+            <thead><tr><th scope="col">Row</th><th scope="col">Code</th><th scope="col">Title</th><th scope="col">Result</th></tr></thead>
+            <tbody id="preview-rows"></tbody>
+          </table>
+        </div>
+        <p class="field-hint" id="preview-hint"></p>
+      </div>
+      <div class="dialog-actions">
+        <button type="button" class="btn btn-secondary" id="choose-again">Choose another file</button>
+        <button type="button" class="btn btn-primary" id="import-submit">Import</button>
+      </div>
+    </div>
+  </dialog>
 
   <!-- ============ ADD / EDIT SUBJECT ============ -->
   <dialog class="dialog dialog-wide" id="subject-dialog" aria-labelledby="subject-title">
@@ -102,20 +218,28 @@
     <form id="subject-form" novalidate>
       <div class="dialog-body">
         <p class="locked-note" id="locked-note" hidden></p>
+        <p class="alert alert-success subject-saved" id="saved-note" role="status" hidden></p>
+        <div class="field">
+          <label class="label" for="subject-code">Subject code</label>
+          <input class="input" id="subject-code" name="code" data-field="code" maxlength="20" placeholder="e.g. COSC 101" autocomplete="off"
+                 aria-describedby="code-error" required>
+          <p class="field-error" id="code-error"></p>
+        </div>
         <div class="field-row">
           <div class="field">
-            <label class="label" for="subject-code">Subject code</label>
-            <input class="input" id="subject-code" name="code" maxlength="20" placeholder="e.g. ITEC 101" autocomplete="off"
-                   aria-describedby="code-error" required>
-            <p class="field-error" id="code-error"></p>
+            <label class="label" for="subject-lec">Lecture units</label>
+            <input class="input" id="subject-lec" name="lecUnits" type="number" min="0" max="10" step="0.5" value="3"
+                   aria-describedby="units-total lecUnits-error" required>
+            <p class="field-error" id="lecUnits-error"></p>
           </div>
           <div class="field">
-            <label class="label" for="subject-units">Units</label>
-            <input class="input" id="subject-units" name="units" type="number" min="0.5" max="10" step="0.5" value="3"
-                   aria-describedby="units-error" required>
-            <p class="field-error" id="units-error"></p>
+            <label class="label" for="subject-lab">Laboratory units</label>
+            <input class="input" id="subject-lab" name="labUnits" type="number" min="0" max="10" step="0.5" value="0"
+                   aria-describedby="units-total labUnits-error" required>
+            <p class="field-error" id="labUnits-error"></p>
           </div>
         </div>
+        <p class="field-hint subject-total" id="units-total" aria-live="polite"></p>
         <div class="field">
           <label class="label" for="subject-title-input">Descriptive title</label>
           <input class="input" id="subject-title-input" name="title" maxlength="150" autocomplete="off"
@@ -165,6 +289,7 @@
       </div>
       <div class="dialog-actions is-stacked">
         <button type="submit" class="btn btn-primary" id="subject-submit">Save subject</button>
+        <button type="submit" class="btn btn-secondary" id="subject-another" value="another">Save and add another</button>
         <button type="button" class="btn btn-secondary" data-dialog-close>Cancel</button>
       </div>
     </form>

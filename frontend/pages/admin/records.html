@@ -36,6 +36,7 @@
               <button type="button" class="btn btn-primary" id="add-button">+ Add record</button>
             </div>
           </div>
+                    <nav class="page-tabs" id="students-tabs" aria-label="Students"></nav>
 
           <p class="alert alert-info records-note">
             Records must come from the Registrar's official lists. Importing the same file again updates records instead of duplicating them. Records are never deleted; change a student's status instead.
@@ -141,7 +142,7 @@
       <div class="dialog-body">
         <div class="field">
           <label class="label" for="rec-number" id="rec-number-label">Student number</label>
-          <input class="input" id="rec-number" name="number" maxlength="30" autocomplete="off" aria-describedby="number-hint number-error" required>
+          <input class="input" id="rec-number" name="number" data-field="id" maxlength="30" autocomplete="off" aria-describedby="number-hint number-error" required>
           <p class="field-hint" id="number-hint"></p>
           <p class="field-error" id="number-error"></p>
         </div>

@@ -451,6 +451,8 @@ async function listDocuments({ termId, status, requirementId, departmentId, sear
   const safePage = Math.min(Math.max(1, Number(page) || 1), pageCount);
   const [rows] = await pool.query(
     `SELECT d.id, d.status, d.uploaded_at AS uploadedAt, d.original_name AS originalName, d.mime_type AS mimeType,
+            d.first_previewed_at AS previewedAt,
+            (SELECT r2.remarks FROM document_reviews r2 WHERE r2.document_id = d.id ORDER BY r2.id DESC LIMIT 1) AS remarks,
                         r.name AS requirementName, a.id AS applicationId, a.reference_no AS referenceNo,
             a.status AS applicationStatus, s.student_number AS studentNumber, CONCAT(s.first_name, ' ', s.last_name) AS studentName
        ${from}
@@ -518,8 +520,12 @@ async function reviewDocument(documentId, { decision, remarks, checks }, adminUs
   });
 }
 
-/** Any student's file, for an administrator. */
-async function getDocumentFile(documentId) {
+/**
+ * Any student's file, for an administrator. The first time an
+ * administrator opens it, the file is marked as previewed (bulk
+ * verification only accepts previewed files).
+ */
+async function getDocumentFile(documentId, adminUserId = null) {
   const [[doc]] = await pool.query(
     'SELECT stored_name, original_name, mime_type FROM enrollment_documents WHERE id = ?',
     [documentId]
@@ -527,7 +533,122 @@ async function getDocumentFile(documentId) {
   if (!doc) throw new AppError(404, 'File not found.');
   const fullPath = fileStorage.filePath(doc.stored_name);
   if (!fs.existsSync(fullPath)) throw new AppError(404, 'File not found.');
+  if (adminUserId) {
+    await pool.query(
+      `UPDATE enrollment_documents SET first_previewed_at = NOW(), first_previewed_by = ?
+        WHERE id = ? AND first_previewed_at IS NULL`,
+      [adminUserId, documentId]
+    );
+  }
   return { fullPath, name: doc.original_name, mime: doc.mime_type };
+}
+
+/**
+ * Everything that happened to one requirement of one application, newest
+ * first: every file the student uploaded and every review decision.
+ */
+async function documentHistory(documentId) {
+  const [[doc]] = await pool.query(
+    'SELECT application_id, requirement_id FROM enrollment_documents WHERE id = ?',
+    [documentId]
+  );
+  if (!doc) throw new AppError(404, 'Document not found.');
+  const [uploads] = await pool.query(
+    `SELECT id, original_name AS fileName, uploaded_at AS at
+       FROM enrollment_documents WHERE application_id = ? AND requirement_id = ?`,
+    [doc.application_id, doc.requirement_id]
+  );
+  const [reviews] = await pool.query(
+    `SELECT dr.id, dr.decision, dr.remarks, dr.reviewed_at AS at, u.display_name AS reviewer,
+            d.id AS documentId, d.original_name AS fileName
+       FROM document_reviews dr
+       JOIN enrollment_documents d ON d.id = dr.document_id
+       JOIN users u ON u.id = dr.reviewed_by
+      WHERE d.application_id = ? AND d.requirement_id = ?`,
+    [doc.application_id, doc.requirement_id]
+  );
+  const events = [
+    ...uploads.map((u) => ({ type: 'uploaded', at: u.at, fileName: u.fileName, isThisFile: u.id === documentId })),
+    ...reviews.map((r) => ({
+      type: r.decision, at: r.at, reviewer: r.reviewer, remarks: r.remarks, fileName: r.fileName,
+      isThisFile: r.documentId === documentId,
+    })),
+  ].sort((a, b) => new Date(b.at) - new Date(a.at) || (a.type === 'uploaded' ? 1 : -1));
+  return { history: events };
+}
+
+const BULK_MAX = 50;
+
+/**
+ * "Verify selected": verifies exactly the files the administrator ticked,
+ * after they confirmed the three checks for all of them. All or nothing:
+ * if any ticked file cannot be verified (not previewed yet, replaced by a
+ * newer upload, already decided, application not under review), nothing
+ * is saved and the message says which files and why.
+ */
+async function bulkVerify(documentIds, checks, adminUserId, req) {
+  const ids = [...new Set((documentIds || []).map(Number))].filter((n) => n > 0);
+  if (!ids.length) throw new AppError(400, 'Tick at least one file.');
+  if (ids.length > BULK_MAX) throw new AppError(400, `Verify at most ${BULK_MAX} files at a time.`);
+  const c = checks || {};
+  if (!(c.nameMatches && c.completeReadable && c.authorizedIssuer)) {
+    throw new AppError(400, 'Tick all three checks to confirm them for every selected file.', { checks: 'Tick all three checks.' });
+  }
+
+  return withTransaction(async (conn) => {
+    const [docs] = await conn.query(
+      `SELECT d.id, d.status, d.is_current, d.first_previewed_at, r.name AS requirementName,
+              a.id AS applicationId, a.status AS appStatus, a.reference_no,
+              CONCAT(s.first_name, ' ', s.last_name) AS studentName
+         FROM enrollment_documents d
+         JOIN document_requirements r ON r.id = d.requirement_id
+         JOIN enrollment_applications a ON a.id = d.application_id
+         JOIN students s ON s.id = a.student_id
+        WHERE d.id IN (?) FOR UPDATE`,
+      [ids]
+    );
+    const byId = new Map(docs.map((d) => [d.id, d]));
+    const problems = [];
+    for (const id of ids) {
+      const d = byId.get(id);
+      const who = d ? `${d.studentName}: ${d.requirementName}` : `File #${id}`;
+      if (!d || !d.is_current) problems.push(`${who} was replaced by a newer file`);
+      else if (d.status !== 'pending_verification') problems.push(`${who} is already ${d.status === 'verified' ? 'verified' : 'marked for resubmission'}`);
+      else if (!REVIEWABLE.includes(d.appStatus)) problems.push(`${who} belongs to an application that is not pending or under review`);
+      else if (!d.first_previewed_at) problems.push(`${who} has not been previewed yet`);
+    }
+    if (problems.length) {
+      const shown = problems.slice(0, 5).join('; ');
+      throw new AppError(409, `Nothing was verified. ${shown}${problems.length > 5 ? `; and ${problems.length - 5} more` : ''}.`);
+    }
+
+    for (const id of ids) {
+      const d = byId.get(id);
+      await conn.query(
+        `INSERT INTO document_reviews (document_id, decision, remarks, check_name_matches, check_complete_readable,
+                                       check_authorized_issuer, reviewed_by)
+         VALUES (?, 'verified', NULL, 1, 1, 1, ?)`,
+        [id, adminUserId]
+      );
+      await conn.query("UPDATE enrollment_documents SET status = 'verified' WHERE id = ?", [id]);
+      await logAudit(
+        {
+          actorUserId: adminUserId, action: 'document.verified', entityType: 'application', entityId: d.applicationId,
+          summary: `Verified ${d.requirementName} (${d.reference_no})`, details: { bulk: true }, req,
+        },
+        conn
+      );
+    }
+    await logAudit(
+      {
+        actorUserId: adminUserId, action: 'document.bulk_verified', entityType: 'document', entityId: null,
+        summary: `Verified ${ids.length} selected file${ids.length === 1 ? '' : 's'} in one action`,
+        details: { documentIds: ids }, req,
+      },
+      conn
+    );
+    return { verified: ids.length };
+  });
 }
 
 module.exports = {
@@ -540,4 +661,7 @@ module.exports = {
   listDocuments,
   reviewDocument,
   getDocumentFile,
+  documentHistory,
+  bulkVerify,
+  BULK_MAX,
 };

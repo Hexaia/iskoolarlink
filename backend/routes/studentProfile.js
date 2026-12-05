@@ -11,8 +11,7 @@ const { validate } = require('../middleware/validate');
 const router = express.Router();
 router.use(requireAuth, requireRole('student'));
 
-const PHONE = /^[+0-9][0-9 ()-]{6,19}$/; // e.g. +63 917 555 0142 or 0917-555-0142
-
+const { mobileRule, phoneRule } = require('../middleware/fieldRules');
 router.get('/', profileController.show);
 
 // Contact details only: names, birth date and academic details are
@@ -20,11 +19,11 @@ router.get('/', profileController.show);
 router.patch(
   '/',
   validate([
-    body('contactNumber').isString().trim().matches(PHONE).withMessage('Enter a valid contact number, e.g. +63 917 555 0142.'),
+    mobileRule('contactNumber'),
     body('homeAddress').isString().trim().isLength({ min: 5, max: 255 }).withMessage('Enter your home address.'),
     body('emergencyName').isString().trim().isLength({ min: 2, max: 150 }).withMessage('Enter an emergency contact name.'),
     body('emergencyRelationship').isString().trim().isLength({ min: 2, max: 50 }).withMessage('Enter the relationship, e.g. Mother.'),
-    body('emergencyNumber').isString().trim().matches(PHONE).withMessage('Enter a valid contact number.'),
+    phoneRule('emergencyNumber'),
   ]),
   profileController.updateContact
 );

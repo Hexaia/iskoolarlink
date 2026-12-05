@@ -10,7 +10,7 @@ const EXPECTED = [
   ['programs', 8],
   ['academic_terms', 2],
   ['document_requirements', 5],
-  ['system_settings', 33],
+  ['system_settings', 35],
   ['grade_scales', 1],
   ['grade_transmutation_ranges', 11],
   ['grade_special_statuses', 2],

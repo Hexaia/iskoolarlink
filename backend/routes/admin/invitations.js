@@ -8,7 +8,7 @@ const { body, param } = require('express-validator');
 const invitationController = require('../../controllers/invitationController');
 const { requireAuth, requireRole } = require('../../middleware/auth');
 const { validate } = require('../../middleware/validate');
-
+const { normalizeStudentNumber } = require('../../utils/normalize');
 const router = express.Router();
 
 // Every route below: signed in AND administrator.
@@ -34,9 +34,8 @@ router.post(
     nameRule('lastName', 'Last name'),
     body('email').trim().isEmail().withMessage('Enter a valid email address.')
       .isLength({ max: 191 }).withMessage('That email is too long.'),
-    body('studentNumber').optional({ values: 'falsy' }).trim()
-      .matches(/^\d{4}-\d{5}$/).withMessage('Use the format 2026-00142, or leave it blank.'),
-    body('positionTitle').optional({ values: 'falsy' }).trim()
+      body('studentNumber').optional({ values: 'falsy' }).customSanitizer(normalizeStudentNumber),  
+      body('positionTitle').optional({ values: 'falsy' }).trim()
       .isLength({ max: 100 }).withMessage('Position title is too long.'),
   ]),
   invitationController.create

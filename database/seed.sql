@@ -148,4 +148,9 @@ INSERT INTO system_settings (setting_key, setting_value, value_type, description
   ('registration_retention_days',          '30',   'integer', 'Days after a decision before uploaded proof is deleted'),
   ('registration_proof_link_days',         '7',    'integer', 'Days the proof upload link sent to a student stays valid');
 
--- End of seed.sql
+-- End of seed.sql-- ---------------------------------------------------------------------
+-- Contact hours per unit, for the Registration Form (migration 006).
+-- ---------------------------------------------------------------------
+INSERT INTO system_settings (setting_key, setting_value, value_type, description) VALUES
+  ('lecture_hours_per_unit',    '1', 'integer', 'Contact hours per week for each lecture unit'),
+  ('laboratory_hours_per_unit', '3', 'integer', 'Contact hours per week for each laboratory unit');

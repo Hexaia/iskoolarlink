@@ -473,8 +473,8 @@ $('bulk-reject').addEventListener('click', () => openReject([...selected]));
 
 // ---------------- start ----------------
 async function main() {
-  await initPortal({ role: 'admin', active: 'signups' });
-
+  await initPortal({ role: 'admin', active: 'students' });
+  renderStudentTabs('signups');
   document.querySelectorAll('.records-tabs [role="tab"]').forEach((tab) => {
     tab.addEventListener('click', () => selectView(tab.dataset.view));
   });

@@ -9,6 +9,7 @@
 // updated instead. Records are never deleted; a student's status changes.
 
 const { pool, withTransaction } = require('../config/db');
+const { normalizeStudentNumber } = require('../utils/normalize');
 const AppError = require('../utils/AppError');
 const { logAudit } = require('../utils/audit');
 const { parseCsv, toCsv } = require('../utils/csv');
@@ -115,8 +116,8 @@ function checkRecord(kind, raw, programs) {
   const errors = {};
   const clean = {};
 
-  const number = squash(raw.number).toUpperCase();
-  if (kind === 'students') {
+  // Student numbers typed as 202600142 become 2026-00142.
+  const number = kind === 'students' ? normalizeStudentNumber(raw.number) : squash(raw.number).toUpperCase();  if (kind === 'students') {
     if (!/^\d{4}-\d{5}$/.test(number)) errors.number = 'Student number must look like 2026-00142.';
   } else if (!/^[A-Z0-9][A-Z0-9-]{2,29}$/.test(number)) {
     errors.number = 'Control number: 3 to 30 letters, numbers or dashes.';

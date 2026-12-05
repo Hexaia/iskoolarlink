@@ -407,6 +407,8 @@ CREATE TABLE enrollment_documents (
   size_bytes      INT UNSIGNED      NOT NULL,
   status          ENUM('pending_verification','verified','needs_resubmission')
                   NOT NULL DEFAULT 'pending_verification',
+                  first_previewed_at DATETIME       NULL COMMENT 'First time an administrator opened the preview',
+                  first_previewed_by INT UNSIGNED   NULL,
   is_current      TINYINT(1)        NOT NULL DEFAULT 1,
   current_flag    TINYINT(1) AS (IF(is_current = 1, 1, NULL)) STORED,
   uploaded_by     INT UNSIGNED      NOT NULL,
@@ -421,6 +423,7 @@ CREATE TABLE enrollment_documents (
   CONSTRAINT fk_documents_student     FOREIGN KEY (student_id)     REFERENCES students (id),
   CONSTRAINT fk_documents_requirement FOREIGN KEY (requirement_id) REFERENCES document_requirements (id),
   CONSTRAINT fk_documents_uploader    FOREIGN KEY (uploaded_by)    REFERENCES users (id),
+  CONSTRAINT fk_documents_previewed_by FOREIGN KEY (first_previewed_by) REFERENCES users (id),
   CONSTRAINT chk_documents_size CHECK (size_bytes > 0)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -492,6 +495,8 @@ CREATE TABLE subjects (
   title          VARCHAR(150)      NOT NULL,
   description    TEXT              NULL,
   units          DECIMAL(3,1)      NOT NULL,
+  lec_units      DECIMAL(3,1)      NULL COMMENT 'NULL = all units are lecture',
+  lab_units      DECIMAL(3,1)      NOT NULL DEFAULT 0,
   department_id  SMALLINT UNSIGNED NOT NULL,
   program_id     SMALLINT UNSIGNED NULL,
   year_level     TINYINT UNSIGNED  NOT NULL,
@@ -505,7 +510,10 @@ CREATE TABLE subjects (
   CONSTRAINT fk_subjects_department FOREIGN KEY (department_id) REFERENCES departments (id),
   CONSTRAINT fk_subjects_program    FOREIGN KEY (program_id)    REFERENCES programs (id),
   CONSTRAINT chk_subjects_units CHECK (units > 0 AND units <= 10),
-  CONSTRAINT chk_subjects_year  CHECK (year_level BETWEEN 1 AND 6)
+  CONSTRAINT chk_subjects_year  CHECK (year_level BETWEEN 1 AND 6),
+  CONSTRAINT chk_subjects_lec_lab CHECK (
+    lab_units >= 0 AND (lec_units IS NULL OR (lec_units >= 0 AND lec_units + lab_units = units))
+  )
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Sections such as BSIT 1-A, one set per term.
@@ -535,6 +543,7 @@ CREATE TABLE classes (
   id          INT UNSIGNED NOT NULL AUTO_INCREMENT,
   section_id  INT UNSIGNED NOT NULL,
   subject_id  INT UNSIGNED NOT NULL,
+  instructor_name VARCHAR(120) NULL COMMENT 'Optional; shown on the schedule and Registration Form',
   is_active   TINYINT(1)   NOT NULL DEFAULT 1,
   created_by  INT UNSIGNED NOT NULL,
   created_at  DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -558,6 +567,7 @@ CREATE TABLE class_schedules (
   day_of_week  TINYINT UNSIGNED  NOT NULL COMMENT '1 = Monday ... 7 = Sunday',
   start_time   TIME              NOT NULL,
   end_time     TIME              NOT NULL,
+  meeting_type ENUM('lecture','laboratory') NOT NULL DEFAULT 'lecture' COMMENT 'Lecture or laboratory meeting of the class',
   room_id      SMALLINT UNSIGNED NOT NULL,
   created_at   DATETIME          NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at   DATETIME          NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,

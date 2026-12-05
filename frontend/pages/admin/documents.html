@@ -76,41 +76,91 @@
             <select class="input" id="filter-department" name="departmentId"><option value="">All departments</option></select>
           </form>
 
-          <!-- Queue -->
-          <section class="card dash-card" aria-labelledby="queue-title">
-            <h2 class="dash-card-title section-heading" id="queue-title">Requirements queue</h2>
-            <div class="table-wrap">
-              <table class="data-table accounts-table queue-table">
-                <thead>
-                  <tr>
-                    <th scope="col">Student / ID</th>
-                    <th scope="col">Document</th>
-                    <th scope="col">Uploaded</th>
-                    <th scope="col">Status</th>
-                    <th scope="col">Action</th>
-                  </tr>
-                </thead>
-                <tbody id="documents"></tbody>
-              </table>
+          <!-- Review workspace: list on the left, large preview on the right -->
+          <section class="doc-workspace" aria-label="Document review workspace">
+            <div class="card doc-list-card">
+              <div class="doc-list-head">
+                <h2 class="dash-card-title" id="queue-title">Requirements queue</h2>
+                <label class="checkbox doc-select-all"><input type="checkbox" id="select-page"> Select previewed</label>
+              </div>
+              <div class="doc-bulk" id="bulk-bar" hidden>
+                <span class="doc-bulk-count" id="bulk-count" aria-live="polite"></span>
+                <button type="button" class="btn btn-primary" id="bulk-verify">Verify selected</button>
+                <button type="button" class="btn-link" id="bulk-clear">Clear</button>
+              </div>
+              <ul class="doc-list" id="documents" aria-labelledby="queue-title"></ul>
+              <p class="dash-empty" id="documents-empty" hidden>No documents match these filters.</p>
+              <div class="pager">
+                <p class="pager-count" id="pager-count" aria-live="polite"></p>
+                <nav class="pager-pages" id="pager-pages" aria-label="Pages"></nav>
+              </div>
+              <p class="doc-list-hint">A file can be ticked once it has been previewed. Only ticked files are verified.</p>
             </div>
-            <p class="dash-empty" id="documents-empty" hidden>No documents match these filters.</p>
-            <div class="pager">
-              <p class="pager-count" id="pager-count" aria-live="polite"></p>
-              <nav class="pager-pages" id="pager-pages" aria-label="Pages"></nav>
-            </div>
-          </section>
 
-          <section class="dash-banner" aria-labelledby="rule-title">
-            <h2 class="roles-title" id="rule-title">Before marking a document as verified</h2>
-            <p class="doc-rule">
-              <span>✓ Student name matches the application</span>
-              <span>✓ Complete and readable</span>
-              <span>✓ Issued by an authorized institution</span>
-            </p>
+            <section class="card doc-viewer" aria-labelledby="viewer-title">
+              <p class="doc-viewer-empty" id="viewer-empty">Choose a document on the left to preview it here.</p>
+              <div id="viewer-body" hidden>
+                <div class="doc-viewer-head">
+                  <div>
+                    <h2 class="doc-viewer-title" id="viewer-title"></h2>
+                    <p class="doc-viewer-meta" id="viewer-meta"></p>
+                  </div>
+                  <div class="doc-nav">
+                    <button type="button" class="btn btn-secondary" id="prev-doc" aria-label="Previous document">← Previous</button>
+                    <button type="button" class="btn btn-secondary" id="next-doc" aria-label="Next document">Next →</button>
+                  </div>
+                </div>
+                <div class="doc-preview doc-preview-large" id="viewer-preview"></div>
+                <p class="doc-open"><a id="viewer-open" target="_blank" rel="noopener">Open in a new tab ↗</a> · Use the ↑ and ↓ keys to move between files.</p>
+                <p class="alert alert-info doc-review-wait" id="viewer-wait" role="status" hidden></p>
+                <form id="viewer-form" novalidate>
+                  <div class="doc-checks">
+                    <label class="checkbox"><input type="checkbox" name="nameMatches"> Student name matches</label>
+                    <label class="checkbox"><input type="checkbox" name="completeReadable"> Complete and readable</label>
+                    <label class="checkbox"><input type="checkbox" name="authorizedIssuer"> Issued by an authorized institution</label>
+                  </div>
+                  <div class="field">
+                    <label class="label" for="viewer-remarks">Remarks for the student <span class="optional">(required to request a new file)</span></label>
+                    <textarea class="input textarea" id="viewer-remarks" name="remarks" rows="2" maxlength="500"
+                              placeholder="e.g. Please upload a complete copy including all pages."></textarea>
+                  </div>
+                  <p class="field-error" id="viewer-error" role="alert"></p>
+                  <div class="doc-viewer-actions">
+                    <button type="button" class="btn btn-secondary" id="viewer-resubmit">Request resubmission</button>
+                    <button type="button" class="btn btn-primary" id="viewer-verify">Verify requirement</button>
+                  </div>
+                </form>
+                <h3 class="manage-subtitle">History</h3>
+                <ul class="doc-history" id="viewer-history"></ul>
+              </div>
+            </section>
           </section>
         </div>
       </main>
     </div>
   </div>
+  <!-- ============ VERIFY SELECTED ============ -->
+  <dialog class="dialog" id="bulk-dialog" aria-labelledby="bulk-title">
+    <div class="dialog-header">
+      <h2 class="dialog-title" id="bulk-title">Verify selected files</h2>
+      <button type="button" class="dialog-close" data-dialog-close aria-label="Close">×</button>
+    </div>
+    <form id="bulk-form" novalidate>
+      <div class="dialog-body">
+        <p class="dialog-text">Only these files will be verified. Confirm that each of them passes all three checks.</p>
+        <ul class="doc-bulk-list" id="bulk-list"></ul>
+        <div class="doc-checks">
+          <label class="checkbox"><input type="checkbox" name="nameMatches"> Student name matches, for every file</label>
+          <label class="checkbox"><input type="checkbox" name="completeReadable"> Complete and readable, for every file</label>
+          <label class="checkbox"><input type="checkbox" name="authorizedIssuer"> Issued by an authorized institution, for every file</label>
+        </div>
+        <p class="field-error" id="bulk-error" role="alert"></p>
+      </div>
+      <div class="dialog-actions">
+        <button type="button" class="btn btn-secondary" data-dialog-close>Cancel</button>
+        <button type="submit" class="btn btn-primary" id="bulk-submit">Verify</button>
+      </div>
+    </form>
+  </dialog>
 </body>
 </html>

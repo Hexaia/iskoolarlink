@@ -14,6 +14,8 @@
 
 import { api } from '/js/core/api.js';
 import { openStaticDialog } from '/js/core/dialog.js';
+import '/js/core/fields.js'; // smart fields: phones, student numbers, emails, names, codes
+import { renderStudentTabs } from '/js/admin/students-tabs.js';
 
 const HOME = { admin: '/pages/admin/dashboard.html', student: '/pages/student/dashboard.html' };
 
@@ -34,25 +36,38 @@ const MENUS = {
             { key: 'settings', label: 'Settings', icon: 'sliders', href: '/pages/student/settings.html' },
     ],
   },
+
+    // The administrator menu is grouped under small headings (revision 6).
   admin: {
     portalName: 'Administrator portal',
-    sectionLabel: 'Administration',
-    items: [
-      { key: 'dashboard', label: 'Dashboard', icon: 'grid', href: HOME.admin },
-            { key: 'students', label: 'Student Management', icon: 'users', href: '/pages/admin/students.html' },
-            { key: 'applications', label: 'Enrollment Management', icon: 'file', href: '/pages/admin/applications.html' },
-            { key: 'departments', label: 'Departments and Programs', icon: 'building', href: '/pages/admin/departments.html' },
-            { key: 'documents', label: 'Document Verification', icon: 'clipboard', href: '/pages/admin/documents.html' },
-            { key: 'sections', label: 'Class and Section Management', icon: 'calendar', href: '/pages/admin/sections.html' },
-            { key: 'users', label: 'User Management', icon: 'userCog', href: '/pages/admin/users.html' },
-            { key: 'signups', label: 'Sign-up Requests', icon: 'userPlus', href: '/pages/admin/signups.html' },
-            { key: 'records', label: 'Official Records', icon: 'archive', href: '/pages/admin/records.html' },
-            { key: 'reports', label: 'Reports', icon: 'chart', href: '/pages/admin/reports.html' },
-            { key: 'agreements', label: 'Privacy & Agreements', icon: 'shield', href: '/pages/admin/agreements.html' },
-      { key: 'settings', label: 'Settings', icon: 'sliders', href: '/pages/admin/settings.html' },
+    groups: [
+      { label: 'Overview', items: [
+        { key: 'dashboard', label: 'Dashboard', icon: 'grid', href: HOME.admin },
+      ] },
+      { label: 'Students', items: [
+        // Student list, Sign-up requests and Official records are tabs inside.
+        { key: 'students', label: 'Students', icon: 'users', href: '/pages/admin/students.html' },
+      ] },
+      { label: 'Enrollment', items: [
+        { key: 'applications', label: 'Enrollment Management', icon: 'file', href: '/pages/admin/applications.html' },
+        { key: 'documents', label: 'Document Verification', icon: 'clipboard', href: '/pages/admin/documents.html' },
+      ] },
+      { label: 'Academics', items: [
+        { key: 'sections', label: 'Classes and Sections', icon: 'calendar', href: '/pages/admin/sections.html' },
+        { key: 'grades', label: 'Grade Management', icon: 'award', href: '/pages/admin/grades.html' },
+        { key: 'departments', label: 'Departments and Programs', icon: 'building', href: '/pages/admin/departments.html' },
+      ] },
+      { label: 'System', items: [
+        { key: 'reports', label: 'Reports', icon: 'chart', href: '/pages/admin/reports.html' },
+        { key: 'users', label: 'User Management', icon: 'userCog', href: '/pages/admin/users.html' },
+        { key: 'settings', label: 'Settings', icon: 'sliders', href: '/pages/admin/settings.html' },
+      ] },
     ],
   },
 };
+
+/** The menu as groups: { label, items }. The student menu is one group. */
+const groupsOf = (menu) => menu.groups || [{ label: menu.sectionLabel, items: menu.items }];
 
 // Simple line icons (fixed text written by us, never user input).
 const ICONS = {
@@ -123,9 +138,17 @@ function buildSidebar(menu, active, context) {
   names.append(el('p', 'portal-brand-name', 'CvSU'), el('p', 'portal-brand-campus', context.campus.campus));
   brand.append(brandMark(), names);
 
-  const nav = el('nav', 'portal-nav');
-  nav.setAttribute('aria-label', 'Main menu');
-  menu.items.forEach((item) => nav.append(navItem(item, active)));
+    // One small heading and one list per group; Logout goes in the last list.
+  const parts = [];
+  const groups = groupsOf(menu);
+  let nav;
+  groups.forEach((group, i) => {
+    parts.push(el('p', `portal-nav-label${i > 0 ? ' is-group' : ''}`, group.label));
+    nav = el('nav', 'portal-nav');
+    nav.setAttribute('aria-label', groups.length > 1 ? `${group.label} menu` : 'Main menu');
+    group.items.forEach((item) => nav.append(navItem(item, active)));
+    parts.push(nav);
+  });
 
   const logout = el('button', 'portal-nav-item');
   logout.type = 'button';
@@ -139,7 +162,7 @@ function buildSidebar(menu, active, context) {
   helpLink.href = `mailto:${context.campus.registrarEmail}`;
   help.append(el('p', 'portal-help-title', 'Need a little help?'), helpLink);
 
-  sidebar.append(brand, el('p', 'portal-brand-label', 'University portal'), el('p', 'portal-nav-label', menu.sectionLabel), nav, help);
+  sidebar.append(brand, el('p', 'portal-brand-label', 'University portal'), ...parts, help);
 }
 
 function bellButton(count) {
@@ -201,7 +224,9 @@ function buildMobile(menu, active, context) {
   close.setAttribute('aria-label', 'Close menu');
   head.append(el('p', 'portal-menu-title', `CvSU / ${context.campus.campus}`), close);
   const nav = el('nav', 'portal-menu-nav');
-  for (const item of menu.items) {
+  const groups = groupsOf(menu);
+  for (const item of groups.flatMap((g) => g.items.map((it, i) => ({ ...it, heading: groups.length > 1 && i === 0 ? g.label : null })))) {
+    if (item.heading) nav.append(el('p', 'portal-menu-group', item.heading));
     if (item.href) {
       const link = el('a', 'btn btn-secondary', item.label);
       link.href = item.href;

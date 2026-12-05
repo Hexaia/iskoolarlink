@@ -55,13 +55,14 @@ function checkPasswordStrength(password, { email, name } = {}) {
 }
 
 /** Trims spaces and lowercases an email so "Ana@X.edu " and "ana@x.edu" match. */
-function normalizeEmail(email) {
+
+const { normalizeStudentNumber } = require('./normalize');function normalizeEmail(email) {
   return String(email || '').trim().toLowerCase();
 }
 
-/** True for student numbers in the format 2026-00142. */
+/** True for student numbers in the format 2026-00142 (also typed as 202600142). */
 function isStudentNumber(value) {
-  return /^\d{4}-\d{5}$/.test(String(value || '').trim());
+  return /^\d{4}-\d{5}$/.test(normalizeStudentNumber(value));
 }
 
 /**

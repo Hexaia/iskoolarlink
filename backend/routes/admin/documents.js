@@ -6,6 +6,7 @@ const express = require('express');
 const { body, param } = require('express-validator');
 
 const reviewController = require('../../controllers/reviewController');
+const { BULK_MAX } = require('../../services/reviewService');
 const { requireAuth, requireRole } = require('../../middleware/auth');
 const { validate } = require('../../middleware/validate');
 
@@ -17,6 +18,17 @@ router.use(requireAuth, requireRole('admin'));
 const idRule = param('documentId').isInt({ min: 1 }).withMessage('Invalid document.');
 
 router.get('/', reviewController.listDocuments);
+// "Verify selected": only the ticked files, only after they were previewed.
+router.post(
+  '/bulk-verify',
+  validate([
+    body('documentIds').isArray({ min: 1, max: BULK_MAX }).withMessage(`Tick 1 to ${BULK_MAX} files.`),
+    body('documentIds.*').isInt({ min: 1 }).withMessage('Invalid document.'),
+    body('checks').isObject().withMessage('Tick all three checks.'),
+  ]),
+  reviewController.bulkVerify
+);
+router.get('/:documentId/history', validate([idRule]), reviewController.documentHistory);
 router.get('/:documentId/file', validate([idRule]), reviewController.documentFile);
 router.post(
   '/:documentId/review',

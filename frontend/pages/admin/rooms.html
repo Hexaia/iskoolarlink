@@ -38,7 +38,6 @@
             <a href="/pages/admin/sections.html">Sections</a>
             <a href="/pages/admin/subjects.html">Subjects</a>
             <a href="/pages/admin/rooms.html" aria-current="page">Rooms</a>
-                        <a href="/pages/admin/grades.html">Grades</a>
           </nav>
 
           <section class="card dash-card" aria-labelledby="rooms-title">
@@ -77,7 +76,7 @@
         <div class="field-row">
           <div class="field">
             <label class="label" for="room-code">Room code</label>
-            <input class="input" id="room-code" name="code" maxlength="30" placeholder="e.g. DIT 201" autocomplete="off"
+            <input class="input" id="room-code" name="code" data-field="code" maxlength="30" placeholder="e.g. DIT 201" autocomplete="off"
                    aria-describedby="code-error" required>
             <p class="field-error" id="code-error"></p>
           </div>

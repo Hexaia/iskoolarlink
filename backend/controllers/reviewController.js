@@ -69,7 +69,7 @@ async function reviewDocument(req, res) {
 
 /** GET /api/admin/documents/:documentId/file */
 async function documentFile(req, res) {
-  const doc = await reviewService.getDocumentFile(Number(req.params.documentId));
+  const doc = await reviewService.getDocumentFile(Number(req.params.documentId), req.user.id);
   res.set({
     'Content-Type': doc.mime,
     'Content-Disposition': `inline; filename*=UTF-8''${encodeURIComponent(doc.name)}`,
@@ -79,7 +79,17 @@ async function documentFile(req, res) {
   res.sendFile(doc.fullPath);
 }
 
+/** GET /api/admin/documents/:documentId/history */
+async function documentHistory(req, res) {
+  res.json({ ok: true, ...(await reviewService.documentHistory(Number(req.params.documentId))) });
+}
+
+/** POST /api/admin/documents/bulk-verify  { documentIds: [...], checks: {...} } */
+async function bulkVerify(req, res) {
+  res.json({ ok: true, ...(await reviewService.bulkVerify(req.body.documentIds, req.body.checks, req.user.id, req)) });
+}
+
 module.exports = {
   listApplications, showApplication, startReview, approve, returnForCompliance, reject,
-  listDocuments, reviewDocument, documentFile,
+  listDocuments, reviewDocument, documentFile, documentHistory, bulkVerify,
 };

@@ -398,7 +398,7 @@ async function openHistory(student) {
 
 // ---------------- start ----------------
 async function main() {
-  await initPortal({ role: 'admin', active: 'sections' });
+  await initPortal({ role: 'admin', active: 'grades' });
   if (!Number.isInteger(classId) || classId < 1) {
     document.getElementById('sheet-title').textContent = 'Class not found';
     return;

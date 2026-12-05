@@ -3,8 +3,12 @@
 //   - filters (term, department, program, year), four stat cards,
 //     the section directory with pages
 //   - "+ Create section" (SECTION dialog)
+//   - "Create several": sections A, B, C... in one step, each with this
+//     year's subjects, with a live preview of the names and subjects
+//   - "Distribute students": spread the waiting students of one program
+//     and year level over its open sections, with a preview first
 //   - "Assign →" / "View →" opens the section panel (ASSIGN dialog):
-//     seats, assign an approved student, students in the section
+//     seats, tick waiting students and assign them, students in the section
 //   - "Edit section details": name, capacity, open/closed
 // The server checks every rule again (capacity, matching program, ...).
 
@@ -83,11 +87,13 @@ async function loadOptions() {
   for (const [id, code] of seen) deptSelect.append(option(id, code));
   fillProgramFilter();
 
-  // Create-section form choices
-  document.getElementById('create-program').replaceChildren(
-    ...programs.map((p) => option(p.id, `${p.code} · ${shortProgram(p.name)}`))
-  );
-  document.getElementById('create-term').replaceChildren(...terms.map((t) => option(t.id, t.label)));
+  // Program and term choices for the three forms
+  const programOptions = () => programs.map((p) => option(p.id, `${p.code} · ${shortProgram(p.name)}`));
+  const termOptions = () => terms.map((t) => option(t.id, t.label));
+  for (const prefix of ['create', 'batch', 'distribute']) {
+    document.getElementById(`${prefix}-program`).replaceChildren(...programOptions());
+    document.getElementById(`${prefix}-term`).replaceChildren(...termOptions());
+  }
 }
 
 function setupFilters() {
@@ -229,6 +235,137 @@ async function submitCreate(event) {
   }
 }
 
+// ---------------- create several ----------------
+const batchDialog = document.getElementById('batch-dialog');
+const batchForm = document.getElementById('batch-form');
+let prefixTouched = false; // stop filling the prefix once the admin types one
+let planTimer = null;
+let planned = null;        // the last preview from the server
+
+/** Shows server messages under the batch form's fields (ids start with "batch-"). */
+function showBatchErrors(details) {
+  let first = null;
+  for (const [name, message] of Object.entries(details)) {
+    const slot = document.getElementById(`batch-${name}-error`);
+    const input = batchForm.elements.namedItem(name);
+    if (slot) slot.textContent = message;
+    if (input && input.setAttribute) {
+      input.setAttribute('aria-invalid', 'true');
+      if (!first) first = input;
+    }
+  }
+  return first;
+}
+
+function batchPayload() {
+  const f = batchForm.elements;
+  return {
+    programId: Number(f.programId.value),
+    yearLevel: Number(f.yearLevel.value),
+    termId: Number(f.termId.value),
+    count: Number(f.count.value),
+    capacity: Number(f.capacity.value),
+    prefix: f.prefix.value,
+    addSubjects: f.addSubjects.checked,
+  };
+}
+
+function suggestPrefix() {
+  if (prefixTouched) return;
+  const f = batchForm.elements;
+  const program = programs.find((p) => String(p.id) === f.programId.value);
+  f.prefix.value = program ? `${program.code} ${f.yearLevel.value}-` : '';
+}
+
+function renderPlan() {
+  const box = document.getElementById('batch-preview');
+  const submit = document.getElementById('batch-submit');
+  box.replaceChildren();
+  if (!planned) {
+    submit.disabled = true;
+    submit.textContent = 'Create sections';
+    return;
+  }
+  const n = planned.names.length;
+  const names = el('p');
+  names.append('Will create: ', el('span', 'batch-names', planned.names.join(', ')));
+  box.append(names);
+  box.append(el('p', '', `${planned.term.label} · capacity ${planned.capacity} each.`));
+  if (batchForm.elements.addSubjects.checked) {
+    box.append(el('p', '', planned.subjects.length
+      ? `Each gets ${planned.subjects.length} subject${planned.subjects.length === 1 ? '' : 's'} (${planned.units} units): ${planned.subjects.map((s) => s.code).join(', ')}.`
+      : 'No switched-on subjects fit this program, year level and semester yet, so the sections start empty. Add subjects in the Subjects tab.'));
+  }
+  submit.disabled = false;
+  submit.textContent = `Create ${n} section${n === 1 ? '' : 's'}`;
+}
+
+async function loadPlan() {
+  clearFieldErrors(batchForm);
+  planned = null;
+  const payload = batchPayload();
+  const box = document.getElementById('batch-preview');
+  if (!payload.prefix.trim() || !(payload.count >= 1)) { renderPlan(); return; }
+  try {
+    planned = await api.post('/api/admin/section-tools/plan', payload);
+    renderPlan();
+  } catch (error) {
+    renderPlan();
+    if (error.details) showBatchErrors(error.details);
+    box.replaceChildren(el('p', 'is-error', error.message));
+  }
+}
+
+function schedulePlan() {
+  clearTimeout(planTimer);
+  planTimer = setTimeout(loadPlan, 300);
+}
+
+function openBatch() {
+  batchForm.reset();
+  clearFieldErrors(batchForm);
+  prefixTouched = false;
+  const f = batchForm.elements;
+  if (filters.programId) f.programId.value = filters.programId;
+  if (filters.yearLevel) f.yearLevel.value = filters.yearLevel;
+  f.termId.value = filters.termId;
+  suggestPrefix();
+  planned = null;
+  renderPlan();
+  openStaticDialog(batchDialog);
+  loadPlan();
+}
+
+async function submitBatch(event) {
+  event.preventDefault();
+  if (!planned) return;
+  const button = document.getElementById('batch-submit');
+  setBusy(button, true, 'Creating...');
+  try {
+    const result = await api.post('/api/admin/section-tools/batch', batchPayload());
+    batchDialog.close();
+    await loadSections();
+    await showDialog({
+      title: `${result.sections.length} section${result.sections.length === 1 ? '' : 's'} created.`,
+      message: `${result.sections.map((s) => s.name).join(', ')}`
+        + `${result.subjectCount ? `, each with ${result.subjectCount} subject${result.subjectCount === 1 ? '' : 's'}` : ''}.`
+        + ' Add meeting times in “Manage schedule”, then assign students.',
+      confirmText: 'Done',
+    });
+  } catch (error) {
+    if (error.details) {
+      const first = showBatchErrors(error.details);
+      if (first) first.focus();
+    } else {
+      await showDialog({ title: 'No sections were created.', message: error.message, confirmText: 'Close' });
+    }
+    loadPlan();
+  } finally {
+    setBusy(button, false);
+    if (!planned) renderPlan();
+  }
+}
+
 // ---------------- section panel (assign) ----------------
 const panel = document.getElementById('section-dialog');
 const assignForm = document.getElementById('assign-form');
@@ -261,50 +398,190 @@ function renderPanel({ section, students: waiting }) {
   seats.textContent = `${section.assigned} / ${section.capacity} students · ${free} seat${free === 1 ? '' : 's'} available`;
   seats.classList.toggle('is-full', free === 0);
 
-  // Assign form: only when the section is open, has seats, and someone is waiting.
-  const select = assignForm.elements.enrollmentId;
-  const submit = document.getElementById('assign-submit');
-  const hint = document.getElementById('assign-hint');
-  select.replaceChildren(...waiting.map((s) => option(s.enrollmentId, `${s.name} · ${s.studentNumber}`)));
+  // Checklist: only when the section is open, has seats, and someone is waiting.
   let reason = '';
   if (!section.isActive) reason = 'This section is closed. Reopen it in “Edit section details” to assign students.';
   else if (free === 0) reason = 'This section is full. Raise its capacity or use another section.';
   else if (!waiting.length) reason = 'No approved students are waiting for this section. Students appear here after their enrollment application is approved for this program, year level and term.';
   const canAssign = !reason;
-  select.disabled = !canAssign;
-  submit.disabled = !canAssign;
-  if (!waiting.length) select.replaceChildren(option('', 'No students waiting'));
-  hint.textContent = reason || 'Only approved, program-matched students can be assigned.';
 
-  const list = document.getElementById('section-students');
+  const list = document.getElementById('assign-list');
   list.replaceChildren();
-  if (!section.students.length) list.append(el('li', '', 'No students assigned yet.'));
+  for (const s of waiting) {
+    const row = el('label', 'checkbox assign-item');
+    const box = el('input');
+    box.type = 'checkbox';
+    box.value = s.enrollmentId;
+    box.disabled = !canAssign;
+    box.addEventListener('change', updateAssignCount);
+    row.append(box, el('span', '', s.name), el('span', 'assign-number', s.studentNumber));
+    list.append(row);
+  }
+  document.getElementById('assign-all-row').hidden = !canAssign || waiting.length < 2;
+  document.getElementById('assign-all').checked = false;
+  document.getElementById('assign-hint').textContent = reason;
+  document.getElementById('assign-hint').hidden = !reason;
+  updateAssignCount();
+
+  const students = document.getElementById('section-students');
+  students.replaceChildren();
+  if (!section.students.length) students.append(el('li', '', 'No students assigned yet.'));
   for (const s of section.students) {
     const li = el('li');
     li.append(el('span', '', s.name), el('span', '', s.studentNumber));
-    list.append(li);
+    students.append(li);
   }
+}
+
+/** "Assign 3 students · 4 seats left"; stops ticking past the free seats. */
+function updateAssignCount() {
+  if (!openSection) return;
+  const free = Math.max(0, openSection.capacity - openSection.assigned);
+  const boxes = [...document.querySelectorAll('#assign-list input')];
+  const ticked = boxes.filter((b) => b.checked).length;
+  const usable = openSection.isActive && free > 0;
+  boxes.forEach((b) => { b.disabled = !usable || (!b.checked && ticked >= free); });
+  const submit = document.getElementById('assign-submit');
+  submit.disabled = ticked === 0;
+  submit.textContent = ticked
+    ? `Assign ${ticked} student${ticked === 1 ? '' : 's'} · ${free - ticked} seat${free - ticked === 1 ? '' : 's'} left`
+    : `Tick students to assign · ${free} seat${free === 1 ? '' : 's'} free`;
+  const all = document.getElementById('assign-all');
+  all.checked = ticked > 0 && ticked === Math.min(free, boxes.length);
+}
+
+function toggleAll(event) {
+  const free = Math.max(0, openSection.capacity - openSection.assigned);
+  const boxes = [...document.querySelectorAll('#assign-list input')];
+  boxes.forEach((b, i) => { b.checked = event.target.checked && i < free; });
+  updateAssignCount();
 }
 
 async function submitAssign(event) {
   event.preventDefault();
   clearFieldErrors(assignForm);
-  const enrollmentId = Number(assignForm.elements.enrollmentId.value);
-  if (!enrollmentId) return;
-  const chosen = assignForm.elements.enrollmentId.selectedOptions[0].textContent;
+  const ids = [...document.querySelectorAll('#assign-list input:checked')].map((b) => Number(b.value));
+  if (!ids.length) return;
   const button = document.getElementById('assign-submit');
   setBusy(button, true, 'Assigning...');
   try {
-    const result = await api.post(`/api/admin/sections/${openSection.id}/assign`, { enrollmentId });
+    const result = await api.post(`/api/admin/section-assign/sections/${openSection.id}`, { enrollmentIds: ids });
     await showDialog({
-      title: 'Student assigned.',
-      message: `${chosen} is now enrolled in ${result.sectionName}. ${result.seatsLeft} seat${result.seatsLeft === 1 ? '' : 's'} left.`,
+      title: `${result.assigned} student${result.assigned === 1 ? '' : 's'} assigned.`,
+      message: `They are now enrolled in ${result.sectionName} and registered in its subjects. ${result.seatsLeft} seat${result.seatsLeft === 1 ? '' : 's'} left.`,
       confirmText: 'Done',
     });
     await Promise.all([openPanel(openSection.id), loadSections()]);
   } catch (error) {
     await showError(error, assignForm);
     await openPanel(openSection.id); // seats may have changed
+  } finally {
+    setBusy(button, false);
+    updateAssignCount();
+  }
+}
+
+// ---------------- distribute ----------------
+const distributeDialog = document.getElementById('distribute-dialog');
+const distributeForm = document.getElementById('distribute-form');
+let distribution = null; // the last preview
+
+function distributePayload() {
+  const f = distributeForm.elements;
+  return {
+    programId: Number(f.programId.value),
+    yearLevel: Number(f.yearLevel.value),
+    termId: Number(f.termId.value),
+    mode: f.mode.value,
+  };
+}
+
+/** "Abad … Cruz" for a block of students. */
+function nameRange(list) {
+  if (!list.length) return '';
+  if (list.length === 1) return list[0].lastName;
+  return `${list[0].lastName} … ${list[list.length - 1].lastName}`;
+}
+
+function renderDistribution() {
+  const box = document.getElementById('distribute-preview');
+  const submit = document.getElementById('distribute-submit');
+  box.replaceChildren();
+  const d = distribution;
+  if (!d) { submit.disabled = true; return; }
+  const placed = d.sections.reduce((n, s) => n + s.gets.length, 0);
+
+  box.append(el('p', 'distribute-summary', d.waiting
+    ? `${d.waiting} student${d.waiting === 1 ? ' is' : 's are'} waiting · ${placed} can be placed.`
+    : 'No approved students are waiting for these sections.'));
+  if (!d.sections.length) {
+    box.append(el('p', 'is-error', 'There are no open sections for this program, year level and term. Create them first.'));
+  } else {
+    const table = el('table', 'distribute-table');
+    const head = el('tr');
+    ['Section', 'Now', 'Adds', 'After', 'Students (A–Z)'].forEach((h) => { const th = el('th', '', h); th.scope = 'col'; head.append(th); });
+    const thead = el('thead');
+    thead.append(head);
+    const body = el('tbody');
+    for (const s of d.sections) {
+      const tr = el('tr');
+      tr.append(el('td', 'batch-names', s.name), el('td', '', `${s.assigned} / ${s.capacity}`),
+        el('td', '', s.gets.length ? `+${s.gets.length}` : '—'),
+        el('td', '', `${s.assigned + s.gets.length} / ${s.capacity}`), el('td', '', nameRange(s.gets) || '—'));
+      body.append(tr);
+    }
+    table.append(thead, body);
+    box.append(table);
+  }
+  if (d.unplaced.length) {
+    box.append(el('p', 'is-error', `${d.unplaced.length} student${d.unplaced.length === 1 ? '' : 's'} can't be placed because the sections are full: `
+      + `${d.unplaced.slice(0, 10).map((u) => u.name).join(', ')}${d.unplaced.length > 10 ? ` and ${d.unplaced.length - 10} more` : ''}. `
+      + 'Raise a capacity or create another section, then distribute again.'));
+  }
+  submit.disabled = placed === 0;
+  submit.textContent = placed ? `Assign ${placed} student${placed === 1 ? '' : 's'}` : 'Nothing to assign';
+}
+
+async function loadDistribution() {
+  distribution = null;
+  renderDistribution();
+  try {
+    distribution = await api.post('/api/admin/section-assign/plan', distributePayload());
+    renderDistribution();
+  } catch (error) {
+    document.getElementById('distribute-preview').replaceChildren(el('p', 'is-error', error.message));
+  }
+}
+
+function openDistribute() {
+  distributeForm.reset();
+  const f = distributeForm.elements;
+  if (filters.programId) f.programId.value = filters.programId;
+  if (filters.yearLevel) f.yearLevel.value = filters.yearLevel;
+  f.termId.value = filters.termId;
+  openStaticDialog(distributeDialog);
+  loadDistribution();
+}
+
+async function submitDistribute(event) {
+  event.preventDefault();
+  if (!distribution) return;
+  const button = document.getElementById('distribute-submit');
+  setBusy(button, true, 'Assigning...');
+  try {
+    const result = await api.post('/api/admin/section-assign/distribute', distributePayload());
+    distributeDialog.close();
+    await loadSections();
+    await showDialog({
+      title: `${result.assigned} student${result.assigned === 1 ? '' : 's'} assigned.`,
+      message: `${result.sections.map((s) => `${s.name}: ${s.assigned}`).join(' · ')}.`
+        + `${result.unplaced ? ` ${result.unplaced} could not be placed because the sections are full.` : ''}`
+        + ' Each student is now enrolled and was notified.',
+      confirmText: 'Done',
+    });
+  } catch (error) {
+    await showDialog({ title: 'No students were assigned.', message: error.message, confirmText: 'Close' });
+    loadDistribution();
   } finally {
     setBusy(button, false);
   }
@@ -365,9 +642,23 @@ async function main() {
   setupFilters();
   document.getElementById('create-button').addEventListener('click', openCreate);
   createForm.addEventListener('submit', submitCreate);
+  document.getElementById('batch-button').addEventListener('click', openBatch);
+  batchForm.addEventListener('submit', submitBatch);
+  batchForm.addEventListener('input', (event) => {
+    if (event.target.name === 'prefix') prefixTouched = true;
+    schedulePlan();
+  });
+  batchForm.addEventListener('change', (event) => {
+    if (event.target.name === 'programId' || event.target.name === 'yearLevel') suggestPrefix();
+    schedulePlan();
+  });
   assignForm.addEventListener('submit', submitAssign);
+  document.getElementById('assign-all').addEventListener('change', toggleAll);
+  document.getElementById('distribute-button').addEventListener('click', openDistribute);
+  distributeForm.addEventListener('submit', submitDistribute);
+  distributeForm.addEventListener('change', loadDistribution);
   document.getElementById('edit-button').addEventListener('click', openEdit);
-    document.getElementById('schedule-button').addEventListener('click', () => {
+  document.getElementById('schedule-button').addEventListener('click', () => {
     if (openSection) openSchedule(openSection.id);
   });
   editForm.addEventListener('submit', submitEdit);

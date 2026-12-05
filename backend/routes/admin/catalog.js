@@ -23,7 +23,14 @@ const subjectRules = [
     .isLength({ min: 3, max: 150 }).withMessage('Title must be 3 to 150 characters.'),
   body('description').optional({ values: 'null' }).isString().trim()
     .isLength({ max: 1000 }).withMessage('Keep the description under 1000 characters.'),
-  body('units').isFloat({ min: 0.5, max: 10 }).withMessage('Units must be 0.5 to 10.')
+  // Lecture + laboratory units (the total is their sum). `units` alone is
+  // still accepted from older screens: then it is all lecture.
+  body('lecUnits').optional({ values: 'null' }).isFloat({ min: 0, max: 10 }).withMessage('Lecture units must be 0 to 10.')
+    .custom((v) => Number.isInteger(Number(v) * 2)).withMessage('Use whole or half units, e.g. 2 or 1.5.'),
+  body('labUnits').optional({ values: 'null' }).isFloat({ min: 0, max: 10 }).withMessage('Lab units must be 0 to 10.')
+    .custom((v) => Number.isInteger(Number(v) * 2)).withMessage('Use whole or half units, e.g. 1 or 0.5.'),
+  body('units').if(body('lecUnits').not().exists({ values: 'null' }))
+    .isFloat({ min: 0.5, max: 10 }).withMessage('Units must be 0.5 to 10.')
     .custom((v) => Number.isInteger(Number(v) * 2)).withMessage('Use whole or half units, e.g. 3 or 1.5.'),
   body('departmentId').isInt({ min: 1 }).withMessage('Choose a department.'),
   body('programId').optional({ values: 'falsy' }).isInt({ min: 1 }).withMessage('Choose a program.'),

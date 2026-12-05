@@ -8,6 +8,7 @@
 // where the person left off. Every check is repeated on the server.
 
 import { api, ApiError } from '/js/core/api.js';
+import '/js/core/fields.js'; // smart fields: student numbers, emails, names
 import { showDialog } from '/js/core/dialog.js';
 import { showFieldErrors, clearFieldErrors, setBusy, setupPasswordToggle } from '/js/core/forms.js';
 

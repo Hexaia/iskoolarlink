@@ -13,9 +13,9 @@ const router = express.Router();
 
 // Every route below: signed in AND administrator.
 router.use(requireAuth, requireRole('admin'));
-
-const NAME = /^[\p{L} .'-]+$/u;           // letters, spaces, dots, apostrophes, dashes
-const PHONE = /^[+0-9][0-9 ()-]{6,19}$/;  // e.g. +63 917 555 0142 or 0917-555-0142
+const { mobileRule, phoneRule } = require('../../middleware/fieldRules');
+const { squashSpaces, normalizeStudentNumber } = require('../../utils/normalize');
+const NAME = /^[\p{L} .'-]+$/u;           // letters, spaces, dots, apostrophes, dashess // e.g. +63 917 555 0142 or 0917-555-0142
 
 const yearsAgo = (years) => {
   const d = new Date();
@@ -25,8 +25,7 @@ const yearsAgo = (years) => {
 
 const name = (field, label, required = true) => {
   const start = required ? body(field) : body(field).optional({ values: 'falsy' });
-  const chain = start.isString().withMessage(`${label} is required.`).trim();
-  return (required ? chain.notEmpty().withMessage(`${label} is required.`) : chain)
+  const chain = start.isString().withMessage(`${label} is required.`).trim().customSanitizer(squashSpaces);  return (required ? chain.notEmpty().withMessage(`${label} is required.`) : chain)
     .isLength({ max: 80 }).withMessage(`${label} is too long.`)
     .matches(NAME).withMessage(`${label} can only contain letters, spaces, dots, apostrophes and dashes.`);
 };
@@ -40,11 +39,11 @@ const personalRules = [
     .custom((v) => v <= yearsAgo(10) && v >= yearsAgo(100)).withMessage('Check the date of birth.'),
   body('gender').optional({ values: 'falsy' })
     .isIn(['Female', 'Male', 'Prefer not to say']).withMessage('Choose an option.'),
-  body('contactNumber').isString().trim().matches(PHONE).withMessage('Enter a valid contact number, e.g. +63 917 555 0142.'),
+  mobileRule('contactNumber'),
   body('homeAddress').isString().trim().isLength({ min: 5, max: 255 }).withMessage('Enter the home address.'),
   body('emergencyName').isString().trim().isLength({ min: 2, max: 150 }).withMessage('Enter an emergency contact name.'),
   body('emergencyRelationship').isString().trim().isLength({ min: 2, max: 50 }).withMessage('Enter the relationship, e.g. Mother.'),
-  body('emergencyNumber').isString().trim().matches(PHONE).withMessage('Enter a valid contact number.'),
+  phoneRule('emergencyNumber'),
 ];
 
 // Academic details: required when adding, optional when editing
@@ -86,8 +85,8 @@ router.post(
     body('email').isString().withMessage('Enter a valid email address.').trim()
       .isEmail().withMessage('Enter a valid email address.')
       .isLength({ max: 191 }).withMessage('That email is too long.'),
-    body('studentNumber').optional({ values: 'falsy' }).isString().trim()
-      .matches(/^\d{4}-\d{5}$/).withMessage('Use the format 2026-00142, or leave it blank.'),
+        body('studentNumber').isString().withMessage('Enter a student number.').customSanitizer(normalizeStudentNumber)
+      .matches(/^\d{4}-\d{5}$/).withMessage('Use the format 2026-00142.'),
     ...academicRules(true),
   ]),
   studentController.create

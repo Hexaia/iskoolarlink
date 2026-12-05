@@ -1,8 +1,9 @@
 // backend/services/catalogService.js
 // The building blocks of a class schedule (Phase 2 decision Q7):
-//   - SUBJECTS: the course catalogue (code, title, units, program,
-//     year level, semester). program = none means a general education
-//     subject any program of the department can take (GE, NSTP, ...).
+//   - SUBJECTS: the course catalogue (code, title, units split into
+//     lecture and laboratory units, program, year level, semester).
+//     program = none means a general education subject any program of
+//     the department can take (GE, NSTP, ...).
 //   - ROOMS: where classes meet (type, capacity).
 //   - ROOM UNAVAILABILITY: times a room cannot be used (maintenance,
 //     events), for one term or every term.
@@ -12,6 +13,7 @@
 const { pool, withTransaction } = require('../config/db');
 const AppError = require('../utils/AppError');
 const { logAudit } = require('../utils/audit');
+const { getSettings } = require('./settingsService');
 
 const PAGE_SIZE = 10;
 const SEMESTERS = ['first', 'second', 'midyear'];
@@ -44,7 +46,7 @@ async function listSubjects({ search = '', departmentId, programId, yearLevel, s
   const safePage = Math.min(Math.max(1, Number(page) || 1), pageCount);
 
   const [rows] = await pool.query(
-    `SELECT sub.id, sub.code, sub.title, sub.description, sub.units,
+    `SELECT sub.id, sub.code, sub.title, sub.description, sub.units, sub.lec_units, sub.lab_units,
             sub.department_id AS departmentId, d.code AS departmentCode,
             sub.program_id AS programId, p.code AS programCode,
             sub.year_level AS yearLevel, sub.semester, sub.is_active AS isActive,
@@ -59,9 +61,10 @@ async function listSubjects({ search = '', departmentId, programId, yearLevel, s
   );
 
   return {
-    subjects: rows.map((r) => ({
+    subjects: rows.map(({ lec_units: lec, lab_units: lab, ...r }) => ({
       ...r,
       units: Number(r.units),
+      ...splitUnits(r.units, lec, lab),
       isActive: Number(r.isActive) === 1,
       classCount: Number(r.classCount),
     })),
@@ -69,22 +72,49 @@ async function listSubjects({ search = '', departmentId, programId, yearLevel, s
     page: safePage,
     pageCount,
     pageSize: PAGE_SIZE,
+    hours: await contactHours(),
   };
+}
+
+/** Lecture/lab units of a subject. lec_units NULL = all lecture (not split yet). */
+function splitUnits(units, lec, lab) {
+  return lec === null || lec === undefined
+    ? { lecUnits: Number(units), labUnits: 0 }
+    : { lecUnits: Number(lec), labUnits: Number(lab) };
+}
+
+/** Contact hours per week for one lecture unit and one laboratory unit (Settings). */
+async function contactHours() {
+  const s = await getSettings(['lecture_hours_per_unit', 'laboratory_hours_per_unit']);
+  return { lecture: s.lecture_hours_per_unit || 1, laboratory: s.laboratory_hours_per_unit || 3 };
 }
 
 /** Checks department/program and the unique code; returns clean values. */
 async function checkSubject(conn, data, exceptId = 0) {
+  // Lecture + laboratory units. Older callers may send only `units`:
+  // then the whole subject counts as lecture.
+  const split = data.lecUnits !== undefined && data.lecUnits !== null && data.lecUnits !== '';
+  const lecUnits = split ? Number(data.lecUnits) : Number(data.units);
+  const labUnits = split ? Number(data.labUnits || 0) : 0;
   const clean = {
     code: String(data.code).trim().toUpperCase().replace(/\s+/g, ' '),
     title: String(data.title).trim(),
     description: data.description ? String(data.description).trim() : null,
-    units: Number(data.units),
+    lecUnits,
+    labUnits,
+    units: lecUnits + labUnits,
     departmentId: Number(data.departmentId),
     programId: data.programId ? Number(data.programId) : null,
     yearLevel: Number(data.yearLevel),
     semester: data.semester,
   };
   const errors = {};
+  const half = (n) => Number.isFinite(n) && n >= 0 && Number.isInteger(n * 2);
+  if (!half(clean.lecUnits)) errors.lecUnits = 'Use 0 or more, in half units.';
+  if (!half(clean.labUnits)) errors.labUnits = 'Use 0 or more, in half units.';
+  if (!errors.lecUnits && !errors.labUnits && (clean.units < 0.5 || clean.units > 10)) {
+    errors.lecUnits = 'Lecture and lab units together must be 0.5 to 10.';
+  }
 
   const [[dept]] = await conn.query('SELECT id FROM departments WHERE id = ?', [clean.departmentId]);
   if (!dept) errors.departmentId = 'Choose a department.';
@@ -104,9 +134,9 @@ async function createSubject(data, adminUserId, req) {
   return withTransaction(async (conn) => {
     const s = await checkSubject(conn, data);
     const [result] = await conn.query(
-      `INSERT INTO subjects (code, title, description, units, department_id, program_id, year_level, semester)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-      [s.code, s.title, s.description, s.units, s.departmentId, s.programId, s.yearLevel, s.semester]
+      `INSERT INTO subjects (code, title, description, units, lec_units, lab_units, department_id, program_id, year_level, semester)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [s.code, s.title, s.description, s.units, s.lecUnits, s.labUnits, s.departmentId, s.programId, s.yearLevel, s.semester]
     );
     await logAudit(
       {
@@ -120,9 +150,10 @@ async function createSubject(data, adminUserId, req) {
 }
 
 /**
- * Edits a subject. Once a subject is used by a class, its code, units and
- * curriculum place (program/year/semester) are locked, because schedules,
- * registration forms and grades already depend on them.
+ * Edits a subject. Once a subject is used by a class, its code, total units
+ * and curriculum place (program/year/semester) are locked, because
+ * schedules, registration forms and grades already depend on them. How the
+ * units split into lecture and laboratory can still be corrected.
  */
 async function updateSubject(subjectId, data, adminUserId, req) {
   return withTransaction(async (conn) => {
@@ -138,7 +169,9 @@ async function updateSubject(subjectId, data, adminUserId, req) {
     if (Number(current.class_count) > 0) {
       const locked = {};
       if (s.code !== current.code) locked.code = 'Locked: this subject is already used by a class.';
-      if (s.units !== Number(current.units)) locked.units = 'Locked: this subject is already used by a class.';
+      if (s.units !== Number(current.units)) {
+        locked.lecUnits = `Locked: already used by a class, so the total must stay ${Number(current.units)} units.`;
+      }
       if (s.departmentId !== current.department_id || s.programId !== current.program_id
           || s.yearLevel !== current.year_level || s.semester !== current.semester) {
         locked.programId = 'Locked: this subject is already used by a class.';
@@ -147,11 +180,11 @@ async function updateSubject(subjectId, data, adminUserId, req) {
     }
 
     await conn.query(
-      `UPDATE subjects SET code = ?, title = ?, description = ?, units = ?, department_id = ?,
-              program_id = ?, year_level = ?, semester = ?, is_active = ?
+      `UPDATE subjects SET code = ?, title = ?, description = ?, units = ?, lec_units = ?, lab_units = ?,
+              department_id = ?, program_id = ?, year_level = ?, semester = ?, is_active = ?
         WHERE id = ?`,
-      [s.code, s.title, s.description, s.units, s.departmentId, s.programId, s.yearLevel, s.semester,
-        data.isActive ? 1 : 0, subjectId]
+      [s.code, s.title, s.description, s.units, s.lecUnits, s.labUnits, s.departmentId, s.programId,
+        s.yearLevel, s.semester, data.isActive ? 1 : 0, subjectId]
     );
     await logAudit(
       {
@@ -163,7 +196,6 @@ async function updateSubject(subjectId, data, adminUserId, req) {
     return { ok: true };
   });
 }
-
 // =========================== ROOMS ===========================
 
 async function listRooms() {
@@ -306,6 +338,8 @@ async function removeRoomBlock(roomId, blockId, adminUserId, req) {
 module.exports = {
   SEMESTERS,
   DAY_NAMES,
+  splitUnits,
+  contactHours,
   listSubjects,
   createSubject,
   updateSubject,

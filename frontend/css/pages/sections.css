@@ -96,3 +96,87 @@
   .schedule-meeting-row .btn { grid-column: 1 / -1; }
   .schedule-add-row { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* Subjects: lecture/lab units and "Save and add another" */
+.subject-saved { margin-bottom: 12px; }
+.subject-saved[hidden] { display: none; }
+.subject-total { margin-top: 6px; }
+
+/* Subjects: list / curriculum views and bulk changes */
+.catalog-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.view-switch { display: inline-flex; padding: 3px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface, #fff); }
+.view-switch-btn { padding: 6px 16px; border: 0; border-radius: 999px; background: none; color: var(--text-muted); font: inherit; font-size: var(--text-sm); font-weight: 600; cursor: pointer; }
+.view-switch-btn[aria-pressed='true'] { background: var(--green-900); color: #fff; }
+.check-col { width: 36px; }
+.check-col input, .subject-check { width: 18px; height: 18px; accent-color: var(--green-900); }
+.bulk-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px; padding: 10px 12px; border-radius: var(--radius-md); background: var(--green-50); }
+.bulk-bar[hidden] { display: none; }
+.dash-card .bulk-bar .btn { flex: none; width: auto; min-width: 0; margin-top: 0; min-height: 36px; padding: 0 14px; font-size: var(--text-sm); }
+.bulk-count { margin-right: auto; color: var(--green-900); font-size: var(--text-sm); font-weight: 600; }
+.curriculum { display: grid; gap: 16px; margin-top: 16px; }
+.curriculum-term { border: 1px solid var(--border); border-radius: var(--radius-md); overflow: hidden; }
+.curriculum-term h3 { margin: 0; padding: 10px 14px; background: var(--green-50); color: var(--green-900); font-size: var(--text-sm); }
+.curriculum-term table { width: 100%; border-collapse: collapse; font-size: var(--text-sm); }
+.curriculum-term th, .curriculum-term td { padding: 8px 14px; border-top: 1px solid var(--border); text-align: left; }
+.curriculum-term th { color: var(--text-muted); font-size: var(--text-xs); font-weight: 600; text-transform: uppercase; }
+.curriculum-term .num { width: 64px; text-align: right; }
+.curriculum-term tfoot td { font-weight: 700; }
+.curriculum-ge { margin-left: 6px; color: var(--text-muted); font-size: var(--text-xs); }
+
+/* Sections: "Create several" and "Load curriculum subjects" */
+.section-head-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.batch-preview { padding: 12px 14px; border-radius: var(--radius-md); background: var(--green-50); font-size: var(--text-sm); }
+.batch-preview:empty { display: none; }
+.batch-preview p { margin: 0 0 6px; }
+.batch-preview p:last-child { margin-bottom: 0; }
+.batch-preview .is-error { color: var(--danger); }
+.batch-names { color: var(--green-900); font-weight: 700; }
+.schedule-load { margin-top: 8px; }
+
+/* Sections: tick several students, and "Distribute students" */
+.assign-fieldset { margin: 0; padding: 0; border: 0; }
+.assign-all { margin: 4px 0 8px; font-size: var(--text-sm); font-weight: 600; }
+.assign-all[hidden] { display: none; }
+.assign-list { display: grid; max-height: 260px; overflow-y: auto; border: 1px solid var(--border); border-radius: var(--radius-md); }
+.assign-list:empty { display: none; }
+.assign-item { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; margin: 0; padding: 10px 12px; border-top: 1px solid var(--border); font-size: var(--text-sm); }
+.assign-item:first-child { border-top: 0; }
+.assign-item input { accent-color: var(--green-900); }
+.assign-item input:disabled + span { color: var(--text-muted); }
+.assign-number { color: var(--text-muted); font-size: var(--text-xs); }
+.distribute-modes { margin: 0 0 16px; padding: 0; border: 0; display: grid; gap: 6px; }
+.distribute-modes .checkbox { font-size: var(--text-sm); }
+.distribute-preview { padding: 12px 14px; border-radius: var(--radius-md); background: var(--green-50); font-size: var(--text-sm); }
+.distribute-preview:empty { display: none; }
+.distribute-preview p { margin: 0 0 8px; }
+.distribute-preview p:last-child { margin-bottom: 0; }
+.distribute-preview .is-error { color: var(--danger); }
+.distribute-summary { font-weight: 600; }
+.distribute-table { width: 100%; margin-bottom: 8px; border-collapse: collapse; }
+.distribute-table th, .distribute-table td { padding: 6px 8px; border-top: 1px solid var(--border); text-align: left; }
+.distribute-table th { color: var(--text-muted); font-size: var(--text-xs); font-weight: 600; text-transform: uppercase; }
+
+/* Schedule panel: day buttons, Lecture/Laboratory, weekly hours */
+.schedule-days { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.schedule-day { position: relative; cursor: pointer; }
+.schedule-day input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.schedule-day span { display: inline-block; min-width: 48px; padding: 6px 10px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface, #fff); color: var(--text-muted); font-size: var(--text-sm); font-weight: 600; text-align: center; }
+.schedule-day input:checked + span { border-color: var(--green-900); background: var(--green-900); color: #fff; }
+.schedule-day input:focus-visible + span { outline: 2px solid var(--green-900); outline-offset: 2px; }
+.schedule-type { display: inline-block; margin-left: 4px; padding: 1px 8px; border-radius: 999px; font-size: var(--text-xs); font-weight: 700; }
+.schedule-type.is-lecture { background: var(--badge-neutral-bg); color: var(--badge-neutral-text); }
+.schedule-type.is-laboratory { background: var(--badge-review-bg); color: var(--badge-review-text); }
+.schedule-hours { margin: 4px 0 8px; color: var(--text-muted); font-size: var(--text-xs); }
+.schedule-hours.is-done { color: var(--green-900); }
+@media (min-width: 701px) {
+  .schedule-meeting-row { grid-template-columns: minmax(0, .85fr) minmax(0, .85fr) minmax(0, 1.4fr) minmax(0, 1.25fr) auto; }
+}
+/* Schedule panel: optional instructor */
+.schedule-instructor { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px; align-items: center; margin: 0 0 8px; }
+.schedule-instructor .input { min-height: 36px; padding-top: 4px; padding-bottom: 4px; font-size: var(--text-sm); }
+.schedule-instructor .btn { min-height: 36px; padding: 0 14px; font-size: var(--text-sm); }
+.schedule-instructor .field-error { grid-column: 1 / -1; margin: 0; }
+.schedule-instructor .field-error:empty { display: none; }
+.schedule-instructor-note { color: var(--green-900); font-size: var(--text-xs); }
+.schedule-instructor-text { margin: 0 0 8px; font-size: var(--text-sm); }
+.schedule-instructor-text:empty { display: none; }

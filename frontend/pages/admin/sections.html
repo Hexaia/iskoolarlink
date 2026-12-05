@@ -31,15 +31,17 @@
               <h1 class="page-title">Classes and sections</h1>
               <p class="page-subtitle">Balance class sizes and assign students to the right academic section.</p>
             </div>
-            <button type="button" class="btn btn-primary page-head-action" id="create-button">+ Create section</button>
+            <div class="section-head-actions">
+              <button type="button" class="btn btn-secondary" id="distribute-button">Distribute students</button>
+              <button type="button" class="btn btn-secondary" id="batch-button">Create several</button>
+              <button type="button" class="btn btn-primary" id="create-button">+ Create section</button>
+            </div>
           </div>
 
-          
           <nav class="page-tabs" aria-label="Class and section management">
             <a href="/pages/admin/sections.html" aria-current="page">Sections</a>
             <a href="/pages/admin/subjects.html">Subjects</a>
-            <a href="/pages/admin/rooms.html">Rooms</a>
-                        <a href="/pages/admin/grades.html">Grades</a>
+            <a href="/pages/admin/rooms.html">Rooms</a>         
           </nav>
 
           <!-- Filters -->
@@ -174,6 +176,112 @@
     </form>
   </dialog>
 
+  <!-- ============ CREATE SEVERAL SECTIONS ============ -->
+  <dialog class="dialog dialog-wide" id="batch-dialog" aria-labelledby="batch-title">
+    <div class="dialog-header">
+      <h2 class="dialog-title" id="batch-title">Create several sections</h2>
+      <button type="button" class="dialog-close" data-dialog-close aria-label="Close">×</button>
+    </div>
+    <form id="batch-form" novalidate>
+      <div class="dialog-body">
+        <p class="dialog-text">Make sections A, B, C… for one program and year level in one step. Names already used in the term are skipped.</p>
+        <div class="field-row">
+          <div class="field">
+            <label class="label" for="batch-program">Program</label>
+            <select class="input" id="batch-program" name="programId" aria-describedby="batch-programId-error" required></select>
+            <p class="field-error" id="batch-programId-error"></p>
+          </div>
+          <div class="field">
+            <label class="label" for="batch-year">Year level</label>
+            <select class="input" id="batch-year" name="yearLevel" aria-describedby="batch-yearLevel-error" required>
+              <option value="1">1st year</option>
+              <option value="2">2nd year</option>
+              <option value="3">3rd year</option>
+              <option value="4">4th year</option>
+            </select>
+            <p class="field-error" id="batch-yearLevel-error"></p>
+          </div>
+        </div>
+        <div class="field">
+          <label class="label" for="batch-term">Academic term</label>
+          <select class="input" id="batch-term" name="termId" aria-describedby="batch-termId-error" required></select>
+          <p class="field-error" id="batch-termId-error"></p>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label class="label" for="batch-count">How many sections</label>
+            <input class="input" id="batch-count" name="count" type="number" min="1" max="10" value="3"
+                   inputmode="numeric" aria-describedby="batch-count-error" required>
+            <p class="field-error" id="batch-count-error"></p>
+          </div>
+          <div class="field">
+            <label class="label" for="batch-capacity">Capacity of each</label>
+            <input class="input" id="batch-capacity" name="capacity" type="number" min="1" max="200" value="40"
+                   inputmode="numeric" aria-describedby="batch-capacity-error" required>
+            <p class="field-error" id="batch-capacity-error"></p>
+          </div>
+        </div>
+        <div class="field">
+          <label class="label" for="batch-prefix">Name prefix</label>
+          <input class="input" id="batch-prefix" name="prefix" maxlength="29" autocomplete="off"
+                 aria-describedby="batch-prefix-hint batch-prefix-error" required>
+          <p class="field-hint" id="batch-prefix-hint">A letter is added to it: “BSIT 1-” makes BSIT 1-A, BSIT 1-B… and “CS3” makes CS3A, CS3B…</p>
+          <p class="field-error" id="batch-prefix-error"></p>
+        </div>
+        <div class="field">
+          <label class="checkbox"><input type="checkbox" name="addSubjects" id="batch-subjects" checked> Add this year’s subjects to each section</label>
+        </div>
+        <div class="batch-preview" id="batch-preview" aria-live="polite"></div>
+      </div>
+      <div class="dialog-actions is-stacked">
+        <button type="submit" class="btn btn-primary" id="batch-submit">Create sections</button>
+        <button type="button" class="btn btn-secondary" data-dialog-close>Cancel</button>
+      </div>
+    </form>
+  </dialog>
+  
+  <!-- ============ DISTRIBUTE WAITING STUDENTS ============ -->
+  <dialog class="dialog dialog-wide" id="distribute-dialog" aria-labelledby="distribute-title">
+    <div class="dialog-header">
+      <h2 class="dialog-title" id="distribute-title">Distribute students</h2>
+      <button type="button" class="dialog-close" data-dialog-close aria-label="Close">×</button>
+    </div>
+    <form id="distribute-form" novalidate>
+      <div class="dialog-body">
+        <p class="dialog-text">Places every approved student who is waiting for a section into the open sections of one program and year level, in alphabetical order by last name. You'll see the result before anything is saved.</p>
+        <div class="field-row">
+          <div class="field">
+            <label class="label" for="distribute-program">Program</label>
+            <select class="input" id="distribute-program" name="programId" required></select>
+          </div>
+          <div class="field">
+            <label class="label" for="distribute-year">Year level</label>
+            <select class="input" id="distribute-year" name="yearLevel" required>
+              <option value="1">1st year</option>
+              <option value="2">2nd year</option>
+              <option value="3">3rd year</option>
+              <option value="4">4th year</option>
+            </select>
+          </div>
+        </div>
+        <div class="field">
+          <label class="label" for="distribute-term">Academic term</label>
+          <select class="input" id="distribute-term" name="termId" required></select>
+        </div>
+        <fieldset class="field distribute-modes">
+          <legend class="label">How to place them</legend>
+          <label class="checkbox"><input type="radio" name="mode" value="even" checked> Even sizes: each section ends up with about the same number of students</label>
+          <label class="checkbox"><input type="radio" name="mode" value="fill"> Fill in order: fill the first section, then the next</label>
+        </fieldset>
+        <div class="distribute-preview" id="distribute-preview" aria-live="polite"></div>
+      </div>
+      <div class="dialog-actions is-stacked">
+        <button type="submit" class="btn btn-primary" id="distribute-submit" disabled>Assign students</button>
+        <button type="button" class="btn btn-secondary" data-dialog-close>Cancel</button>
+      </div>
+    </form>
+  </dialog>
+  
   <!-- ============ SECTION PANEL: "Assign students to a section" ============ -->
   <dialog class="dialog dialog-wide" id="section-dialog" aria-labelledby="section-title">
     <div class="dialog-header">
@@ -183,15 +291,16 @@
     <div class="dialog-body">
       <p class="dialog-text" id="section-facts"></p>
       <p class="section-seats" id="section-seats"></p>
-
+      
       <form id="assign-form" novalidate>
-        <div class="field">
-          <label class="label" for="assign-student">Student</label>
-          <select class="input" id="assign-student" name="enrollmentId" aria-describedby="enrollmentId-error"></select>
-          <p class="field-error" id="enrollmentId-error"></p>
-        </div>
+        <fieldset class="assign-fieldset">
+          <legend class="label">Students waiting for this section</legend>
+          <label class="checkbox assign-all" id="assign-all-row"><input type="checkbox" id="assign-all"> Select all (up to the free seats)</label>
+          <div class="assign-list" id="assign-list"></div>
+          <p class="field-error" id="enrollmentIds-error"></p>
+        </fieldset>
         <p class="dialog-text section-hint" id="assign-hint">Only approved, program-matched students can be assigned.</p>
-        <button type="submit" class="btn btn-primary btn-block section-confirm" id="assign-submit">Confirm assignment</button>
+        <button type="submit" class="btn btn-primary btn-block section-confirm" id="assign-submit">Assign selected students</button>
       </form>
 
       <h3 class="manage-subtitle">Students in this section</h3>

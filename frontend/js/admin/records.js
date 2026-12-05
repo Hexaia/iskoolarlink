@@ -361,8 +361,8 @@ $('import-submit').addEventListener('click', async () => {
 
 // ---------------- start ----------------
 async function main() {
-  await initPortal({ role: 'admin', active: 'records' });
-
+    await initPortal({ role: 'admin', active: 'students' });
+    renderStudentTabs('records');
   try {
     const { departments } = await api.get('/api/admin/departments');
     programs = departments.flatMap((d) => d.programs || []).map((p) => ({ code: p.code, name: p.name }));

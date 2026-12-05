@@ -30,6 +30,23 @@ async function addMeeting(req, res) {
   res.status(201).json({ ok: true, ...result });
 }
 
+/** POST /api/admin/schedule/classes/:classId/meeting-days  { days: [1,3], start, end, roomId, meetingType } */
+async function addMeetings(req, res) {
+  const result = await scheduleService.addMeetings(
+    Number(req.params.classId),
+    {
+      days: req.body.days,
+      start: req.body.start,
+      end: req.body.end,
+      roomId: Number(req.body.roomId),
+      meetingType: req.body.meetingType,
+    },
+    req.user.id,
+    req
+  );
+  res.status(201).json({ ok: true, ...result });
+}
+
 /** DELETE /api/admin/schedule/meetings/:meetingId */
 async function removeMeeting(req, res) {
   res.json({ ok: true, ...(await scheduleService.removeMeeting(Number(req.params.meetingId), req.user.id, req)) });
@@ -40,4 +57,4 @@ async function room(req, res) {
   res.json({ ok: true, ...(await scheduleService.roomAvailability(Number(req.params.roomId), Number(req.query.termId))) });
 }
 
-module.exports = { show, addClass, removeClass, addMeeting, removeMeeting, room };
+module.exports = { show, addClass, removeClass, addMeeting, addMeetings, removeMeeting, room };

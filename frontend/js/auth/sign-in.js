@@ -8,6 +8,7 @@
 //   - success messages after activating an account or resetting a password
 
 import { api, ApiError } from '/js/core/api.js';
+import '/js/core/fields.js'; // smart fields: student numbers, emails, names
 import { showDialog, openStaticDialog } from '/js/core/dialog.js';
 import { showFieldErrors, clearFieldErrors, setBusy, setupPasswordToggle } from '/js/core/forms.js';
 

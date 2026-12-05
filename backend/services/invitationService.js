@@ -11,6 +11,7 @@
 const env = require('../config/env');
 const { pool, withTransaction } = require('../config/db');
 const AppError = require('../utils/AppError');
+const { normalizeStudentNumber } = require('../utils/normalize');
 const { generateToken, hashToken, normalizeEmail, isStudentNumber, checkPasswordStrength } =
   require('../utils/security');
 const { hashPassword } = require('../utils/passwords');
@@ -94,7 +95,7 @@ async function createInvitation(data, adminUserId, req) {
   const middleName = data.middleName ? String(data.middleName).trim() : null;
   const lastName = String(data.lastName).trim();
   const displayName = `${firstName} ${lastName}`;
-  const typedNumber = role === 'student' && data.studentNumber ? String(data.studentNumber).trim() : '';
+  const typedNumber = role === 'student' && data.studentNumber ? normalizeStudentNumber(data.studentNumber) : '';
   const positionTitle = role === 'admin' && data.positionTitle ? String(data.positionTitle).trim() : null;
 
   if (typedNumber && !isStudentNumber(typedNumber)) {

@@ -163,8 +163,8 @@ function clearFilters() {
 }
 
 async function main() {
-  await initPortal({ role: 'admin', active: 'students' });
-
+    await initPortal({ role: 'admin', active: 'students' });
+      renderStudentTabs('list');
   try {
     const options = await api.get('/api/admin/students/options');
     programs = options.programs;

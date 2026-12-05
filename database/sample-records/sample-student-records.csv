@@ -5,3 +5,5 @@ student_number,last_name,first_name,middle_name,birth_date,program,status
 2024-90004,Sample,Daniel,,2004-07-08,BSBA,On leave
 2023-90005,Sample,Elena,Reyes,2003-01-19,BSHM,Graduated
 2025-90006,Sample,Felix,,2006-02-30,BSIT,Active
+2025-90007,Sample,Wendy,,2006-01-01,BSTM,Active
+2025-90008,Sample,Lovely,,2004-02-14,BSCS,Active

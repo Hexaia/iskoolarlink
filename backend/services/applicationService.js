@@ -241,7 +241,11 @@ async function uploadDocument(user, requirementId, buffer, originalName) {
   if (!buffer || buffer.length === 0) throw new AppError(400, 'The file is empty.');
   if (buffer.length > maxMb * 1024 * 1024) throw new AppError(413, `The file is larger than ${maxMb} MB.`);
   const type = fileStorage.detectType(buffer);
-  if (!type) throw new AppError(415, 'Only PDF, JPG or PNG files can be uploaded.');
+    // Enrollment requirements are PDF only (revision 5). The type comes from
+  // the file's first bytes, so a photo renamed to ".pdf" is refused too.
+  if (!type || type.mime !== 'application/pdf') {
+    throw new AppError(415, 'Only PDF files are accepted. If you have a photo of your document, save it as a PDF first (for example with your phone’s scanner app, or Print → Save as PDF).');
+  }
 
   // Save the file first; if the database part fails, delete it again.
   const storedName = await fileStorage.saveFile(buffer, type.ext);

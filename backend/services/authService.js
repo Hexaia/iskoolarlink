@@ -5,6 +5,7 @@
 const { pool } = require('../config/db');
 const AppError = require('../utils/AppError');
 const { hashPassword, verifyPassword } = require('../utils/passwords');
+const { normalizeStudentNumber } = require('../utils/normalize');
 const { normalizeEmail, isStudentNumber } = require('../utils/security');
 const { getSettings } = require('./settingsService');
 const { logAudit } = require('../utils/audit');
@@ -37,7 +38,7 @@ async function findAccount(identifier, portal) {
   let value = normalizeEmail(typed);
   if (portal === 'student' && isStudentNumber(typed)) {
     where = 's.student_number = ?';
-    value = typed;
+    value = normalizeStudentNumber(typed); // "202600142" works like "2026-00142"
   } else if (portal === 'student' && !typed.includes('@') && /^[A-Za-z0-9][A-Za-z0-9-]{2,29}$/.test(typed)) {
     where = 's.admission_number = ? AND s.student_number IS NULL';
     value = typed.toUpperCase();

@@ -61,6 +61,8 @@ function ensureDialog() {
         </div>
         <p class="field-error" id="doc-review-error" role="alert"></p>
       </div>
+      <h3 class="manage-subtitle">History</h3>
+      <ul class="doc-history" id="doc-review-history"></ul>
     </form>
     <div class="dialog-actions" id="doc-review-actions">
       <button type="button" class="btn btn-secondary" id="doc-resubmit">Request resubmission</button>
@@ -164,5 +166,34 @@ export function openDocumentReview(doc, { subtitle = '', canReview = true, onDon
     }
   }
 
+  loadHistory(doc);
   if (!dialog.open) openStaticDialog(dialog);
+}
+
+/** Every upload and decision for this requirement, newest first. */
+async function loadHistory(doc) {
+  const list = dialog.querySelector('#doc-review-history');
+  list.replaceChildren(el('li', 'doc-history-empty', 'Loading…'));
+  let history;
+  try {
+    ({ history } = await api.get(`/api/admin/documents/${doc.id}/history`));
+  } catch {
+    list.replaceChildren(el('li', 'doc-history-empty', 'The history could not load.'));
+    return;
+  }
+  const when = (iso) => new Date(iso).toLocaleString('en-PH', { timeZone: 'Asia/Manila', dateStyle: 'medium', timeStyle: 'short' });
+  list.replaceChildren();
+  if (!history.length) list.append(el('li', 'doc-history-empty', 'No history yet.'));
+  for (const h of history) {
+    const li = el('li', `doc-history-item is-${h.type}`);
+    const what = {
+      uploaded: `Student uploaded ${h.fileName}`,
+      verified: `Verified by ${h.reviewer}`,
+      needs_resubmission: `New file requested by ${h.reviewer}`,
+    }[h.type];
+    li.append(el('span', 'doc-history-what', what), el('span', 'doc-history-when', when(h.at)));
+    if (h.type !== 'uploaded' && !h.isThisFile) li.append(el('span', 'doc-history-file', `Earlier file: ${h.fileName}`));
+    if (h.remarks) li.append(el('span', 'doc-history-remarks', `“${h.remarks}”`));
+    list.append(li);
+  }
 }

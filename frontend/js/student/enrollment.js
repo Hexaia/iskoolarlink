@@ -249,7 +249,7 @@ function isRequired(r) {
 
 function fillStep4() {
   $('upload-rules').textContent =
-    `Upload clear, readable copies. PDF, JPG, or PNG · Up to ${state.maxUploadMb} MB per file.`;
+    `Upload clear, readable copies. PDF only · Up to ${state.maxUploadMb} MB per file. Have a photo? Save it as a PDF first (your phone’s scanner app, or Print → Save as PDF).`;
   const list = $('document-list');
   list.replaceChildren();
   for (const r of state.requirements) {
@@ -301,6 +301,14 @@ function fillStep4() {
 
 async function onFileChosen() {
   const file = $('file-picker').files[0];
+    if (file.type !== 'application/pdf' && !/\.pdf$/i.test(file.name)) {
+    await showDialog({
+      title: 'Please choose a PDF file.',
+      message: `“${file.name}” is not a PDF. Requirements are accepted as PDF only. If you have a photo of your document, save it as a PDF first (your phone’s scanner app, or Print → Save as PDF).`,
+      confirmText: 'Choose another',
+    });
+    return;
+  }
   if (!file || !uploadTarget) return;
   const { requirement, button } = uploadTarget;
   if (file.size > state.maxUploadMb * 1024 * 1024) {

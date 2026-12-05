@@ -49,7 +49,7 @@ function renderSummary() {
   const bar = document.getElementById('progress');
   title.textContent = `${submitted.length} of ${required.length} required documents submitted`;
   document.getElementById('summary-text').textContent =
-    `The registrar will review each document. Accepted formats: PDF, JPG, PNG · Maximum ${data.maxUploadMb} MB per file.`;
+    `The registrar will review each document. Accepted format: PDF only · Maximum ${data.maxUploadMb} MB per file.`;
   bar.setAttribute('aria-valuemax', String(required.length));
   bar.setAttribute('aria-valuenow', String(submitted.length));
   document.getElementById('progress-bar').style.width =
@@ -211,7 +211,7 @@ function openUpload(requirementId = '') {
   }
   select.value = String(requirementId);
   document.getElementById('upload-rules').textContent =
-    `PDF, JPG or PNG · Maximum ${data.maxUploadMb} MB. A new file replaces the current one for that requirement.`;
+    `PDF only · Maximum ${data.maxUploadMb} MB. A new file replaces the current one for that requirement. Have a photo? Save it as a PDF first (your phone’s scanner app, or Print → Save as PDF).`;
   openStaticDialog(uploadDialog);
   (requirementId ? uploadForm.elements.file : select).focus();
 }
@@ -226,7 +226,7 @@ uploadForm.addEventListener('submit', async (event) => {
   const problems = {};
   if (!requirementId) problems.requirementId = 'Choose which requirement this file is for.';
   if (!file) problems.file = 'Choose a file.';
-  else if (!['application/pdf', 'image/jpeg', 'image/png'].includes(file.type)) problems.file = 'Only PDF, JPG or PNG files can be uploaded.';
+  else if (file.type !== 'application/pdf' && !/\.pdf$/i.test(file.name)) problems.file = 'Only PDF files are accepted. Save a photo as a PDF first.';
   else if (file.size > data.maxUploadMb * 1024 * 1024) problems.file = `The file is larger than ${data.maxUploadMb} MB.`;
   if (Object.keys(problems).length) {
     showFieldErrors(uploadForm, problems).focus();

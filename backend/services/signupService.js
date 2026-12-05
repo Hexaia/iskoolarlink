@@ -18,6 +18,7 @@ const env = require('../config/env');
 const AppError = require('../utils/AppError');
 const { logAudit } = require('../utils/audit');
 const { checkPasswordStrength, normalizeEmail, isStudentNumber } = require('../utils/security');
+const { normalizeStudentNumber } = require('../utils/normalize');
 const { hashPassword } = require('../utils/passwords');
 const { getSettings } = require('./settingsService');
 const { sendMail } = require('./mailService');
@@ -106,8 +107,8 @@ function checkForm(input) {
   clean.requestType = TYPES.includes(input.requestType) ? input.requestType : null;
   if (!clean.requestType) errors.requestType = 'Choose who you are.';
 
-  const number = squash(input.idNumber).toUpperCase();
-  clean.idNumber = number;
+  // Student numbers typed as 202600142 become 2026-00142; control numbers are upper-cased.
+  const number = input.requestType === 'freshman' ? squash(input.idNumber).toUpperCase() : normalizeStudentNumber(input.idNumber);  clean.idNumber = number;
   if (clean.requestType === 'freshman') {
     if (!/^[A-Z0-9][A-Z0-9-]{2,29}$/.test(number)) errors.idNumber = 'Enter your control number exactly as given by the school.';
   } else if (clean.requestType && !isStudentNumber(number)) {

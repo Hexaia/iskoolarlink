@@ -269,3 +269,20 @@
 .agreement-view-meta { font-size: var(--text-sm); }
 .agreement-view-text { max-height: 60vh; margin-top: 12px; padding: 16px 18px; overflow-y: auto; border: 1px solid var(--border); border-radius: var(--radius-md); font-size: var(--text-sm); line-height: 1.6; white-space: pre-line; overflow-wrap: anywhere; }
 @media (max-width: 480px) { .agreement-row { flex-direction: column; align-items: flex-start; } }
+
+/* Page tabs, shared by every module that has sub-pages (revision 6) */
+.page-tabs { display: flex; flex-wrap: wrap; gap: 6px; border-bottom: 1px solid var(--border); }
+.page-tabs a {
+  margin-bottom: -1px;
+  padding: 10px 18px;
+  border-bottom: 3px solid transparent;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  text-decoration: none;
+}
+.page-tabs a:hover { color: var(--green-900); text-decoration: none; }
+.page-tabs a[aria-current='page'] { border-bottom-color: var(--green-900); color: var(--green-900); }
+
+.page-tabs .tab-badge { display: inline-block; min-width: 20px; margin-left: 6px; padding: 1px 6px; border-radius: 999px; background: var(--green-900); color: #fff; font-size: var(--text-xs); line-height: 1.5; text-align: center; }
+.page-tabs .tab-badge[hidden] { display: none; }

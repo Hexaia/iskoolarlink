@@ -298,3 +298,7 @@
   clip: rect(0 0 0 0);
   white-space: nowrap;
 }
+
+/* Grouped administrator menu (revision 6) */
+.portal-nav-label.is-group { margin-top: 18px; }
+.portal-menu-group { margin: 8px 0 -4px; color: var(--text-muted); font-size: 0.6875rem; font-weight: 700; letter-spacing: 0.02em; text-transform: uppercase; }
