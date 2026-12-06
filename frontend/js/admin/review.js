@@ -75,7 +75,7 @@ function render() {
     note.classList.add('alert-error');
     note.textContent = `Rejected: ${app.decisionReason}`;
   } else if (app.status === 'approved') {
-    note.hidden = false;f
+    note.hidden = false;
     note.classList.add('alert-success');
     note.textContent = app.irregular
       ? 'Approved. The irregular student is enrolled in the chosen classes; no section is assigned.'
@@ -305,4 +305,4 @@ async function main() {
   }));
 }
 
-main();x
+main();

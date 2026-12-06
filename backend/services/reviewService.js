@@ -268,7 +268,7 @@ async function approve(applicationId, adminUserId, req) {
       throw new AppError(409, 'Verify all required documents before approving this enrollment application.', {
         unverified: unverified.map((r) => r.name),   
       });
-    
+    }    
     // Irregular students: their chosen classes are checked again, with the
     // sections locked so a seat can't be given away twice (revision 7B).
     const irregular = await irregularService.isIrregular(app.student_id, conn);
@@ -286,7 +286,7 @@ async function approve(applicationId, adminUserId, req) {
       if (chosen.problems.length) {
         throw new AppError(409, `The chosen classes can't be approved: ${chosen.problems.join(' ')} Return the application so the student can change them.`);
       }
-    }
+
     }
 
     await conn.query(
