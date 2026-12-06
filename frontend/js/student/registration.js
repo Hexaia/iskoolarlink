@@ -33,7 +33,7 @@ function render(data) {
   $('ready-meta').textContent = `PDF · AY ${year} · ${semester} · Issued by the registrar`;
   $('paper-university').textContent = [data.campus.university, data.campus.campus].filter(Boolean).join(' · ');
   $('paper-office').textContent = data.campus.office;
-  $('paper-who').textContent = `${name}  ·  ${s.studentNumber}  ·  Section ${data.enrollment.sectionName}`;
+  $('paper-who').textContent = `${name}  ·  ${s.studentNumber}  ·  ${data.enrollment.isIrregular ? 'Irregular' : `Section ${data.enrollment.sectionName}`}`;
   $('paper-program').textContent = `${p.programName} · ${p.departmentCode} · AY ${year} / ${semester} · Reference ${data.enrollment.referenceNo}`;
 
   const body = $('paper-rows');

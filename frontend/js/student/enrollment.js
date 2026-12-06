@@ -10,6 +10,8 @@ import { initPortal } from '/js/core/layout.js';
 import { api } from '/js/core/api.js';
 import { showDialog } from '/js/core/dialog.js';
 import { showFieldErrors, clearFieldErrors, setBusy } from '/js/core/forms.js';
+import { renderChosenClasses } from '/js/core/chosen-classes.js';
+import { setupClassPicker } from '/js/student/class-picker.js';
 
 const YEAR = ['', '1st year', '2nd year', '3rd year', '4th year', '5th year', '6th year'];
 const TYPE = { new: 'New Student', continuing: 'Continuing Student', transferee: 'Transferee' };
@@ -23,6 +25,7 @@ const STATUS = {
 
 let state = null;   // the latest GET /api/student/application response
 let step = 1;       // the step on screen
+let picker = null;  // the class picker (irregular students only)
 
 function el(tag, className, text) {
   const node = document.createElement(tag);
@@ -57,8 +60,10 @@ function render() {
   const submitted = application && application.status !== 'draft';
   $('status-panel').hidden = !submitted;
   if (submitted) {
-    const [title, text] = STATUS[application.status] || [application.status, ''];
-    $('status-reference').textContent = application.referenceNo;
+    let [title, text] = STATUS[application.status] || [application.status, ''];
+    if (application.status === 'approved' && state.irregular) {
+      text = 'Your application was approved. You are officially enrolled in your chosen classes.';
+    }    $('status-reference').textContent = application.referenceNo;
     $('status-title').textContent = title;
     $('status-text').textContent = application.status === 'rejected' && application.decisionReason
       ? `${text} Reason: ${application.decisionReason}` : text;
@@ -174,8 +179,33 @@ function fillStep3() {
   $('academicYear').replaceChildren(new Option(term ? term.academicYear.replace('-', '–') : '—'));
   $('semester').replaceChildren(new Option(term ? term.semesterLabel : '—'));
   form.elements.yearLevel.value = state.answers.yearLevel || '';
-  form.querySelectorAll('input[name="studentType"]').forEach((r) => { r.checked = r.value === state.answers.studentType; });
+    form.querySelectorAll('input[name="studentType"]').forEach((r) => { r.checked = r.value === state.answers.studentType; });
+  fillClasses();
 }
+/** Irregular students: the chosen classes and the "Choose classes" button (revision 7B). */
+function fillClasses() {
+  $('irregular-block').hidden = !state.irregular;
+  if (!state.irregular) return;
+  renderChosenClasses($('chosen-classes'), state.classChoices, {
+    emptyText: 'You have not chosen any classes yet. Choose them before you submit.',
+  });
+  $('choose-classes').textContent = state.classChoices && state.classChoices.classes.length ? 'Change classes' : 'Choose classes';
+}
+
+function openPicker() {
+  if (!picker) {
+    const programs = state.departments.flatMap((d) => d.programs.map((p) => ({ id: p.id, code: p.code })));
+    picker = setupClassPicker({
+      programs,
+      onSaved: async (result) => {
+        state.classChoices = result;
+        fillClasses();
+      },
+    });
+  }
+  picker.open(state.classChoices, state.answers.programId);
+}
+
 
 /** Reads a step's form into an object for the server. */
 function collect(n) {
@@ -351,6 +381,11 @@ function missingItems() {
     || !a.emergencyName || !a.emergencyRelationship || !a.emergencyNumber) out.push('Personal information (step 1) is incomplete.');
   if (!a.departmentId || !a.programId) out.push('Choose a department and program (step 2).');
   if (!a.yearLevel || !a.studentType) out.push('Choose your year level and student type (step 3).');
+   if (state.irregular) {
+    const choices = state.classChoices || { classes: [], problems: [] };
+    if (!choices.classes.length) out.push('Choose your classes (step 3).');
+    choices.problems.forEach((p) => out.push(`${p} Change your classes (step 3).`));
+  } 
   for (const r of state.requirements) {
     const doc = documentFor(r.id);
     if (isRequired(r) && !doc) out.push(`Upload your ${r.name} (step 4).`);
@@ -388,6 +423,11 @@ function fillStep5(readOnly) {
       state.term ? `${state.term.academicYear.replace('-', '–')} · ${state.term.semesterLabel} · ${YEAR[a.yearLevel] || '—'} · ${TYPE[a.studentType] || '—'}` : '')),
     section(`Documents · ${uploaded.length} of ${required.length} required files uploaded`, checks)
   );
+    if (state.irregular) {
+    const chosen = el('div');
+    renderChosenClasses(chosen, state.classChoices, { emptyText: 'No classes chosen yet.' });
+    $('review').append(section('Chosen classes', chosen));
+  }
 
   const missing = readOnly ? [] : missingItems();
   const box = $('missing');
@@ -485,6 +525,7 @@ async function main() {
   $('back-button').addEventListener('click', onBack);
   $('edit-info').addEventListener('click', () => showStep(1));
   $('file-picker').addEventListener('change', onFileChosen);
+    $('choose-classes').addEventListener('click', openPicker);
   // Stop Enter in a text box from reloading the page; use the buttons instead.
   document.querySelectorAll('form[data-step-panel]').forEach((f) => f.addEventListener('submit', (e) => {
     e.preventDefault();

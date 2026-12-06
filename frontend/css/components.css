@@ -341,3 +341,12 @@ tr.is-error .grid-index { background: var(--danger-bg); color: var(--danger); }
 .grid-dialog .dialog-actions { flex-wrap: wrap; }
 .grid-dialog .dialog-actions .btn { flex: 0 1 auto; min-width: 140px; }
 .grid-dialog .dialog-actions .grid-actions-spacer { flex: 1; }
+
+
+/* ======================= CHOSEN CLASSES (irregular students, revision 7B) ======================= */
+.chosen-table th, .chosen-table td { padding: 10px 12px; border-top: 1px solid var(--border); vertical-align: top; font-size: var(--text-sm); }
+.chosen-title { display: block; color: var(--text-muted); font-size: var(--text-xs); }
+.chosen-schedule { white-space: pre-line; }
+.chosen-total { margin-top: 10px; color: var(--green-900); font-size: var(--text-sm); font-weight: 600; }
+.chosen-problems { margin-bottom: 12px; }
+.chosen-problems ul { margin: 0; padding-left: 18px; }

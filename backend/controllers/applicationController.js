@@ -48,10 +48,22 @@ async function file(req, res) {
   res.sendFile(doc.fullPath);
 }
 
+/** GET /api/student/application/classes/offerings?programId=&yearLevel=&q= (irregular students) */
+async function offerings(req, res) {
+  const result = await applicationService.classOfferings(req.user, req.query);
+  res.json({ ok: true, ...result });
+}
+
+/** PUT /api/student/application/classes  { classIds: [...] } (irregular students) */
+async function saveClasses(req, res) {
+  const result = await applicationService.saveClasses(req.user, req.body.classIds);
+  res.json({ ok: true, ...result });
+}
+
 /** POST /api/student/application/submit  { confirmed: true } */
 async function submit(req, res) {
   const result = await applicationService.submit(req.user, req.body.confirmed);
   res.json({ ok: true, ...result });
 }
 
-module.exports = { show, saveStep, upload, file, submit };
+module.exports = { show, saveStep, offerings, saveClasses, upload, file, submit };

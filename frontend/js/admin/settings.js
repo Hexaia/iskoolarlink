@@ -85,6 +85,7 @@ function renderCalendar() {
     f.semester.value = current.semester;
   }
   f.defaultSectionCapacity.value = data.defaultSectionCapacity;
+  f.irregularMaxUnits.value = data.irregularMaxUnits || '';
   fillTermFields();
 }
 
@@ -104,6 +105,7 @@ calendarForm.addEventListener('submit', async (event) => {
     enrollmentCloses: f.enrollmentCloses.value,
     enrollmentStatus: f.enrollmentStatus.value,
     defaultSectionCapacity: Number(f.defaultSectionCapacity.value),
+    irregularMaxUnits: f.irregularMaxUnits.value.trim(),
   };
 
   // Quick checks before asking the server.

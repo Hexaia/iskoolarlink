@@ -15,6 +15,7 @@ const AppError = require('../utils/AppError');
 const { logAudit } = require('../utils/audit');
 const { notify } = require('./notificationService');
 const { getCurrentTerm, termLabel } = require('./portalService');
+const { irregularSeatsBySection } = require('./irregularService');
 
 const PAGE_SIZE = 10;
 // Students who hold a seat in a section.
@@ -84,7 +85,11 @@ async function listSections({ termId, departmentId, programId, yearLevel, page =
     params
   );
 
-  const sections = rows.map((r) => ({ ...r, isActive: Number(r.isActive) === 1, assigned: Number(r.assigned) }));
+  // Seats taken by irregular students in the section's classes count too (revision 7B).
+  const extra = await irregularSeatsBySection(pool, rows.map((r) => r.id));
+  const sections = rows.map((r) => ({
+    ...r, isActive: Number(r.isActive) === 1, assigned: Number(r.assigned) + (extra.get(r.id) || 0),
+  }));
   const active = sections.filter((s) => s.isActive);
   const stats = {
     activeSections: active.length,
@@ -141,7 +146,10 @@ async function getSection(sectionId, db = pool, lock = false) {
     [sectionId]
   );
   section.students = students;
-  section.assigned = students.length;
+    // Irregular students in the section's classes share its seats (revision 7B).
+  const extra = await irregularSeatsBySection(db, [section.id]);
+  section.irregularSeats = extra.get(section.id) || 0;
+  section.assigned = students.length + section.irregularSeats;
   return section;
 }
 

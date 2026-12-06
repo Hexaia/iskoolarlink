@@ -23,6 +23,7 @@ const fileStorage = require('../utils/fileStorage');
 const { getCurrentTerm } = require('./portalService');
 const { getSettings } = require('./settingsService');
 const { notify, emailAdminsNewApplication } = require('./notificationService');
+const irregularService = require('./irregularService');
 
 const EDITABLE = ['draft', 'for_compliance'];
 
@@ -93,7 +94,7 @@ async function getMine(user) {
   const [[student]] = await pool.query(
     `SELECT first_name, middle_name, last_name, DATE_FORMAT(birth_date, '%Y-%m-%d') AS birth_date, gender,
             contact_number, home_address, emergency_contact_name, emergency_contact_relationship,
-            emergency_contact_number, department_id, program_id, year_level, student_type
+            emergency_contact_number, department_id, program_id, year_level, student_type, is_irregular
        FROM students WHERE id = ?`,
     [user.studentId]
   );
@@ -125,6 +126,18 @@ async function getMine(user) {
   const requirements = await listRequirements();
   const documents = await listDocuments(application && application.id);
   const { max_upload_size_mb: maxUploadMb = 10 } = await getSettings(['max_upload_size_mb']);
+  
+  // Irregular students choose their own classes (revision 7B).
+  const irregular = Number(student.is_irregular) === 1;
+  let classChoices = null;
+  if (irregular) {
+    const ids = await irregularService.choiceIds(pool, application && application.id);
+    classChoices = term
+      ? await irregularService.checkChoices(pool, ids, term.id)
+      : { classes: [], totalUnits: 0, limit: null, problems: [] };
+    // Once submitted, the registrar handles any problem (and approved classes hold their seats).
+    if (application && !EDITABLE.includes(application.status)) classChoices.problems = [];
+  }
 
   return {
     term,
@@ -155,6 +168,8 @@ async function getMine(user) {
     requirements,
     documents,
     maxUploadMb,
+    irregular,
+    classChoices,
   };
 }
 
@@ -236,7 +251,45 @@ async function saveStep(user, step, data) {
     return { applicationId: app.id, currentStep: reached };
   });
 }
+/**
+ * Irregular students only: saves the chosen classes (replacing the old
+ * choice). Every rule is checked here; a choice with problems is refused.
+ */
+async function saveClasses(user, classIds) {
+  return withTransaction(async (conn) => {
+    if (!(await irregularService.isIrregular(user.studentId, conn))) {
+      throw new AppError(403, 'Only irregular students choose their own classes. Your classes come from your section.');
+    }
+    const { app, term } = await openForEditing(conn, user);
+    const check = await irregularService.checkChoices(conn, classIds, term.id);
+    if (!check.classes.length) throw new AppError(400, 'Choose at least one class.');
+    if (check.problems.length) throw new AppError(409, check.problems.join(' '), { items: check.problems });
 
+    await conn.query('DELETE FROM application_class_choices WHERE application_id = ?', [app.id]);
+    for (const c of check.classes) {
+      await conn.query('INSERT INTO application_class_choices (application_id, class_id) VALUES (?, ?)', [app.id, c.id]);
+    }
+    await conn.query('UPDATE enrollment_application_details SET confirmed_accurate = 0 WHERE application_id = ?', [app.id]);
+    await logAudit(
+      {
+        actorUserId: user.id, action: 'application.classes_chosen', entityType: 'application', entityId: app.id,
+        summary: `${user.displayName} chose ${check.classes.length} class${check.classes.length === 1 ? '' : 'es'} (${check.totalUnits} units)`,
+      },
+      conn
+    );
+    return check;
+  });
+}
+
+/** Classes offered this term, for an irregular student's class picker. */
+async function classOfferings(user, filters) {
+  if (!(await irregularService.isIrregular(user.studentId))) {
+    throw new AppError(403, 'Only irregular students choose their own classes.');
+  }
+  const term = await getCurrentTerm();
+  if (!term) throw new AppError(409, 'There is no current academic term yet.');
+  return irregularService.offerings(term.id, filters);
+}
 /** Uploads (or replaces) the file for one requirement. */
 async function uploadDocument(user, requirementId, buffer, originalName) {
   const { max_upload_size_mb: maxMb = 10 } = await getSettings(['max_upload_size_mb']);
@@ -340,6 +393,16 @@ async function submit(user, confirmed) {
     const documents = await listDocuments(app.id, conn);
     const missing = missingItems(details, requirements, documents);
     if (details.program_id && !program) missing.push('Your selected program is no longer open. Choose another one (step 2).');
+        // Irregular students: at least one class, and the choice must still be valid.
+    if (await irregularService.isIrregular(user.studentId, conn)) {
+      const [[term]] = await conn.query('SELECT term_id FROM enrollment_applications WHERE id = ?', [app.id]);
+      const ids = await irregularService.choiceIds(conn, app.id);
+      if (!ids.length) missing.push('Choose your classes (step 3).');
+      else {
+        const check = await irregularService.checkChoices(conn, ids, term.term_id);
+        for (const problem of check.problems) missing.push(`${problem} Change your classes (step 3).`);
+      }
+    }
     if (missing.length) throw new AppError(409, missing.join(' '), { items: missing });
 
     const firstTime = app.status === 'draft';
@@ -388,4 +451,6 @@ async function submit(user, confirmed) {
   return { ...result, submittedAt: row.submittedAt };
 }
 
-module.exports = { getMine, saveStep, uploadDocument, getOwnDocument, submit, windowState, isRequired };
+module.exports = {
+  getMine, saveStep, saveClasses, classOfferings, uploadDocument, getOwnDocument, submit, windowState, isRequired,
+};

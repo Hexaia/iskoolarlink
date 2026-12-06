@@ -81,6 +81,9 @@ function render() {
   // Buttons depend on whether the record is archived.
   document.getElementById('edit-button').hidden = s.isArchived;
   document.getElementById('archive-button').hidden = s.isArchived;
+  const irregularButton = document.getElementById('irregular-button');
+  irregularButton.hidden = s.isArchived;
+  irregularButton.textContent = s.isIrregular ? 'Mark as regular' : 'Mark as irregular';
   document.getElementById('restore-button').hidden = !s.isArchived;
   document.getElementById('crumb-directory').href =
     s.isArchived ? '/pages/admin/students.html?view=archive' : '/pages/admin/students.html';
@@ -109,7 +112,7 @@ function render() {
     ['Department', s.departmentCode ? `${s.departmentCode} · ${s.departmentName}` : ''],
     ['Program', s.programName],
     ['Academic year / semester', currentTerm ? currentTerm.label.replace('AY ', '') : ''],
-    ['Year level / status', [YEAR_SHORT[s.yearLevel], statusText].filter(Boolean).join(' · ')],
+    ['Year level / status', [YEAR_SHORT[s.yearLevel], s.isIrregular ? 'Irregular' : 'Regular', statusText].filter(Boolean).join(' · ')],
   ]);
 
   const list = document.getElementById('history');
@@ -335,7 +338,32 @@ archiveForm.addEventListener('submit', async (event) => {
     setBusy(button, false);
   }
 });
-
+// ---------------- regular / irregular (revision 7B) ----------------
+async function toggleIrregular() {
+  const s = profile.student;
+  const makeIrregular = !s.isIrregular;
+  const name = `${s.firstName} ${s.lastName}`;
+  const yes = await showDialog({
+    title: makeIrregular ? `Mark ${name} as irregular?` : `Mark ${name} as regular?`,
+    message: makeIrregular
+      ? 'Irregular students choose their own classes (one class per subject, from any section) in their enrollment application, and are enrolled in exactly those classes when you approve it. An enrollment already approved this term is not changed.'
+      : 'Regular students are assigned to one section and get all of its classes. Classes chosen in an application that is not yet approved will be ignored. An enrollment already approved this term is not changed.',
+    confirmText: makeIrregular ? 'Mark as irregular' : 'Mark as regular',
+    cancelText: 'Cancel',
+  });
+  if (!yes) return;
+  const button = document.getElementById('irregular-button');
+  setBusy(button, true, 'Saving...');
+  try {
+    await api.patch(`/api/admin/students/${studentId}/irregular`, { irregular: makeIrregular });
+    await load();
+  } catch (error) {
+    await showDialog({ title: 'The change was not saved.', message: error.message, confirmText: 'Close' });
+  } finally {
+    setBusy(button, false);
+    render();
+  }
+}
 // ---------------- start ----------------
 async function main() {
   await initPortal({ role: 'admin', active: 'students' });
@@ -352,6 +380,7 @@ async function main() {
   }
   document.getElementById('edit-button').addEventListener('click', openEdit);
   document.getElementById('archive-button').addEventListener('click', () => openArchive('archive'));
+  document.getElementById('irregular-button').addEventListener('click', toggleIrregular);
   document.getElementById('restore-button').addEventListener('click', () => openArchive('restore'));
 }
 

@@ -96,5 +96,11 @@ router.get('/:studentId', validate([studentIdRule]), studentController.detail);
 router.patch('/:studentId', validate([studentIdRule, ...personalRules, ...academicRules(false)]), studentController.update);
 router.post('/:studentId/archive', validate([studentIdRule, reasonRule]), studentController.archive);
 router.post('/:studentId/restore', validate([studentIdRule, reasonRule]), studentController.restore);
+// Regular / irregular (revision 7B): irregular students choose their own classes.
+router.patch(
+  '/:studentId/irregular',
+  validate([studentIdRule, body('irregular').isBoolean({ strict: true }).withMessage('Choose regular or irregular.')]),
+  studentController.setIrregular
+);
 
 module.exports = router;

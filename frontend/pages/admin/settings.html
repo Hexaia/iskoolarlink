@@ -85,6 +85,16 @@
                 <p class="field-hint" id="capacity-hint">Pre-filled when you create a section.</p>
                 <p class="field-error" id="defaultSectionCapacity-error"></p>
               </div>
+                            <div class="field">
+                <label class="label" for="cal-max-units">Maximum units for irregular students <span class="optional">(optional)</span></label>
+                <div class="input-suffix">
+                  <input class="input" id="cal-max-units" name="irregularMaxUnits" type="number" min="1" max="60"
+                         step="0.5" inputmode="decimal" aria-describedby="max-units-hint irregularMaxUnits-error">
+                  <span aria-hidden="true">units</span>
+                </div>
+                <p class="field-hint" id="max-units-hint">The most units an irregular student may choose in one term. Leave blank for no limit.</p>
+                <p class="field-error" id="irregularMaxUnits-error"></p>
+              </div>
               <div class="field">
                 <label class="label" for="cal-status">Enrollment status</label>
                 <select class="input status-select" id="cal-status" name="enrollmentStatus" aria-describedby="status-hint enrollmentStatus-error">

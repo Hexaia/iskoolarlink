@@ -68,7 +68,7 @@ async function getSettingsPage() {
   years.add(`${start}-${start + 1}`);
 
   const s = await readSettings([
-    'default_section_capacity',
+    'default_section_capacity', 'irregular_max_units',
     ...Object.values(NOTIFICATION_KEYS), ...Object.values(INSTITUTION_KEYS),
   ]);
 
@@ -77,6 +77,7 @@ async function getSettingsPage() {
     currentTerm: termList.find((t) => t.isCurrent) || null,
     yearOptions: [...years].sort().reverse(),
     defaultSectionCapacity: Number(s.default_section_capacity) || 40,
+    irregularMaxUnits: s.irregular_max_units || '', // blank = no limit (revision 7B)
     notifications: Object.fromEntries(
       Object.entries(NOTIFICATION_KEYS).map(([field, key]) => [field, s[key] === 'true'])
     ),
@@ -122,7 +123,7 @@ async function updateCalendar(data, adminUserId, req) {
         WHERE id = ?`,
       [data.enrollmentOpens || null, data.enrollmentCloses || null, data.enrollmentStatus, term.id]
     );
-    await writeSetting(conn, 'default_section_capacity', data.defaultSectionCapacity, adminUserId);
+        await writeSetting(conn, 'irregular_max_units', data.irregularMaxUnits || '', adminUserId);
 
     const label = termLabel(term);
     await logAudit(
@@ -139,6 +140,7 @@ async function updateCalendar(data, adminUserId, req) {
           enrollmentCloses: data.enrollmentCloses || null,
           enrollmentStatus: data.enrollmentStatus,
           defaultSectionCapacity: data.defaultSectionCapacity,
+          irregularMaxUnits: data.irregularMaxUnits || null,
           termCreated: created,
         },
         req,

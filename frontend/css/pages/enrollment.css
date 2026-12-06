@@ -133,3 +133,27 @@
   .enroll-actions .btn { min-width: 0; flex: 1; }
   .enroll-done-actions .btn { width: 100%; }
 }
+
+/* ===== Irregular students: chosen classes and the class picker (revision 7B) ===== */
+.enroll-classes { margin: 24px 0 0; padding: 22px 24px; }
+.enroll-classes > .dash-muted { margin: 6px 0 14px; }
+.enroll-classes #choose-classes { margin-top: 14px; }
+.dialog.picker-dialog { width: min(1180px, calc(100vw - 32px)); max-height: calc(100vh - 32px); }
+.picker-filters { display: grid; grid-template-columns: 160px 170px minmax(0, 1fr); gap: 10px; margin: 14px 0 8px; }
+.picker-wrap { max-height: 42vh; overflow: auto; border: 1px solid var(--border); border-radius: var(--radius-md); }
+.picker-table th { position: sticky; top: 0; z-index: 1; background: var(--surface); }
+.picker-table th, .picker-table td { padding: 10px 12px; border-top: 1px solid var(--border); vertical-align: top; font-size: var(--text-sm); }
+.picker-table tr.is-picked td { background: var(--green-50); }
+.picker-table .btn { min-height: 34px; padding: 0 14px; font-size: var(--text-sm); }
+.picker-action { white-space: nowrap; }
+.picker-note { display: block; margin-top: 4px; color: var(--text-muted); font-size: var(--text-xs); white-space: normal; }
+.picker-full { color: var(--danger); font-weight: 600; }
+.picker-empty { padding: 16px; }
+.picker-chosen-title { margin-top: 16px; font-size: var(--text-md); color: var(--green-900); }
+.picker-total { margin-left: 8px; color: var(--text-muted); font-size: var(--text-sm); font-weight: 500; }
+.picker-total.is-error { color: var(--danger); }
+.picker-chosen { display: grid; gap: 6px; margin: 8px 0 0; padding: 0; list-style: none; font-size: var(--text-sm); }
+.picker-chosen-item { display: flex; justify-content: space-between; gap: 12px; padding: 8px 12px; border: 1px solid var(--border); border-radius: var(--radius-md); }
+@media (max-width: 720px) { .picker-filters { grid-template-columns: 1fr; } }
+.picker-remove { border: 0; background: none; color: var(--green-700); font: inherit; font-weight: 600; cursor: pointer; }
+.picker-remove:hover { text-decoration: underline; }

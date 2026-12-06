@@ -33,6 +33,10 @@ router.put(
       .withMessage('Set both enrollment dates before opening enrollment.'),
     body('defaultSectionCapacity').isInt({ min: 1, max: 200 })
       .withMessage('Capacity must be 1 to 200 students.').toInt(),
+        // Blank = no limit (revision 7B).
+    body('irregularMaxUnits').optional({ values: 'falsy' }).isFloat({ min: 1, max: 60 })
+      .withMessage('Enter 1 to 60 units, or leave it blank for no limit.')
+      .custom((v) => Number.isInteger(Number(v) * 2)).withMessage('Use whole or half units, e.g. 24 or 25.5.'),
   ]),
   settingsController.updateCalendar
 );

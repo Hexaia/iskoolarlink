@@ -24,6 +24,7 @@ const { getCurrentTerm, termLabel } = require('./portalService');
 const { isRequired } = require('./applicationService');
 const { nextStudentNumber } = require('../utils/idGenerator');
 const { sendMail } = require('./mailService');
+const irregularService = require('./irregularService');
 
 const PAGE_SIZE = 10;
 const REVIEWABLE = ['pending', 'under_review'];
@@ -126,6 +127,7 @@ async function getApplication(applicationId) {
     `SELECT a.id, a.reference_no AS referenceNo, a.status, a.submitted_at AS submittedAt, a.decided_at AS decidedAt,
             a.compliance_notes AS complianceNotes, a.decision_reason AS decisionReason,
             a.student_id AS studentId, s.student_number AS studentNumber, s.user_id AS userId,
+                        s.is_irregular AS irregular,
             reviewer.display_name AS reviewerName, t.id AS termId, t.academic_year, t.semester
        FROM enrollment_applications a
        JOIN students s ON s.id = a.student_id
@@ -135,6 +137,7 @@ async function getApplication(applicationId) {
     [applicationId]
   );
   if (!app) throw new AppError(404, 'Application not found.');
+  app.irregular = Number(app.irregular) === 1;
   app.termLabel = termLabel(app);
   app.academicYear = app.academic_year;
   app.semesterLabel = app.termLabel.split(' · ')[1];
@@ -169,6 +172,13 @@ async function getApplication(applicationId) {
     [applicationId]
   );
 
+    // Irregular students: the classes they chose, checked again now (revision 7B).
+  let classChoices = null;
+  if (app.irregular) {
+    const ids = await irregularService.choiceIds(pool, app.id);
+    classChoices = await irregularService.checkChoices(pool, ids, app.termId);
+    if (!ids.length) classChoices.problems.unshift('The student has not chosen any classes.');
+  }
   const required = requirements.filter((r) => isRequired(r, details.studentType));
   const unverified = required.filter((r) => {
     const doc = documents.find((d) => d.requirementId === r.id);
@@ -180,7 +190,9 @@ async function getApplication(applicationId) {
     requirements: requirements.map((r) => ({ ...r, required: isRequired(r, details.studentType) })),
     documents,
     history,
-    canApprove: REVIEWABLE.includes(app.status) && unverified.length === 0 && details.programOpen,
+    classChoices,
+    canApprove: REVIEWABLE.includes(app.status) && unverified.length === 0 && details.programOpen
+      && (!classChoices || classChoices.problems.length === 0),    
     unverified: unverified.map((r) => r.name),
   };
 }
@@ -254,8 +266,27 @@ async function approve(applicationId, adminUserId, req) {
       .filter((r) => !documents.some((d) => d.requirementId === r.id && d.status === 'verified'));
     if (unverified.length) {
       throw new AppError(409, 'Verify all required documents before approving this enrollment application.', {
-        unverified: unverified.map((r) => r.name),
+        unverified: unverified.map((r) => r.name),   
       });
+    
+    // Irregular students: their chosen classes are checked again, with the
+    // sections locked so a seat can't be given away twice (revision 7B).
+    const irregular = await irregularService.isIrregular(app.student_id, conn);
+    let chosen = null;
+    if (irregular) {
+      const ids = await irregularService.choiceIds(conn, app.id);
+      if (!ids.length) {
+        throw new AppError(409, 'This irregular student has not chosen any classes. Return the application so they can choose.');
+      }
+      const [sectionRows] = await conn.query(
+        'SELECT DISTINCT section_id FROM classes WHERE id IN (?)', [ids]
+      );
+      await conn.query('SELECT id FROM sections WHERE id IN (?) FOR UPDATE', [sectionRows.map((r) => r.section_id)]);
+      chosen = await irregularService.checkChoices(conn, ids, app.term_id);
+      if (chosen.problems.length) {
+        throw new AppError(409, `The chosen classes can't be approved: ${chosen.problems.join(' ')} Return the application so the student can change them.`);
+      }
+    }
     }
 
     await conn.query(
@@ -305,22 +336,36 @@ async function approve(applicationId, adminUserId, req) {
           '',
           'From now on, sign in to IskoolarLink with this student number (or your email).',
           `Your control number${who.admission_number ? ` (${who.admission_number})` : ''} no longer works for signing in.`,
-          'Your section will be assigned next.',
+                    chosen ? 'You are officially enrolled in your chosen classes.' : 'Your section will be assigned next.',
         ].join('\n'),
       }));
     }
     // The enrollment a section is assigned to next.
-    await conn.query(
-      `INSERT INTO student_enrollments (student_id, term_id, application_id, program_id, year_level, status, approved_by, approved_at)
-       VALUES (?, ?, ?, ?, ?, 'approved', ?, NOW())`,
-      [app.student_id, app.term_id, app.id, det.program_id, det.year_level, adminUserId]
-    );
+        if (chosen) {
+      // Irregular: enrolled now in exactly the chosen classes, with no section.
+      const [made] = await conn.query(
+        `INSERT INTO student_enrollments
+           (student_id, term_id, application_id, program_id, year_level, section_id, is_irregular, status,
+            approved_by, approved_at, section_assigned_by, section_assigned_at)
+         VALUES (?, ?, ?, ?, ?, NULL, 1, 'enrolled', ?, NOW(), ?, NOW())`,
+        [app.student_id, app.term_id, app.id, det.program_id, det.year_level, adminUserId, adminUserId]
+      );
+      for (const c of chosen.classes) {
+        await conn.query('INSERT INTO enrollment_subjects (enrollment_id, class_id) VALUES (?, ?)', [made.insertId, c.id]);
+      }
+    } else {
+      // The enrollment a section is assigned to next.
+      await conn.query(
+        `INSERT INTO student_enrollments (student_id, term_id, application_id, program_id, year_level, status, approved_by, approved_at)
+         VALUES (?, ?, ?, ?, ?, 'approved', ?, NOW())`,
+        [app.student_id, app.term_id, app.id, det.program_id, det.year_level, adminUserId]
+      );
+    }
 
     await logAudit(
       {
         actorUserId: adminUserId, action: 'application.approved', entityType: 'application', entityId: app.id,
-        summary: `Approved ${app.reference_no} (${app.name})${newStudentNumber ? `; student number ${newStudentNumber} assigned` : ''}`,
-        details: newStudentNumber ? { studentNumber: newStudentNumber } : undefined,
+                summary: `Approved ${app.reference_no} (${app.name})${chosen ? `; irregular, enrolled in ${chosen.classes.length} classes` : ''}${newStudentNumber ? `; student number ${newStudentNumber} assigned` : ''}`,
         req,
       },
       conn
@@ -328,14 +373,18 @@ async function approve(applicationId, adminUserId, req) {
     await notify(
       {
         userId: app.user_id, type: 'application_status', title: 'Your application was approved',
-        body: newStudentNumber
-          ? `${app.reference_no} was approved. Your student number is ${newStudentNumber}; use it to sign in from now on. Your section will be assigned next.`
-          : `${app.reference_no} was approved. Your section will be assigned next.`,
+        body: [
+          `${app.reference_no} was approved.`,
+          newStudentNumber ? `Your student number is ${newStudentNumber}; use it to sign in from now on.` : '',
+          chosen
+            ? `You are officially enrolled in your ${chosen.classes.length} chosen classes (${chosen.totalUnits} units).`
+            : 'Your section will be assigned next.',
+        ].filter(Boolean).join(' '),
         linkUrl: '/pages/student/enrollment.html',
       },
       conn
     );
-        return { status: 'approved', studentNumber: newStudentNumber };
+      return { status: 'approved', studentNumber: newStudentNumber, irregular: Boolean(chosen) };
   });
 }
 

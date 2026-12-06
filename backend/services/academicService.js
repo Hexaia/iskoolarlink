@@ -20,8 +20,9 @@ async function getMyAcademic(user) {
       `SELECT se.id, se.status, se.year_level AS yearLevel, se.approved_at AS approvedAt,
               se.section_assigned_at AS sectionAssignedAt,
               p.code AS programCode, p.name AS programName, d.code AS departmentCode, d.name AS departmentName,
-              sec.id AS sectionId, sec.name AS sectionName, ea.reference_no AS referenceNo
-         FROM student_enrollments se
+              sec.id AS sectionId, ea.reference_no AS referenceNo, se.is_irregular AS isIrregular,
+              -- Irregular students have no section; their forms say "Irregular" (revision 7B).
+              IFNULL(sec.name, IF(se.is_irregular = 1 AND se.status = 'enrolled', 'Irregular', NULL)) AS sectionName         FROM student_enrollments se
          JOIN programs p ON p.id = se.program_id
          JOIN departments d ON d.id = p.department_id
          JOIN enrollment_applications ea ON ea.id = se.application_id
@@ -32,7 +33,7 @@ async function getMyAcademic(user) {
     enrollment = row || null;
   }
 
-  if (enrollment && enrollment.sectionId) {
+    if (enrollment && enrollment.sectionName) {
     const [rows] = await pool.query(
       `SELECT c.id, sub.code, sub.title, sub.units
          FROM enrollment_subjects es
@@ -81,6 +82,7 @@ async function getMyAcademic(user) {
       referenceNo: enrollment.referenceNo,
       approvedAt: enrollment.approvedAt,
       sectionName: enrollment.sectionName,
+      isIrregular: Number(enrollment.isIrregular) === 1,
       sectionAssignedAt: enrollment.sectionAssignedAt,
     },
     classes,

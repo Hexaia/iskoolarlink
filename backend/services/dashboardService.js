@@ -119,7 +119,7 @@ async function studentDashboard(studentId) {
       [studentId, termId]
     ),
     pool.query(
-      `SELECT e.status, sec.name AS sectionName
+            `SELECT e.status, IFNULL(sec.name, IF(e.is_irregular = 1, 'Irregular', NULL)) AS sectionName
          FROM student_enrollments e
          LEFT JOIN sections sec ON sec.id = e.section_id
         WHERE e.student_id = ? AND e.term_id = ?`,

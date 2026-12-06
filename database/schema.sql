@@ -35,7 +35,7 @@ DROP TABLE IF EXISTS
   sessions, id_counters, audit_logs, system_settings, update_requests,
   notifications, grade_change_log, grades, grade_releases,
   grade_special_statuses, grade_transmutation_ranges, grade_scales,
-  enrollment_subjects, student_enrollments, class_schedules, classes,
+  application_class_choices, enrollment_subjects, student_enrollments, class_schedules, classes,
   sections, subjects, room_unavailability, rooms, document_reviews,
   enrollment_documents, document_requirements, application_status_history,
   enrollment_application_details, enrollment_applications,
@@ -166,6 +166,7 @@ CREATE TABLE students (
   program_id                      SMALLINT UNSIGNED NULL,
   year_level                      TINYINT UNSIGNED  NULL,
   student_type                    ENUM('new','continuing','transferee') NULL,
+  is_irregular                    TINYINT(1)        NOT NULL DEFAULT 0 COMMENT 'Set by the registrar: chooses own classes',
   is_archived                     TINYINT(1)        NOT NULL DEFAULT 0,
   archived_at                     DATETIME          NULL,
   archived_by                     INT UNSIGNED      NULL,
@@ -597,6 +598,7 @@ CREATE TABLE student_enrollments (
   program_id           SMALLINT UNSIGNED NOT NULL,
   year_level           TINYINT UNSIGNED  NOT NULL,
   section_id           INT UNSIGNED      NULL,
+  is_irregular         TINYINT(1)        NOT NULL DEFAULT 0 COMMENT 'Enrolled in chosen classes, no section',
   status               ENUM('approved','enrolled','dropped','withdrawn') NOT NULL DEFAULT 'approved',
   approved_by          INT UNSIGNED      NOT NULL,
   approved_at          DATETIME          NOT NULL,
@@ -616,9 +618,21 @@ CREATE TABLE student_enrollments (
   CONSTRAINT fk_enrollments_section     FOREIGN KEY (section_id)          REFERENCES sections (id),
   CONSTRAINT fk_enrollments_approver    FOREIGN KEY (approved_by)         REFERENCES users (id),
   CONSTRAINT fk_enrollments_assigner    FOREIGN KEY (section_assigned_by) REFERENCES users (id),
-  CONSTRAINT chk_enrollments_enrolled_has_section CHECK (status <> 'enrolled' OR section_id IS NOT NULL)
+    CONSTRAINT chk_enrollments_enrolled_has_section CHECK (status <> 'enrolled' OR section_id IS NOT NULL OR is_irregular = 1)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
+-- Irregular students only: the classes chosen in an enrollment application.
+-- Approving the application registers exactly these (enrollment_subjects).
+CREATE TABLE application_class_choices (
+  id              INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  application_id  INT UNSIGNED NOT NULL,
+  class_id        INT UNSIGNED NOT NULL,
+  chosen_at       DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_choices_application_class (application_id, class_id),
+  KEY idx_choices_class (class_id),
+  CONSTRAINT fk_choices_application FOREIGN KEY (application_id) REFERENCES enrollment_applications (id) ON DELETE CASCADE,
+  CONSTRAINT fk_choices_class       FOREIGN KEY (class_id)       REFERENCES classes (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 -- The subjects (classes) a student is registered in for that term.
 -- Filled automatically from the section's classes when a section is
 -- assigned. This is what the registration form and grade roster read.

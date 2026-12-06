@@ -58,4 +58,10 @@ async function restore(req, res) {
   res.json({ ok: true, ...result });
 }
 
-module.exports = { options, list, detail, create, update, archive, restore };
+/** PATCH /api/admin/students/:studentId/irregular  { irregular: true|false } */
+async function setIrregular(req, res) {
+  const result = await studentService.setIrregular(Number(req.params.studentId), req.body.irregular, req.user.id, req);
+  res.json({ ok: true, ...result });
+}
+
+module.exports = { options, list, detail, create, update, archive, restore, setIrregular };

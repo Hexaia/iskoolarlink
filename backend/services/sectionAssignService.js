@@ -20,6 +20,7 @@ const { logAudit } = require('../utils/audit');
 const { notify } = require('./notificationService');
 const { getSection } = require('./sectionService');
 const { termLabel } = require('./portalService');
+const { irregularSeatsBySection } = require('./irregularService');
 
 const SEATED = "('approved', 'enrolled')";
 const MAX_AT_ONCE = 500;
@@ -108,8 +109,10 @@ async function work(db, { termId, programId, yearLevel, mode }, lock = false) {
       ${lock ? 'FOR UPDATE' : ''}`,
     [termId, programId, yearLevel]
   );
+    // Irregular students in a section's classes share its seats (revision 7B).
+  const extra = await irregularSeatsBySection(db, rows.map((s) => s.id));
   const sections = rows.map((s) => ({
-    id: s.id, name: s.name, capacity: s.capacity, assigned: Number(s.assigned), gets: [],
+    id: s.id, name: s.name, capacity: s.capacity, assigned: Number(s.assigned) + (extra.get(s.id) || 0), gets: [],
   }));
   const waiting = await waitingStudents(db, { termId, programId, yearLevel }, lock);
 

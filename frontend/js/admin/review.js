@@ -7,6 +7,7 @@
 
 import { initPortal } from '/js/core/layout.js';
 import { api } from '/js/core/api.js';
+import { renderChosenClasses } from '/js/core/chosen-classes.js';
 import { showDialog, openStaticDialog } from '/js/core/dialog.js';
 import { setBusy } from '/js/core/forms.js';
 import { openDocumentReview } from '/js/admin/document-review.js';
@@ -74,9 +75,11 @@ function render() {
     note.classList.add('alert-error');
     note.textContent = `Rejected: ${app.decisionReason}`;
   } else if (app.status === 'approved') {
-    note.hidden = false;
+    note.hidden = false;f
     note.classList.add('alert-success');
-    note.textContent = 'Approved. Assign a section in Class and Section Management (Sections → Assign).';
+    note.textContent = app.irregular
+      ? 'Approved. The irregular student is enrolled in the chosen classes; no section is assigned.'
+      : 'Approved. Assign a section in Class and Section Management (Sections → Assign).';
   } else if (!d.programOpen) {
     note.hidden = false;
     note.classList.add('alert-error');
@@ -88,8 +91,12 @@ function render() {
     ['Program', d.programName, true],
     ['Academic year', app.academicYear.replace('-', '–')],
     ['Semester', app.semesterLabel],
-    ['Year / type', `${YEAR[d.yearLevel] || '—'} · ${TYPE[d.studentType] || '—'}`],
+    ['Year / type', `${YEAR[d.yearLevel] || '—'} · ${TYPE[d.studentType] || '—'}${app.irregular ? ' · Irregular' : ''}`],
   ]);
+
+  // Irregular students: the classes they chose (revision 7B).
+  $('classes-section').hidden = !app.irregular;
+  if (app.irregular) renderChosenClasses($('chosen-classes'), data.classChoices, { emptyText: '' });
   facts('personal-facts', [
     ['Email / mobile', `${d.email} · ${d.contactNumber}`, true],
     ['Address', d.homeAddress, true],
@@ -139,11 +146,14 @@ function render() {
 
   // Decision bar: only while a decision can still be made.
   $('decision-bar').hidden = !canReview;
+  const classProblems = data.classChoices ? data.classChoices.problems : [];
   $('decision-hint').textContent = data.canApprove
     ? 'All required documents are verified.'
     : data.unverified.length
       ? `Complete document verification before approving (${data.unverified.length} left).`
-      : 'This application cannot be approved yet.';
+      : classProblems.length
+        ? 'The chosen classes have a problem (see above). Return the application so the student can change them.'
+        : 'This application cannot be approved yet.';
 }
 
 // ---------------- documents ----------------
@@ -171,7 +181,9 @@ async function approve() {
       title: 'Review the documents first.',
       message: data.unverified.length
         ? `Verify all required documents before approving this enrollment application. Still to verify: ${data.unverified.join(', ')}.`
-        : 'The selected program is closed. Return the application so the student can choose another program.',
+        : data.classChoices && data.classChoices.problems.length
+          ? `The chosen classes can't be approved: ${data.classChoices.problems.join(' ')} Return the application so the student can change them.`
+          : 'The selected program is closed. Return the application so the student can choose another program.',
       confirmText: data.unverified.length ? 'Review documents' : 'OK',
     });
     if (go && data.unverified.length) {
@@ -186,6 +198,8 @@ async function approve() {
     title: 'Approve this application?',
     message: `Confirm that all required documents have been verified. ${d.firstName} will be notified of your decision. `
       + (app.studentNumber ? '' : 'A student number will be assigned automatically. ')
+      + (app.irregular && data.classChoices
+        ? `As an irregular student, they will be enrolled in their ${data.classChoices.classes.length} chosen classes right away. ` : '')   
       + `(${d.firstName} ${d.lastName} · ${app.referenceNo} · ${d.departmentCode} · ${app.academicYear.replace('-', '–')})`,
     confirmText: 'Confirm approval',
     cancelText: 'Cancel',

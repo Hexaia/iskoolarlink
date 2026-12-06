@@ -3,7 +3,7 @@
 // mounted at /api/student/application.
 
 const express = require('express');
-const { body, param } = require('express-validator');
+const { body, param, query } = require('express-validator');
 
 const applicationController = require('../controllers/applicationController');
 const { requireAuth, requireRole } = require('../middleware/auth');
@@ -62,7 +62,25 @@ router.get('/', applicationController.show);
 for (const step of [1, 2, 3]) {
   router.put(`/steps/${step}`, validate(STEP_RULES[step]), applicationController.saveStep(step));
 }
-
+// Irregular students only (revision 7B): the classes offered this term,
+// and saving the chosen classes. The service checks every rule.
+router.get(
+  '/classes/offerings',
+  validate([
+    query('programId').optional({ values: 'falsy' }).isInt({ min: 1 }).withMessage('Invalid program.'),
+    query('yearLevel').optional({ values: 'falsy' }).isInt({ min: 1, max: 6 }).withMessage('Invalid year level.'),
+    query('q').optional().isString().isLength({ max: 60 }).withMessage('Search for at most 60 characters.'),
+  ]),
+  applicationController.offerings
+);
+router.put(
+  '/classes',
+  validate([
+    body('classIds').isArray({ min: 1, max: 20 }).withMessage('Choose 1 to 20 classes.'),
+    body('classIds.*').isInt({ min: 1 }).withMessage('Invalid class.').toInt(),
+  ]),
+  applicationController.saveClasses
+);
 router.post(
   '/documents/:requirementId',
   validate([param('requirementId').isInt({ min: 1 }).withMessage('Invalid requirement.')]),

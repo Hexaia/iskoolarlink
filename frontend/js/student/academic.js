@@ -50,7 +50,7 @@ function renderClasses(data) {
   $('track-link').hidden = Boolean(seated);
 
   if (seated) {
-    $('classes-title').textContent = `Section ${enrollment.sectionName}`;
+    $('classes-title').textContent = enrollment.isIrregular ? 'Your chosen classes' : `Section ${enrollment.sectionName}`;
     $('classes-text').textContent = classes.length
       ? 'Your registered subjects and meeting times for this term.'
       : 'No subjects have been added to your section yet. Check back soon.';

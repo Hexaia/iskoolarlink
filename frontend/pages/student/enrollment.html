@@ -178,6 +178,14 @@
               <p class="field-error" id="studentType-error"></p>
               <p class="dash-muted">Transferees must also submit a Transcript of Records.</p>
             </fieldset>
+            
+            <!-- Irregular students only (revision 7B): they choose their own classes. -->
+            <section class="dash-banner enroll-classes" id="irregular-block" hidden aria-labelledby="irregular-title">
+              <h3 class="enroll-type-title" id="irregular-title">Your classes</h3>
+              <p class="dash-muted">The registrar listed you as an irregular student, so you choose your own classes for this term: one class per subject, with no clashing schedules.</p>
+              <div id="chosen-classes"></div>
+              <button type="button" class="btn btn-secondary" id="choose-classes">Choose classes</button>
+            </section>
           </form>
 
           <!-- ===== STEP 4 · Upload requirements (E04) ===== -->
@@ -233,6 +241,48 @@
       </main>
     </div>
   </div>
+
+    <!-- ============ CHOOSE CLASSES (irregular students, revision 7B) ============ -->
+  <dialog class="dialog picker-dialog" id="class-picker" aria-labelledby="picker-title">
+    <div class="dialog-header">
+      <h2 class="dialog-title" id="picker-title">Choose your classes</h2>
+      <button type="button" class="dialog-close" data-dialog-close aria-label="Close">×</button>
+    </div>
+    <div class="dialog-body">
+      <p class="dialog-text">Classes offered this term. Add one class per subject; classes that clash with your choices can't be added. Nothing is saved until you press Save classes.</p>
+      <form class="picker-filters" id="picker-filters" role="search">
+        <label class="visually-hidden" for="picker-program">Program</label>
+        <select class="input" id="picker-program" name="programId"></select>
+        <label class="visually-hidden" for="picker-year">Year level</label>
+        <select class="input" id="picker-year" name="yearLevel">
+          <option value="">All year levels</option>
+          <option value="1">1st year</option><option value="2">2nd year</option><option value="3">3rd year</option>
+          <option value="4">4th year</option><option value="5">5th year</option><option value="6">6th year</option>
+        </select>
+        <label class="visually-hidden" for="picker-q">Search subjects</label>
+        <input class="input" id="picker-q" name="q" type="search" maxlength="60" placeholder="Search code or title" autocomplete="off">
+      </form>
+      <p class="grid-message" id="picker-message" role="status"></p>
+      <div class="table-wrap picker-wrap" tabindex="0" role="region" aria-label="Classes offered">
+        <table class="data-table picker-table">
+          <thead><tr>
+            <th scope="col">Subject</th><th scope="col">Units</th><th scope="col">Section</th>
+            <th scope="col">Schedule</th><th scope="col">Instructor</th><th scope="col">Seats</th>
+            <th scope="col"><span class="visually-hidden">Action</span></th>
+          </tr></thead>
+          <tbody id="picker-results"></tbody>
+        </table>
+        <p class="dash-muted picker-empty" id="picker-empty" hidden>No classes match. Try another program, year level or search.</p>
+        <p class="dash-muted picker-empty" id="picker-loading" hidden>Loading classes…</p>
+      </div>
+      <h3 class="picker-chosen-title">Your choices <span class="picker-total" id="picker-total"></span></h3>
+      <ul class="picker-chosen" id="picker-chosen"></ul>
+    </div>
+    <div class="dialog-actions">
+      <button type="button" class="btn btn-secondary" data-dialog-close>Cancel</button>
+      <button type="button" class="btn btn-primary" id="picker-save" disabled>Save classes</button>
+    </div>
+  </dialog>
 
   <!-- Hidden file picker used by every "Upload" / "Replace" button -->
   <input type="file" id="file-picker" accept=".pdf,application/pdf" hidden>

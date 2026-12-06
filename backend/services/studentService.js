@@ -178,7 +178,7 @@ async function getStudent(studentId) {
             s.emergency_contact_number AS emergencyNumber,
             s.department_id AS departmentId, d.code AS departmentCode, d.name AS departmentName,
             s.program_id AS programId, p.code AS programCode, p.name AS programName,
-            s.year_level AS yearLevel, s.student_type AS studentType,
+            s.year_level AS yearLevel, s.student_type AS studentType, s.is_irregular AS isIrregular,
             s.is_archived AS isArchived, s.archived_at AS archivedAt, archiver.display_name AS archivedByName,
             s.created_at AS createdAt,
             u.email, u.status AS accountStatus, u.last_login_at AS lastLoginAt
@@ -192,6 +192,7 @@ async function getStudent(studentId) {
   );
   if (!row) throw new AppError(404, 'Student record not found.');
   row.isArchived = Number(row.isArchived) === 1;
+    row.isIrregular = Number(row.isIrregular) === 1;
 
   // Status for the current term (same rule as the directory).
   const current = await getCurrentTerm();
@@ -397,6 +398,38 @@ async function updateStudent(studentId, data, adminUserId, req) {
     return { changed };
   });
 }
+/**
+ * Admin action (revision 7B): mark a student as irregular or regular.
+ * Irregular students choose their own classes in their next enrollment
+ * application; regular students get every class of their section.
+ * An enrollment already approved this term is not changed.
+ */
+async function setIrregular(studentId, irregular, adminUserId, req) {
+  return withTransaction(async (conn) => {
+    const [[student]] = await conn.query(
+      'SELECT id, first_name, last_name, student_number, is_irregular, is_archived FROM students WHERE id = ? FOR UPDATE',
+      [studentId]
+    );
+    if (!student) throw new AppError(404, 'Student record not found.');
+    if (Number(student.is_archived) === 1) throw new AppError(409, 'Restore this record before changing it.');
+    const value = irregular ? 1 : 0;
+    if (Number(student.is_irregular) === value) return { isIrregular: Boolean(value), changed: false };
+
+    await conn.query('UPDATE students SET is_irregular = ? WHERE id = ?', [value, studentId]);
+    await logAudit(
+      {
+        actorUserId: adminUserId,
+        action: value ? 'student.marked_irregular' : 'student.marked_regular',
+        entityType: 'student',
+        entityId: studentId,
+        summary: `Marked ${student.first_name} ${student.last_name} (${student.student_number || 'no number yet'}) as ${value ? 'irregular' : 'regular'}`,
+        req,
+      },
+      conn
+    );
+    return { isIrregular: Boolean(value), changed: true };
+  });
+}
 
 /** Admin action: hide the record and block sign-in. History is kept. */
 async function archiveStudent(studentId, reason, adminUserId, req) {
@@ -481,5 +514,6 @@ module.exports = {
   updateStudent,
   archiveStudent,
   restoreStudent,
+  setIrregular,
   STATUSES,
 };
