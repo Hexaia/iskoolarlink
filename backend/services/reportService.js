@@ -14,7 +14,7 @@ const { getSettings } = require('./settingsService');
 const { getCurrentTerm, termLabel } = require('./portalService');
 
 const ENROLLEE = "('approved', 'enrolled')";
-const YEAR_WORD = { 1: 'First year', 2: 'Second year', 3: 'Third year', 4: 'Fourth year', 5: 'Fifth year' };
+const YEAR_WORD = { 1: 'First year', 2: 'Second year', 3: 'Third year', 4: 'Fourth year', 5: 'Fifth year', 6: 'Sixth year' };
 
 // ---------------------------------------------------------------- terms
 async function listTerms() {

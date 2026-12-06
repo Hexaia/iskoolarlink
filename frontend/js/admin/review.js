@@ -18,7 +18,7 @@ const STATUS = {
 const DOC_STATE = {
   pending_verification: 'Pending verification', verified: '✓ Verified', needs_resubmission: 'Needs resubmission',
 };
-const YEAR = ['', '1st year', '2nd year', '3rd year', '4th year'];
+const YEAR = ['', '1st year', '2nd year', '3rd year', '4th year', '5th year', '6th year'];
 const TYPE = { new: 'New student', continuing: 'Continuing student', transferee: 'Transferee' };
 const REVIEWABLE = ['pending', 'under_review'];
 

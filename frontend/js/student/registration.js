@@ -6,7 +6,7 @@ import { initPortal } from '/js/core/layout.js';
 import { api } from '/js/core/api.js';
 import { showDialog } from '/js/core/dialog.js';
 
-const YEAR = { 1: 'First year', 2: 'Second year', 3: 'Third year', 4: 'Fourth year' };
+const YEAR = { 1: 'First year', 2: 'Second year', 3: 'Third year', 4: 'Fourth year', 5: 'Fifth year', 6: 'Sixth year' };
 
 function el(tag, className, text) {
   const node = document.createElement(tag);

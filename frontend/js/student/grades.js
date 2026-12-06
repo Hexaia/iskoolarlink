@@ -13,7 +13,7 @@ const STATUS = {
   partly_released: 'Partly released',
   released: 'Released',
 };
-const YEAR = { 1: 'First year', 2: 'Second year', 3: 'Third year', 4: 'Fourth year' };
+const YEAR = { 1: 'First year', 2: 'Second year', 3: 'Third year', 4: 'Fourth year', 5: 'Fifth year', 6: 'Sixth year' };
 
 let data = null;
 

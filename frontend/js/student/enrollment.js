@@ -11,7 +11,7 @@ import { api } from '/js/core/api.js';
 import { showDialog } from '/js/core/dialog.js';
 import { showFieldErrors, clearFieldErrors, setBusy } from '/js/core/forms.js';
 
-const YEAR = ['', '1st year', '2nd year', '3rd year', '4th year'];
+const YEAR = ['', '1st year', '2nd year', '3rd year', '4th year', '5th year', '6th year'];
 const TYPE = { new: 'New Student', continuing: 'Continuing Student', transferee: 'Transferee' };
 const STATUS = {
   pending: ['Submitted · waiting for review', 'The registrar will check your information and requirements.'],

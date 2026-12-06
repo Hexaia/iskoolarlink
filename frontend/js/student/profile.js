@@ -19,8 +19,8 @@ const STATUS = {
   dropped: 'Dropped',
   withdrawn: 'Withdrawn',
 };
-const YEAR_WORD = { 1: 'First year', 2: 'Second year', 3: 'Third year', 4: 'Fourth year' };
-const YEAR_SHORT = { 1: '1st year', 2: '2nd year', 3: '3rd year', 4: '4th year' };
+const YEAR_WORD = { 1: 'First year', 2: 'Second year', 3: 'Third year', 4: 'Fourth year', 5: 'Fifth year', 6: 'Sixth year' };
+const YEAR_SHORT = { 1: '1st year', 2: '2nd year', 3: '3rd year', 4: '4th year', 5: '5th year', 6: '6th year' };
 
 let profile = null;
 

@@ -51,7 +51,7 @@ const STEP_RULES = {
     body('programId').isInt({ min: 1 }).withMessage('Choose a program.').toInt(),
   ],
   3: [
-    body('yearLevel').isInt({ min: 1, max: 4 }).withMessage('Choose your year level.').toInt(),
+    body('yearLevel').isInt({ min: 1, max: 6 }).withMessage('Choose your year level.').toInt(),
     body('studentType').isIn(['new', 'continuing', 'transferee']).withMessage('Choose your student type.'),
   ],
 };

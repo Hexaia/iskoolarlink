@@ -22,21 +22,28 @@ const HOME = { admin: '/pages/admin/dashboard.html', student: '/pages/student/da
 // Menu entries, in the order of the design. `href: null` = module not
 // built yet: shown greyed out with a "Soon" tag instead of a dead link.
 const MENUS = {
+    // The student menu is grouped under small headings too (revision 7).
   student: {
     portalName: 'Student portal',
-    sectionLabel: 'Student workspace',
-    items: [
-      { key: 'dashboard', label: 'Dashboard', icon: 'grid', href: HOME.student },
-            { key: 'profile', label: 'My Profile', icon: 'user', href: '/pages/student/profile.html' },
-      { key: 'enrollment', label: 'Enrollment', icon: 'file', href: '/pages/student/enrollment.html' },
-            { key: 'documents', label: 'My Documents', icon: 'clipboard', href: '/pages/student/documents.html' },
-            { key: 'academic', label: 'Academic Information', icon: 'building', href: '/pages/student/academic.html' },
-            { key: 'grades', label: 'Grades', icon: 'award', href: '/pages/student/grades.html' },
-            { key: 'registration', label: 'Registration Form', icon: 'clipboard', href: '/pages/student/registration.html' },
-            { key: 'settings', label: 'Settings', icon: 'sliders', href: '/pages/student/settings.html' },
+    groups: [
+      { label: 'Overview', items: [
+        { key: 'dashboard', label: 'Dashboard', icon: 'grid', href: HOME.student },
+      ] },
+      { label: 'Enrollment', items: [
+        { key: 'enrollment', label: 'Enrollment', icon: 'file', href: '/pages/student/enrollment.html' },
+        { key: 'documents', label: 'My Documents', icon: 'clipboard', href: '/pages/student/documents.html' },
+        { key: 'registration', label: 'Registration Form', icon: 'clipboard', href: '/pages/student/registration.html' },
+      ] },
+      { label: 'Academics', items: [
+        { key: 'academic', label: 'Academic Information', icon: 'building', href: '/pages/student/academic.html' },
+        { key: 'grades', label: 'Grades', icon: 'award', href: '/pages/student/grades.html' },
+      ] },
+      { label: 'Account', items: [
+        { key: 'profile', label: 'My Profile', icon: 'user', href: '/pages/student/profile.html' },
+        { key: 'settings', label: 'Settings', icon: 'sliders', href: '/pages/student/settings.html' },
+      ] },
     ],
   },
-
     // The administrator menu is grouped under small headings (revision 6).
   admin: {
     portalName: 'Administrator portal',

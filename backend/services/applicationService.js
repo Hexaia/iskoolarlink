@@ -145,7 +145,9 @@ async function getMine(user) {
       emergencyNumber: source.emergency_contact_number || '',
       departmentId: source.department_id || null,
       programId: source.program_id || null,
-      yearLevel: source.year_level || null,
+      // Starts with the year level on the student's record (official record or last
+      // enrollment) until the application saves its own; the student can change it.
+      yearLevel: source.year_level || student.year_level || null,
       studentType: source.student_type || null,
       confirmed,
     },
