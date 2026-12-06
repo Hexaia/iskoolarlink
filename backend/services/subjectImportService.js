@@ -83,7 +83,7 @@ function checkRow(raw, departments, programs) {
   }
 
   clean.yearLevel = Number(squash(raw.yearLevel).replace(/(st|nd|rd|th)(_?year)?$/i, ''));
-  if (!(Number.isInteger(clean.yearLevel) && clean.yearLevel >= 1 && clean.yearLevel <= 6)) fail('yearLevel', 'year_level must be 1 to 6.');
+  if (!(Number.isInteger(clean.yearLevel) && clean.yearLevel >= 1 && clean.yearLevel <= 4)) fail('yearLevel', 'year_level must be 1 to 4.');
 
   clean.semester = SEMESTER_WORDS[keyOf(raw.semester)] || null;
   if (!clean.semester) fail('semester', 'semester must be first, second or midyear (1, 2 or summer also work).');

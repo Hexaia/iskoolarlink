@@ -34,7 +34,7 @@ const subjectRules = [
     .custom((v) => Number.isInteger(Number(v) * 2)).withMessage('Use whole or half units, e.g. 3 or 1.5.'),
   body('departmentId').isInt({ min: 1 }).withMessage('Choose a department.'),
   body('programId').optional({ values: 'falsy' }).isInt({ min: 1 }).withMessage('Choose a program.'),
-  body('yearLevel').isInt({ min: 1, max: 6 }).withMessage('Choose a year level.'),
+  body('yearLevel').isInt({ min: 1, max: 4 }).withMessage('Choose a year level.'),
   body('semester').isIn(['first', 'second', 'midyear']).withMessage('Choose a semester.'),
 ];
 const subjectIdRule = param('subjectId').isInt({ min: 1 }).withMessage('Invalid subject.');

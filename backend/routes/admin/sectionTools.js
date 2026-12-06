@@ -19,7 +19,7 @@ router.use(requireAuth, requireRole('admin'));
 const batchRules = [
   body('termId').isInt({ min: 1 }).withMessage('Choose an academic term.'),
   body('programId').isInt({ min: 1 }).withMessage('Choose a program.'),
-  body('yearLevel').isInt({ min: 1, max: 6 }).withMessage('Choose a year level.'),
+  body('yearLevel').isInt({ min: 1, max: 4 }).withMessage('Choose a year level.'),
   body('count').isInt({ min: 1, max: MAX_SECTIONS }).withMessage(`Make 1 to ${MAX_SECTIONS} sections at a time.`),
   body('capacity').isInt({ min: 1, max: 200 }).withMessage('Capacity must be 1 to 200.'),
   body('prefix').isString().withMessage('Enter a name prefix, e.g. BSIT 1-').isLength({ min: 1, max: 29 })

@@ -84,7 +84,7 @@ const RESULT_WORDS = {
 };
 
 /**
- * Year level: "3", "3rd", "3rd year", "third" → 3 (1 to 6). Blank → null.
+ * Year level: "3", "3rd", "3rd year", "third" → 3 (1 to 4). Blank → null.
  * Returns undefined when it can't be read.
  */
 const YEAR_WORDS = { first: 1, second: 2, third: 3, fourth: 4, fifth: 5, sixth: 6 };
@@ -93,7 +93,7 @@ function parseYearLevel(value) {
   if (!text) return null;
   const word = YEAR_WORDS[text];
   if (word) return word;
-  const m = text.match(/^([1-6])(st|nd|rd|th)?$/);
+  const m = text.match(/^([1-4])(st|nd|rd|th)?$/);
   return m ? Number(m[1]) : undefined;
 }
 
@@ -188,7 +188,7 @@ function checkRecord(kind, raw, programs) {
 
     clean.yearLevel = parseYearLevel(raw.yearLevel);
     if (clean.yearLevel === undefined) {
-      errors.yearLevel = 'Year level must be 1 to 6 (e.g. 3 or 3rd year).';
+      errors.yearLevel = 'Year level must be 1 to 4 (e.g. 3 or 3rd year).';
       clean.yearLevel = null;
     }
     clean.schoolYearAdmitted = parseSchoolYear(raw.schoolYearAdmitted);

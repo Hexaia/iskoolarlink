@@ -277,6 +277,7 @@ async function openManage(userId) {
 }
 
 function renderManage({ account, invitation, history, twoFactor, agreements }) {
+  const isMe = account.id === myUserId;
   document.getElementById('manage-title').textContent = account.name;
 
   const facts = document.getElementById('manage-facts');

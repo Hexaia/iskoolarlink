@@ -53,7 +53,7 @@ const academicRules = (required) => {
   return [
     field('departmentId').isInt({ min: 1 }).withMessage('Choose a department.').toInt(),
     field('programId').isInt({ min: 1 }).withMessage('Choose a program.').toInt(),
-    field('yearLevel').isInt({ min: 1, max: 6 }).withMessage('Choose a year level.').toInt(),
+    field('yearLevel').isInt({ min: 1, max: 4 }).withMessage('Choose a year level.').toInt(),
   ];
 };
 

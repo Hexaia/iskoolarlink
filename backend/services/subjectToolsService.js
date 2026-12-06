@@ -75,7 +75,7 @@ async function curriculum(programId, { includeInactive = false } = {}) {
 async function bulkUpdate({ ids, action, yearLevel, semester, programId }, adminUserId, req) {
   const unique = [...new Set((ids || []).map(Number))].filter((n) => n > 0).slice(0, BULK_MAX);
   if (!unique.length) throw new AppError(400, 'Select at least one subject.');
-  if (action === 'place' && (!(yearLevel >= 1 && yearLevel <= 6) || !SEMESTERS.includes(semester))) {
+  if (action === 'place' && (!(yearLevel >= 1 && yearLevel <= 4) || !SEMESTERS.includes(semester))) {
     throw new AppError(400, 'Choose the year level and semester.');
   }
 

@@ -28,7 +28,7 @@ router.post(
   validate([
     body('termId').isInt({ min: 1 }).withMessage('Choose an academic term.').toInt(),
     body('programId').isInt({ min: 1 }).withMessage('Choose a program.').toInt(),
-    body('yearLevel').isInt({ min: 1, max: 6 }).withMessage('Choose a year level.').toInt(),
+    body('yearLevel').isInt({ min: 1, max: 4 }).withMessage('Choose a year level.').toInt(),
     nameRule,
     capacityRule,
   ]),

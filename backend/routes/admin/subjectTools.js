@@ -28,7 +28,7 @@ router.post('/bulk', validate([
   body('ids').isArray({ min: 1, max: BULK_MAX }).withMessage(`Select 1 to ${BULK_MAX} subjects.`),
   body('ids.*').isInt({ min: 1 }).withMessage('Invalid subject.'),
   body('action').isIn(['activate', 'deactivate', 'place', 'program']).withMessage('Choose what to change.'),
-  body('yearLevel').if(body('action').equals('place')).isInt({ min: 1, max: 6 }).withMessage('Choose a year level.'),
+  body('yearLevel').if(body('action').equals('place')).isInt({ min: 1, max: 4 }).withMessage('Choose a year level.'),
   body('semester').if(body('action').equals('place')).isIn(['first', 'second', 'midyear']).withMessage('Choose a semester.'),
   body('programId').optional({ values: 'falsy' }).isInt({ min: 1 }).withMessage('Choose a program.'),
 ]), subjectToolsController.bulk);

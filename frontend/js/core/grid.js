@@ -559,7 +559,7 @@ export function setupGridDialog(dialog) {
 
 // ---------------- shared column helpers ----------------
 /** Year level choices for a dropdown column ('' = not given). */
-export const YEAR_CHOICES = [['', '—'], ['1', '1st'], ['2', '2nd'], ['3', '3rd'], ['4', '4th'], ['5', '5th'], ['6', '6th']];
+export const YEAR_CHOICES = [['', '—'], ['1', '1st'], ['2', '2nd'], ['3', '3rd'], ['4', '4th']];
 
 /** Pasted "3", "3rd", "3rd year", "Third" → "3" (undefined if unreadable). */
 export function matchYearLevel(text) {
@@ -567,6 +567,6 @@ export function matchYearLevel(text) {
   if (!t) return '';
   const words = { first: '1', second: '2', third: '3', fourth: '4', fifth: '5', sixth: '6' };
   if (words[t]) return words[t];
-  const m = t.match(/^([1-6])(st|nd|rd|th)?$/);
+  const m = t.match(/^([1-4])(st|nd|rd|th)?$/);
   return m ? m[1] : undefined;
 }

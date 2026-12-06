@@ -22,7 +22,7 @@ const KIND = {
     hint: 'Continuing students and returnees sign up with a student number found here.',
     numberLabel: 'Student number',
     numberHint: 'Format 2026-00142. It can\'t be changed later.',
-    columnsHint: 'Columns: student_number, last_name, first_name, middle_name, birth_date, program, year_level, school_year_admitted, status. Year level is 1 to 6; school year admitted looks like 2023-2024 (both optional).',
+    columnsHint: 'Columns: student_number, last_name, first_name, middle_name, birth_date, program, year_level, school_year_admitted, status. Year level is 1 to 4; school year admitted looks like 2023-2024 (both optional).',
     filters: [['', 'All statuses'], ['active', 'Active'], ['on_leave', 'On leave / not enrolled'], ['graduated', 'Graduated'], ['dismissed', 'Dismissed']],
     heads: ['Student number', 'Name', 'Birth date', 'Program', 'Year', 'Status', 'Account', ''],
   },

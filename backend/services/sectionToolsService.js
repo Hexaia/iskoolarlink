@@ -46,7 +46,7 @@ async function work(db, { termId, programId, yearLevel, count, capacity, prefix,
     'SELECT id, code, department_id FROM programs WHERE id = ? AND is_active = 1', [programId]
   );
   if (!program) errors.programId = 'Choose a program that is open.';
-  if (!(yearLevel >= 1 && yearLevel <= 6)) errors.yearLevel = 'Choose a year level.';
+  if (!(yearLevel >= 1 && yearLevel <= 4)) errors.yearLevel = 'Choose a year level.';
   if (!(Number.isInteger(count) && count >= 1 && count <= MAX_SECTIONS)) errors.count = `Make 1 to ${MAX_SECTIONS} sections at a time.`;
   if (!(Number.isInteger(capacity) && capacity >= 1 && capacity <= 200)) errors.capacity = 'Capacity must be 1 to 200.';
   const start = cleanPrefix(prefix);

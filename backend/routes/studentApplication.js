@@ -51,7 +51,7 @@ const STEP_RULES = {
     body('programId').isInt({ min: 1 }).withMessage('Choose a program.').toInt(),
   ],
   3: [
-    body('yearLevel').isInt({ min: 1, max: 6 }).withMessage('Choose your year level.').toInt(),
+    body('yearLevel').isInt({ min: 1, max: 4 }).withMessage('Choose your year level.').toInt(),
     body('studentType').isIn(['new', 'continuing', 'transferee']).withMessage('Choose your student type.'),
   ],
 };
@@ -68,7 +68,7 @@ router.get(
   '/classes/offerings',
   validate([
     query('programId').optional({ values: 'falsy' }).isInt({ min: 1 }).withMessage('Invalid program.'),
-    query('yearLevel').optional({ values: 'falsy' }).isInt({ min: 1, max: 6 }).withMessage('Invalid year level.'),
+    query('yearLevel').optional({ values: 'falsy' }).isInt({ min: 1, max: 4 }).withMessage('Invalid year level.'),
     query('q').optional().isString().isLength({ max: 60 }).withMessage('Search for at most 60 characters.'),
   ]),
   applicationController.offerings

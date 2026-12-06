@@ -18,7 +18,7 @@ router.use(requireAuth, requireRole('admin'));
 const planRules = [
   body('termId').isInt({ min: 1 }).withMessage('Choose an academic term.'),
   body('programId').isInt({ min: 1 }).withMessage('Choose a program.'),
-  body('yearLevel').isInt({ min: 1, max: 6 }).withMessage('Choose a year level.'),
+  body('yearLevel').isInt({ min: 1, max: 4 }).withMessage('Choose a year level.'),
   body('mode').optional().isIn(['even', 'fill']).withMessage('Choose how to place students.'),
 ];
 
