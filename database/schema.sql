@@ -926,6 +926,8 @@ CREATE TABLE official_student_records (
   middle_name     VARCHAR(80)       NULL,
   birth_date      DATE              NOT NULL,
   program_id      SMALLINT UNSIGNED NULL,
+  year_level      TINYINT UNSIGNED  NULL COMMENT '1 to 6',
+  school_year_admitted VARCHAR(9)   NULL COMMENT 'Format 2023-2024',
   record_status   ENUM('active','on_leave','graduated','dismissed') NOT NULL DEFAULT 'active'
                   COMMENT 'on_leave = not enrolled / returnee',
   source          ENUM('import','manual') NOT NULL DEFAULT 'manual',
@@ -938,7 +940,8 @@ CREATE TABLE official_student_records (
   KEY idx_official_name (last_name, first_name),
   CONSTRAINT fk_official_program    FOREIGN KEY (program_id) REFERENCES programs (id),
   CONSTRAINT fk_official_created_by FOREIGN KEY (created_by) REFERENCES users (id),
-  CONSTRAINT fk_official_updated_by FOREIGN KEY (updated_by) REFERENCES users (id)
+  CONSTRAINT fk_official_updated_by FOREIGN KEY (updated_by) REFERENCES users (id),
+  CONSTRAINT chk_official_year_level CHECK (year_level IS NULL OR year_level BETWEEN 1 AND 6)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Admitted freshmen. Only exam_result = 'passed' can create an account.

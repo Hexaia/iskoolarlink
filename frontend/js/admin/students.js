@@ -3,6 +3,7 @@
 // archive view. "View →" opens the Student profile page (A11).
 
 import { initPortal } from '/js/core/layout.js';
+import { renderStudentTabs } from '/js/admin/students-tabs.js';
 import { api } from '/js/core/api.js';
 import { showDialog } from '/js/core/dialog.js';
 

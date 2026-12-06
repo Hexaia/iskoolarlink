@@ -33,6 +33,7 @@
               <p class="page-subtitle">The course catalogue that sections are scheduled from.</p>
             </div>
             <div class="records-head-actions">
+              <button type="button" class="btn btn-secondary" id="grid-button">Type in a table</button>
               <button type="button" class="btn btn-secondary" id="import-button">Import CSV</button>
               <button type="button" class="btn btn-primary" id="add-button">+ Add subject</button>
             </div>
@@ -208,7 +209,29 @@
       </div>
     </div>
   </dialog>
-
+  <!-- ============ TYPE IN A TABLE (spreadsheet-like) ============ -->
+  <dialog class="dialog grid-dialog" id="grid-dialog" aria-labelledby="grid-title">
+    <div class="dialog-header">
+      <h2 class="dialog-title" id="grid-title" data-grid-title>Type in a table</h2>
+      <button type="button" class="dialog-close" data-dialog-close aria-label="Close">×</button>
+    </div>
+    <div class="dialog-body">
+      <p class="grid-steps" data-grid-hint></p>
+      <div class="grid-toolbar">
+        <button type="button" class="btn btn-secondary" data-grid-add>+ Add 10 rows</button>
+        <button type="button" class="btn btn-secondary" data-grid-clear>Clear table</button>
+        <ul class="grid-totals" data-grid-totals aria-label="Check results"></ul>
+      </div>
+      <p class="grid-message" data-grid-message role="status"></p>
+      <div class="grid-wrap" data-grid-holder></div>
+    </div>
+    <div class="dialog-actions">
+      <button type="button" class="btn btn-secondary" data-dialog-close>Close</button>
+      <span class="grid-actions-spacer"></span>
+      <button type="button" class="btn btn-secondary" data-grid-check>Check</button>
+      <button type="button" class="btn btn-primary" data-grid-save disabled>Save</button>
+    </div>
+  </dialog>
   <!-- ============ ADD / EDIT SUBJECT ============ -->
   <dialog class="dialog dialog-wide" id="subject-dialog" aria-labelledby="subject-title">
     <div class="dialog-header">

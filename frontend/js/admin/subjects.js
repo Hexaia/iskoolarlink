@@ -14,6 +14,7 @@ import { initPortal } from '/js/core/layout.js';
 import { api } from '/js/core/api.js';
 import { showDialog, openStaticDialog } from '/js/core/dialog.js';
 import { showFieldErrors, clearFieldErrors, setBusy } from '/js/core/forms.js';
+import { createGrid, setupGridDialog, YEAR_CHOICES, matchYearLevel } from '/js/core/grid.js';
 
 const YEAR = ['', '1st', '2nd', '3rd', '4th', '5th', '6th'];
 const SEMESTER = { first: 'First', second: 'Second', midyear: 'Midyear' };
@@ -516,6 +517,62 @@ async function runImport() {
   }
 }
 
+// ---------------- type in a table (spreadsheet-like) ----------------
+// Checked and saved through the same preview/import as a CSV file, so the
+// rules are the same. What was typed stays when the dialog is closed.
+let subjectGrid = null;
+let gridEditor = null;
+
+/** Pasted "1", "1st", "First semester" → 'first' (undefined if unreadable). */
+function matchSemester(text) {
+  const t = String(text).toLowerCase().replace(/[^a-z0-9]/g, '');
+  if (!t) return '';
+  if (/^(1|1st|first)/.test(t)) return 'first';
+  if (/^(2|2nd|second)/.test(t)) return 'second';
+  if (/^(3|mid|summer)/.test(t)) return 'midyear';
+  return undefined;
+}
+
+function openGrid() {
+  if (!subjectGrid) {
+    subjectGrid = createGrid({
+      label: 'Subjects',
+      columns: [
+        { key: 'code', heading: 'code', label: 'Code', width: 110, field: 'code', aliases: ['subject_code', 'course_code'] },
+        { key: 'title', heading: 'title', label: 'Descriptive title', width: 260, aliases: ['descriptive_title', 'subject_title', 'course_title'] },
+        { key: 'lecUnits', heading: 'lec_units', label: 'Lec units', width: 80, placeholder: '3', aliases: ['lec', 'lecture_units'] },
+        { key: 'labUnits', heading: 'lab_units', label: 'Lab units', width: 80, placeholder: '0', aliases: ['lab', 'laboratory_units'] },
+        {
+          key: 'department', heading: 'department', label: 'Department', width: 110, aliases: ['department_code', 'dept'],
+          options: [['', '—'], ...departments.map((d) => [d.code, d.code])],
+        },
+        {
+          key: 'program', heading: 'program', label: 'Program', width: 110, aliases: ['program_code'],
+          options: [['', '— (GE)'], ...departments.flatMap((d) => d.programs.map((p) => [p.code, p.code]))],
+        },
+        { key: 'yearLevel', heading: 'year_level', label: 'Year level', width: 90, options: YEAR_CHOICES, match: matchYearLevel, aliases: ['year', 'yr'] },
+        {
+          key: 'semester', heading: 'semester', label: 'Semester', width: 110, match: matchSemester, aliases: ['sem', 'term'],
+          options: [['', '—'], ['first', '1st sem'], ['second', '2nd sem'], ['midyear', 'Midyear']],
+        },
+        { key: 'description', heading: 'description', label: 'Description', width: 220, aliases: ['notes'] },
+      ],
+    });
+  }
+  if (!gridEditor) gridEditor = setupGridDialog(document.getElementById('grid-dialog'));
+  gridEditor.open({
+    grid: subjectGrid,
+    title: 'Type subjects',
+    hint: 'Type, or copy rows from Excel or Google Sheets and paste them here (Ctrl+V). A copied heading row is matched automatically. '
+      + 'Leave Program blank for general education subjects. Press Check to see problems before saving: nothing is saved until you press Save, '
+      + 'and a code that is already saved is updated, not duplicated.',
+    previewUrl: '/api/admin/subject-tools/import/preview',
+    importUrl: '/api/admin/subject-tools/import',
+    fileName: 'typed-subjects.csv',
+    noun: 'subject',
+    onSaved: () => { filters.page = 1; refresh(); },
+  });
+}
 // ---------------- start ----------------
 async function main() {
   await initPortal({ role: 'admin', active: 'sections' });
@@ -549,6 +606,7 @@ async function main() {
   document.getElementById('bulk-clear').addEventListener('click', () => { selected.clear(); renderSubjectsChecks(); });
   bulkForm.addEventListener('submit', submitBulk);
   document.getElementById('import-button').addEventListener('click', openImport);
+  document.getElementById('grid-button').addEventListener('click', openGrid);
   importForm.addEventListener('submit', checkFile);
   document.getElementById('only-problems').addEventListener('change', renderPreview);
   document.getElementById('choose-again').addEventListener('click', () => {

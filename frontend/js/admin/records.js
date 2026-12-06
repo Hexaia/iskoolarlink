@@ -7,9 +7,11 @@
 // Every check is done again by the server; this page only shows results.
 
 import { initPortal } from '/js/core/layout.js';
+import { renderStudentTabs } from '/js/admin/students-tabs.js';
 import { api } from '/js/core/api.js';
 import { showDialog, openStaticDialog } from '/js/core/dialog.js';
 import { showFieldErrors, clearFieldErrors, setBusy } from '/js/core/forms.js';
+import { createGrid, setupGridDialog, YEAR_CHOICES, matchYearLevel } from '/js/core/grid.js';
 
 const $ = (id) => document.getElementById(id);
 const PAGE_SIZE = 25;
@@ -20,9 +22,9 @@ const KIND = {
     hint: 'Continuing students and returnees sign up with a student number found here.',
     numberLabel: 'Student number',
     numberHint: 'Format 2026-00142. It can\'t be changed later.',
-    columnsHint: 'Columns: student_number, last_name, first_name, middle_name, birth_date, program, status.',
+    columnsHint: 'Columns: student_number, last_name, first_name, middle_name, birth_date, program, year_level, school_year_admitted, status. Year level is 1 to 6; school year admitted looks like 2023-2024 (both optional).',
     filters: [['', 'All statuses'], ['active', 'Active'], ['on_leave', 'On leave / not enrolled'], ['graduated', 'Graduated'], ['dismissed', 'Dismissed']],
-    heads: ['Student number', 'Name', 'Birth date', 'Program', 'Status', 'Account', ''],
+    heads: ['Student number', 'Name', 'Birth date', 'Program', 'Year', 'Status', 'Account', ''],
   },
   admissions: {
     title: 'admission record',
@@ -36,6 +38,7 @@ const KIND = {
 };
 const STATUS_LABEL = { active: 'Active', on_leave: 'On leave', graduated: 'Graduated', dismissed: 'Dismissed' };
 const STATUS_BADGE = { active: 'badge-approved', on_leave: 'badge-pending', graduated: 'badge-neutral', dismissed: 'badge-rejected' };
+const ORDINAL = ['', '1st', '2nd', '3rd', '4th', '5th', '6th'];
 const RESULT_LABEL = { passed: 'Passed', not_passed: 'Not passed' };
 const PREVIEW_LABEL = { new: 'New', update: 'Will update', unchanged: 'No change', error: 'Problem' };
 
@@ -57,6 +60,9 @@ function el(tag, className, text) {
 const formatDate = (ymd) => (ymd
   ? new Date(`${ymd}T00:00:00+08:00`).toLocaleDateString('en-PH', { timeZone: 'Asia/Manila', year: 'numeric', month: 'short', day: 'numeric' })
   : '—');
+// "3rd · AY 2023-2024", "3rd", "AY 2023-2024" or "—"
+const yearText = (r) => [r.yearLevel ? ORDINAL[r.yearLevel] : '', r.schoolYearAdmitted ? `AY ${r.schoolYearAdmitted}` : '']
+  .filter(Boolean).join(' · ') || '—';
 const fullName = (r) => `${r.lastName}, ${r.firstName}${r.middleName ? ` ${r.middleName}` : ''}`;
 
 async function showError(error, title = 'Something went wrong.') {
@@ -102,6 +108,7 @@ function renderRow(r) {
   cell(formatDate(r.birthDate), 'col-muted');
   cell(r.programCode || '—', 'col-muted');
   if (state.kind === 'students') {
+    cell(yearText(r), 'col-muted');
     const td = el('td');
     td.append(el('span', `badge ${STATUS_BADGE[r.status] || 'badge-neutral'}`, STATUS_LABEL[r.status] || r.status));
     tr.append(td);
@@ -213,8 +220,11 @@ function openRecord(record = null) {
     $('rec-middle').value = record.middleName || '';
     $('rec-birth').value = record.birthDate || '';
     $('rec-program').value = record.programCode || '';
-    if (state.kind === 'students') $('rec-status').value = record.status;
-    else {
+    if (state.kind === 'students') {
+      $('rec-status').value = record.status;
+      $('rec-level').value = record.yearLevel ? String(record.yearLevel) : '';
+      $('rec-admitted').value = record.schoolYearAdmitted || '';
+    } else {
       $('rec-result').value = record.examResult;
       $('rec-year').value = record.academicYear || '';
     }
@@ -232,8 +242,9 @@ $('record-form').addEventListener('submit', async (event) => {
     number: data.number, lastName: data.lastName, firstName: data.firstName, middleName: data.middleName,
     birthDate: data.birthDate, program: data.program,
   };
-  if (state.kind === 'students') body.status = data.status;
-  else Object.assign(body, { examResult: data.examResult, academicYear: data.academicYear });
+  if (state.kind === 'students') {
+    Object.assign(body, { status: data.status, yearLevel: data.yearLevel, schoolYearAdmitted: data.schoolYearAdmitted });
+  } else Object.assign(body, { examResult: data.examResult, academicYear: data.academicYear });
 
   const button = $('record-submit');
   setBusy(button, true, 'Saving...');
@@ -359,10 +370,75 @@ $('import-submit').addEventListener('click', async () => {
   }
 });
 
+// ---------------- type in a table (spreadsheet-like) ----------------
+// The table is checked and saved through the same preview/import as a
+// CSV file, so the rules are the same. One table per record type; what
+// was typed stays when the dialog is closed.
+const grids = {};
+let gridEditor = null;
+
+const NAME_COLUMNS = [
+  { key: 'lastName', heading: 'last_name', label: 'Last name', width: 150, field: 'name', aliases: ['surname', 'lastname'] },
+  { key: 'firstName', heading: 'first_name', label: 'First name', width: 150, field: 'name', aliases: ['given_name', 'firstname'] },
+  { key: 'middleName', heading: 'middle_name', label: 'Middle name', width: 130, field: 'name', aliases: ['middlename', 'mi'] },
+  { key: 'birthDate', heading: 'birth_date', label: 'Birth date', width: 120, placeholder: '2005-03-14', aliases: ['birthdate', 'birthday', 'date_of_birth', 'dob'] },
+];
+
+function gridColumns(kind) {
+  const programColumn = {
+    key: 'program', heading: 'program', label: 'Program', width: 110, aliases: ['program_code', 'course'],
+    options: [['', '—'], ...programs.map((p) => [p.code, p.code])],
+  };
+  if (kind === 'students') {
+    return [
+      { key: 'number', heading: 'student_number', label: 'Student number', width: 140, field: 'student-number', placeholder: '2026-00142', aliases: ['student_no', 'student_id'] },
+      ...NAME_COLUMNS,
+      programColumn,
+      { key: 'yearLevel', heading: 'year_level', label: 'Year level', width: 90, options: YEAR_CHOICES, match: matchYearLevel, aliases: ['year', 'yr'] },
+      { key: 'schoolYearAdmitted', heading: 'school_year_admitted', label: 'SY admitted', width: 120, placeholder: '2023-2024', aliases: ['sy_admitted', 'school_year', 'year_admitted'] },
+      {
+        key: 'status', heading: 'status', label: 'Status', width: 120, aliases: ['record_status'],
+        options: [['', '— (Active)'], ['active', 'Active'], ['on_leave', 'On leave'], ['graduated', 'Graduated'], ['dismissed', 'Dismissed']],
+      },
+    ];
+  }
+  return [
+    { key: 'number', heading: 'control_number', label: 'Control number', width: 150, field: 'id', aliases: ['control_no', 'admission_number'] },
+    ...NAME_COLUMNS,
+    programColumn,
+    { key: 'academicYear', heading: 'academic_year', label: 'Academic year', width: 120, placeholder: '2026-2027', aliases: ['school_year', 'ay'] },
+    {
+      key: 'examResult', heading: 'exam_result', label: 'Exam result', width: 120, aliases: ['result'],
+      options: [['', '—'], ['passed', 'Passed'], ['not_passed', 'Not passed']],
+    },
+  ];
+}
+
+function openGrid() {
+  const kind = state.kind;
+  if (!grids[kind]) {
+    grids[kind] = createGrid({ columns: gridColumns(kind), label: kind === 'students' ? 'Student records' : 'Admission records' });
+  }
+  if (!gridEditor) gridEditor = setupGridDialog($('grid-dialog'));
+  gridEditor.open({
+    grid: grids[kind],
+    title: kind === 'students' ? 'Type student records' : 'Type admission records',
+    hint: 'Type, or copy rows from Excel or Google Sheets and paste them here (Ctrl+V). A copied heading row is matched automatically. '
+      + 'Tab and Enter move between cells. Press Check to see problems before saving: nothing is saved until you press Save, '
+      + 'and a number that is already saved is updated, not duplicated.',
+    previewUrl: `/api/admin/records/${kind}/preview`,
+    importUrl: `/api/admin/records/${kind}/import`,
+    fileName: `typed-${kind}.csv`,
+    noun: KIND[kind].title,
+    onSaved: async () => { state.page = 1; await loadRecords(); },
+  });
+}
+
 // ---------------- start ----------------
 async function main() {
-    await initPortal({ role: 'admin', active: 'students' });
-    renderStudentTabs('records');
+  await initPortal({ role: 'admin', active: 'students' });
+  renderStudentTabs('records');
+
   try {
     const { departments } = await api.get('/api/admin/departments');
     programs = departments.flatMap((d) => d.programs || []).map((p) => ({ code: p.code, name: p.name }));
@@ -387,6 +463,7 @@ async function main() {
 
   $('add-button').addEventListener('click', () => openRecord());
   $('import-button').addEventListener('click', openImport);
+    $('grid-button').addEventListener('click', openGrid);
 
   selectTab('students');
   loadCounts();

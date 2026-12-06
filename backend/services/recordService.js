@@ -36,6 +36,11 @@ const KINDS = {
     columns: {
       number: { heading: 'student_number', aliases: ['student_number', 'student_no', 'student_id', 'studentnumber'], required: true },
       ...NAME_COLUMNS,
+      yearLevel: { heading: 'year_level', aliases: ['year_level', 'year', 'yr', 'yr_level', 'level'] },
+      schoolYearAdmitted: {
+        heading: 'school_year_admitted',
+        aliases: ['school_year_admitted', 'sy_admitted', 'ay_admitted', 'year_admitted', 'admitted', 'school_year', 'sy'],
+      },
       status: { heading: 'status', aliases: ['status', 'record_status'] },
     },
   },
@@ -66,6 +71,7 @@ function kindOf(kind) {
 const squash = (v) => String(v === null || v === undefined ? '' : v).trim().replace(/\s+/g, ' ');
 // Also drops invisible marks Excel or Notepad may add (e.g. a byte-order mark).
 const keyOf = (v) => squash(v).toLowerCase().replace(/[\s.\-/]+/g, '_').replace(/[^a-z0-9_]/g, '');
+
 const STATUS_WORDS = {
   active: 'active', enrolled: 'active',
   on_leave: 'on_leave', leave: 'on_leave', loa: 'on_leave', not_enrolled: 'on_leave', inactive: 'on_leave', returnee: 'on_leave',
@@ -76,6 +82,35 @@ const RESULT_WORDS = {
   passed: 'passed', pass: 'passed', p: 'passed', yes: 'passed', qualified: 'passed',
   not_passed: 'not_passed', failed: 'not_passed', fail: 'not_passed', f: 'not_passed', no: 'not_passed',
 };
+
+/**
+ * Year level: "3", "3rd", "3rd year", "third" → 3 (1 to 6). Blank → null.
+ * Returns undefined when it can't be read.
+ */
+const YEAR_WORDS = { first: 1, second: 2, third: 3, fourth: 4, fifth: 5, sixth: 6 };
+function parseYearLevel(value) {
+  const text = squash(value).toLowerCase().replace(/\s*(year|yr)\.?$/, '').trim();
+  if (!text) return null;
+  const word = YEAR_WORDS[text];
+  if (word) return word;
+  const m = text.match(/^([1-6])(st|nd|rd|th)?$/);
+  return m ? Number(m[1]) : undefined;
+}
+
+/**
+ * School year: "2023-2024", "2023-24", "2023 2024", "2023/2024" → "2023-2024".
+ * Blank → null. Returns undefined when it isn't two consecutive years.
+ */
+function parseSchoolYear(value) {
+  const text = squash(value).replace(/^(sy|ay)\s*/i, '');
+  if (!text) return null;
+  const m = text.match(/^(\d{4})\s*[-/–\s]\s*(\d{2}|\d{4})$/);
+  if (!m) return undefined;
+  const start = Number(m[1]);
+  const end = m[2].length === 2 ? Math.floor(start / 100) * 100 + Number(m[2]) : Number(m[2]);
+  if (end !== start + 1 || start < 1950 || start > new Date().getFullYear() + 1) return undefined;
+  return `${start}-${end}`;
+}
 
 /** "2005-03-14", "3/14/2005" or "03-14-2005" → "2005-03-14" (or null). */
 function parseDate(value) {
@@ -117,7 +152,8 @@ function checkRecord(kind, raw, programs) {
   const clean = {};
 
   // Student numbers typed as 202600142 become 2026-00142.
-  const number = kind === 'students' ? normalizeStudentNumber(raw.number) : squash(raw.number).toUpperCase();  if (kind === 'students') {
+  const number = kind === 'students' ? normalizeStudentNumber(raw.number) : squash(raw.number).toUpperCase();
+  if (kind === 'students') {
     if (!/^\d{4}-\d{5}$/.test(number)) errors.number = 'Student number must look like 2026-00142.';
   } else if (!/^[A-Z0-9][A-Z0-9-]{2,29}$/.test(number)) {
     errors.number = 'Control number: 3 to 30 letters, numbers or dashes.';
@@ -149,12 +185,22 @@ function checkRecord(kind, raw, programs) {
     const word = keyOf(raw.status);
     clean.status = word ? STATUS_WORDS[word] : 'active';
     if (!clean.status) errors.status = 'Status must be Active, On leave, Graduated or Dismissed.';
+
+    clean.yearLevel = parseYearLevel(raw.yearLevel);
+    if (clean.yearLevel === undefined) {
+      errors.yearLevel = 'Year level must be 1 to 6 (e.g. 3 or 3rd year).';
+      clean.yearLevel = null;
+    }
+    clean.schoolYearAdmitted = parseSchoolYear(raw.schoolYearAdmitted);
+    if (clean.schoolYearAdmitted === undefined) {
+      errors.schoolYearAdmitted = 'School year admitted must look like 2023-2024.';
+      clean.schoolYearAdmitted = null;
+    }
   } else {
-    const year = squash(raw.academicYear);
-    clean.academicYear = year || null;
-    if (year) {
-      const m = year.match(/^(\d{4})-(\d{4})$/);
-      if (!m || Number(m[2]) !== Number(m[1]) + 1) errors.academicYear = 'Academic year must look like 2026-2027.';
+    clean.academicYear = parseSchoolYear(raw.academicYear);
+    if (clean.academicYear === undefined) {
+      errors.academicYear = 'Academic year must look like 2026-2027.';
+      clean.academicYear = null;
     }
     clean.examResult = RESULT_WORDS[keyOf(raw.examResult)] || null;
     if (!clean.examResult) errors.examResult = 'Exam result must be Passed or Not passed.';
@@ -167,7 +213,11 @@ function sameAsSaved(kind, clean, saved) {
   const base = saved.last_name === clean.lastName && saved.first_name === clean.firstName
     && (saved.middle_name || null) === clean.middleName && saved.birth_date === clean.birthDate
     && (saved.program_id || null) === clean.programId;
-  if (kind === 'students') return base && saved.record_status === clean.status;
+  if (kind === 'students') {
+    return base && saved.record_status === clean.status
+      && (saved.year_level === null || saved.year_level === undefined ? null : Number(saved.year_level)) === clean.yearLevel
+      && (saved.school_year_admitted || null) === clean.schoolYearAdmitted;
+  }
   return base && (saved.academic_year || null) === clean.academicYear && saved.exam_result === clean.examResult;
 }
 
@@ -195,10 +245,11 @@ async function analyse(kind, csvText) {
     // Shows hidden characters as \uXXXX so a stray mark is easy to spot.
     const found = rows[0].map((h) => `"${squash(h).slice(0, 40).replace(/[^\x20-\x7E]/g,
       (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`)}"`).join(', ');
-    throw new AppError(400, `The file is missing these columns: ${missing.join(', ')}. The headings found were: ${found}. Download the template to see the headings.`);  }
+    throw new AppError(400, `The file is missing these columns: ${missing.join(', ')}. The headings found were: ${found}. Download the template to see the headings.`);
+  }
 
   const programs = await programLookup();
-  const extra = kind === 'students' ? 'record_status' : 'academic_year, exam_result';
+  const extra = kind === 'students' ? 'record_status, year_level, school_year_admitted' : 'academic_year, exam_result';
   const [saved] = await pool.query(
     `SELECT ${k.numberColumn}, last_name, first_name, middle_name, program_id, ${extra},
             DATE_FORMAT(birth_date, '%Y-%m-%d') AS birth_date
@@ -216,10 +267,11 @@ async function analyse(kind, csvText) {
     const name = [clean.lastName, clean.firstName].filter(Boolean).join(', ');
     const entry = { line, number: clean.number, name, clean };
 
+        // `fields`: which columns have the problem (the typing table marks those cells).
     if (Object.keys(errors).length) {
-      Object.assign(entry, { status: 'error', message: Object.values(errors).join(' ') });
+      Object.assign(entry, { status: 'error', message: Object.values(errors).join(' '), fields: Object.keys(errors) });
     } else if (firstLine.has(clean.number)) {
-      Object.assign(entry, { status: 'error', message: `Same number as row ${firstLine.get(clean.number)}.` });
+      Object.assign(entry, { status: 'error', message: `Same number as row ${firstLine.get(clean.number)}.`, fields: ['number'] });
     } else {
       firstLine.set(clean.number, line);
       const old = savedBy.get(clean.number);
@@ -245,13 +297,15 @@ async function saveOne(conn, kind, clean, adminUserId, source) {
   if (kind === 'students') {
     await conn.query(
       `INSERT INTO official_student_records
-         (student_number, last_name, first_name, middle_name, birth_date, program_id, record_status, source, created_by, updated_by)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+         (student_number, last_name, first_name, middle_name, birth_date, program_id, year_level, school_year_admitted,
+          record_status, source, created_by, updated_by)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
        ON DUPLICATE KEY UPDATE last_name = VALUES(last_name), first_name = VALUES(first_name),
          middle_name = VALUES(middle_name), birth_date = VALUES(birth_date), program_id = VALUES(program_id),
+         year_level = VALUES(year_level), school_year_admitted = VALUES(school_year_admitted),
          record_status = VALUES(record_status), updated_by = VALUES(updated_by)`,
       [clean.number, clean.lastName, clean.firstName, clean.middleName, clean.birthDate, clean.programId,
-        clean.status, source, adminUserId, adminUserId]
+        clean.yearLevel, clean.schoolYearAdmitted, clean.status, source, adminUserId, adminUserId]
     );
   } else {
     await conn.query(
@@ -299,7 +353,8 @@ function template(kind) {
 const STUDENT_SELECT = `
   SELECT r.id, r.student_number AS number, r.last_name AS lastName, r.first_name AS firstName,
          r.middle_name AS middleName, DATE_FORMAT(r.birth_date, '%Y-%m-%d') AS birthDate,
-         r.program_id AS programId, p.code AS programCode, r.record_status AS status, r.source, r.updated_at AS updatedAt,
+         r.program_id AS programId, p.code AS programCode, r.year_level AS yearLevel,
+         r.school_year_admitted AS schoolYearAdmitted, r.record_status AS status, r.source, r.updated_at AS updatedAt,
          EXISTS (SELECT 1 FROM students s WHERE s.student_number = r.student_number) AS hasAccount
     FROM official_student_records r
     LEFT JOIN programs p ON p.id = r.program_id`;
@@ -399,6 +454,8 @@ module.exports = {
   MAX_ROWS,
   checkRecord,
   parseDate,
+  parseYearLevel,
+  parseSchoolYear,
   preview,
   importCsv,
   template,

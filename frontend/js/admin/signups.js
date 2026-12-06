@@ -7,6 +7,7 @@
 // again by the server.
 
 import { initPortal } from '/js/core/layout.js';
+import { renderStudentTabs } from '/js/admin/students-tabs.js';
 import { api } from '/js/core/api.js';
 import { showDialog, openStaticDialog } from '/js/core/dialog.js';
 import { showFieldErrors, clearFieldErrors, setBusy } from '/js/core/forms.js';

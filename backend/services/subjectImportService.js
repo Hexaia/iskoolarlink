@@ -42,47 +42,53 @@ const squash = (v) => String(v === null || v === undefined ? '' : v).trim().repl
 const keyOf = (v) => squash(v).toLowerCase().replace(/[\s.\-/]+/g, '_').replace(/[^a-z0-9_]/g, '');
 const half = (n) => Number.isFinite(n) && n >= 0 && Number.isInteger(n * 2);
 
-/** Checks one row. Returns { clean, errors } like the Add subject form. */
+/**
+ * Checks one row. Returns { clean, errors, fields } like the Add subject form:
+ * `errors` are the messages, `fields` the columns they are about (the
+ * typing table marks those cells).
+ */
 function checkRow(raw, departments, programs) {
   const errors = [];
+  const fields = [];
+  const fail = (field, message) => { errors.push(message); fields.push(field); };
   const clean = {
     code: squash(raw.code).toUpperCase(),
     title: squash(raw.title),
     description: squash(raw.description) || null,
   };
-  if (!/^[A-Z0-9 -]{2,20}$/.test(clean.code)) errors.push('Code must be 2 to 20 letters, numbers, spaces or dashes.');
-  if (clean.title.length < 3 || clean.title.length > 150) errors.push('Title must be 3 to 150 characters.');
-  if (clean.description && clean.description.length > 1000) errors.push('Description is too long (1,000 characters at most).');
+  if (!/^[A-Z0-9 -]{2,20}$/.test(clean.code)) fail('code', 'Code must be 2 to 20 letters, numbers, spaces or dashes.');
+  if (clean.title.length < 3 || clean.title.length > 150) fail('title', 'Title must be 3 to 150 characters.');
+  if (clean.description && clean.description.length > 1000) fail('description', 'Description is too long (1,000 characters at most).');
 
   clean.lecUnits = Number(squash(raw.lecUnits) || 'x');
   clean.labUnits = squash(raw.labUnits) === '' ? 0 : Number(squash(raw.labUnits));
-  if (!half(clean.lecUnits)) errors.push('lec_units must be 0 or more, in half units (e.g. 2 or 2.5).');
-  else if (!half(clean.labUnits)) errors.push('lab_units must be 0 or more, in half units, or blank.');
+  if (!half(clean.lecUnits)) fail('lecUnits', 'lec_units must be 0 or more, in half units (e.g. 2 or 2.5).');
+  else if (!half(clean.labUnits)) fail('labUnits', 'lab_units must be 0 or more, in half units, or blank.');
   else {
     clean.units = clean.lecUnits + clean.labUnits;
-    if (clean.units < 0.5 || clean.units > 10) errors.push('lec_units + lab_units must be 0.5 to 10.');
+    if (clean.units < 0.5 || clean.units > 10) fail('lecUnits', 'lec_units + lab_units must be 0.5 to 10.');
   }
 
   const dept = departments.get(keyOf(raw.department));
-  if (!dept) errors.push(squash(raw.department) ? `Department "${squash(raw.department)}" was not found.` : 'Department is missing.');
+  if (!dept) fail('department', squash(raw.department) ? `Department "${squash(raw.department)}" was not found.` : 'Department is missing.');
   clean.departmentId = dept ? dept.id : null;
 
   clean.programId = null;
   const programText = squash(raw.program);
   if (programText && !['ge', 'general_education', 'none'].includes(keyOf(programText))) {
     const program = programs.get(keyOf(programText));
-    if (!program) errors.push(`Program "${programText}" was not found. Leave it blank for general education.`);
-    else if (dept && program.department_id !== dept.id) errors.push(`Program ${program.code} belongs to another department.`);
+    if (!program) fail('program', `Program "${programText}" was not found. Leave it blank for general education.`);
+    else if (dept && program.department_id !== dept.id) fail('program', `Program ${program.code} belongs to another department.`);
     else clean.programId = program.id;
   }
 
   clean.yearLevel = Number(squash(raw.yearLevel).replace(/(st|nd|rd|th)(_?year)?$/i, ''));
-  if (!(Number.isInteger(clean.yearLevel) && clean.yearLevel >= 1 && clean.yearLevel <= 6)) errors.push('year_level must be 1 to 6.');
+  if (!(Number.isInteger(clean.yearLevel) && clean.yearLevel >= 1 && clean.yearLevel <= 6)) fail('yearLevel', 'year_level must be 1 to 6.');
 
   clean.semester = SEMESTER_WORDS[keyOf(raw.semester)] || null;
-  if (!clean.semester) errors.push('semester must be first, second or midyear (1, 2 or summer also work).');
+  if (!clean.semester) fail('semester', 'semester must be first, second or midyear (1, 2 or summer also work).');
 
-  return { clean, errors };
+  return { clean, errors, fields };
 }
 
 /** Reads the CSV and compares every row with the saved subjects. */
@@ -121,16 +127,20 @@ async function analyse(csvText) {
     const line = i + 2; // as Excel numbers it (row 1 = headings)
     const raw = {};
     for (const [field, index] of Object.entries(position)) raw[field] = cells[index];
-    const { clean, errors } = checkRow(raw, departments, programs);
+    const { clean, errors, fields } = checkRow(raw, departments, programs);
     const entry = { line, code: clean.code, title: clean.title, clean };
 
-    if (!errors.length && firstLine.has(clean.code)) errors.push(`Same code as row ${firstLine.get(clean.code)}.`);
+    if (!errors.length && firstLine.has(clean.code)) {
+      errors.push(`Same code as row ${firstLine.get(clean.code)}.`);
+      fields.push('code');
+    }
     const old = savedBy.get(clean.code);
     if (!errors.length && old && Number(old.class_count) > 0 && clean.units !== Number(old.units)) {
       errors.push(`Already used by a class, so the total must stay ${Number(old.units)} units.`);
+      fields.push('lecUnits', 'labUnits');
     }
     if (errors.length) {
-      Object.assign(entry, { status: 'error', message: errors.join(' ') });
+      Object.assign(entry, { status: 'error', message: errors.join(' '), fields });
       result.push(entry);
       return;
     }

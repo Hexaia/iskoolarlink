@@ -233,12 +233,14 @@ async function approveIn(conn, id, adminUserId, req, { bulk = false, proofChecke
   if (emailTaken) throw new AppError(409, 'Another account now uses this email.');
 
   const freshman = row.request_type === 'freshman';
-  // Program and department from the record, when known.
+    // Program, department and year level from the record, when known.
+  // Freshmen start at year 1.
   let programId = null;
+  let yearLevel = freshman ? 1 : null;
   if (row.official_record_id) {
-    [[{ program_id: programId }]] = await conn.query('SELECT program_id FROM official_student_records WHERE id = ?', [row.official_record_id]);
-  } else if (row.admission_record_id) {
-    [[{ program_id: programId }]] = await conn.query('SELECT program_id FROM admission_records WHERE id = ?', [row.admission_record_id]);
+    [[{ program_id: programId, year_level: yearLevel }]] = await conn.query(
+      'SELECT program_id, year_level FROM official_student_records WHERE id = ?', [row.official_record_id]
+    );
   }
   let departmentId = null;
   if (programId) [[{ department_id: departmentId }]] = await conn.query('SELECT department_id FROM programs WHERE id = ?', [programId]);
@@ -259,9 +261,10 @@ async function approveIn(conn, id, adminUserId, req, { bulk = false, proofChecke
     );
     await conn.query(
       `UPDATE students SET is_archived = 0, archived_at = NULL, archived_by = NULL,
-              first_name = ?, middle_name = ?, last_name = ?, birth_date = ?
+        first_name = ?, middle_name = ?, last_name = ?, birth_date = ?,
+        year_level = COALESCE(?, year_level)
         WHERE user_id = ?`,
-      [row.first_name, row.middle_name, row.last_name, row.birth_date, userId]
+      [row.first_name, row.middle_name, row.last_name, row.birth_date, yearLevel, userId]
     );
   } else {
     const [[numberTaken]] = await conn.query(
@@ -277,10 +280,10 @@ async function approveIn(conn, id, adminUserId, req, { bulk = false, proofChecke
     userId = user.insertId;
     await conn.query(
       `INSERT INTO students (user_id, student_number, admission_number, classification, first_name, middle_name,
-                             last_name, birth_date, department_id, program_id, student_type)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+                  last_name, birth_date, department_id, program_id, year_level, student_type)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [userId, freshman ? null : row.id_number, freshman ? row.id_number : null, freshman ? 'applicant' : 'student',
-        row.first_name, row.middle_name, row.last_name, row.birth_date, departmentId, programId,
+        row.first_name, row.middle_name, row.last_name, row.birth_date, departmentId, programId, yearLevel,
         freshman ? 'new' : 'continuing']
     );
   }

@@ -32,6 +32,7 @@
               <p class="page-subtitle">The Registrar's student and admission lists. Student sign-ups are checked against these records.</p>
             </div>
             <div class="records-head-actions">
+              <button type="button" class="btn btn-secondary" id="grid-button">Type in a table</button>
               <button type="button" class="btn btn-secondary" id="import-button">Import CSV</button>
               <button type="button" class="btn btn-primary" id="add-button">+ Add record</button>
             </div>
@@ -131,7 +132,29 @@
       </div>
     </div>
   </dialog>
-
+    <!-- ============ TYPE IN A TABLE (spreadsheet-like) ============ -->
+  <dialog class="dialog grid-dialog" id="grid-dialog" aria-labelledby="grid-title">
+    <div class="dialog-header">
+      <h2 class="dialog-title" id="grid-title" data-grid-title>Type in a table</h2>
+      <button type="button" class="dialog-close" data-dialog-close aria-label="Close">×</button>
+    </div>
+    <div class="dialog-body">
+      <p class="grid-steps" data-grid-hint></p>
+      <div class="grid-toolbar">
+        <button type="button" class="btn btn-secondary" data-grid-add>+ Add 10 rows</button>
+        <button type="button" class="btn btn-secondary" data-grid-clear>Clear table</button>
+        <ul class="grid-totals" data-grid-totals aria-label="Check results"></ul>
+      </div>
+      <p class="grid-message" data-grid-message role="status"></p>
+      <div class="grid-wrap" data-grid-holder></div>
+    </div>
+    <div class="dialog-actions">
+      <button type="button" class="btn btn-secondary" data-dialog-close>Close</button>
+      <span class="grid-actions-spacer"></span>
+      <button type="button" class="btn btn-secondary" data-grid-check>Check</button>
+      <button type="button" class="btn btn-primary" data-grid-save disabled>Save</button>
+    </div>
+  </dialog>
   <!-- ============ ADD / EDIT ONE RECORD ============ -->
   <dialog class="dialog dialog-wide" id="record-dialog" aria-labelledby="record-title">
     <div class="dialog-header">
@@ -195,6 +218,26 @@
               <option value="not_passed">Not passed</option>
             </select>
             <p class="field-error" id="examResult-error"></p>
+          </div>
+        </div>
+                <div class="field-row" data-for="students">
+          <div class="field">
+            <label class="label" for="rec-level">Year level <span class="optional">(optional)</span></label>
+            <select class="input" id="rec-level" name="yearLevel" aria-describedby="yearLevel-error">
+              <option value="">Not specified</option>
+              <option value="1">1st year</option>
+              <option value="2">2nd year</option>
+              <option value="3">3rd year</option>
+              <option value="4">4th year</option>
+              <option value="5">5th year</option>
+              <option value="6">6th year</option>
+            </select>
+            <p class="field-error" id="yearLevel-error"></p>
+          </div>
+          <div class="field">
+            <label class="label" for="rec-admitted">School year admitted <span class="optional">(optional)</span></label>
+            <input class="input" id="rec-admitted" name="schoolYearAdmitted" maxlength="12" placeholder="2023-2024" autocomplete="off" aria-describedby="schoolYearAdmitted-error">
+            <p class="field-error" id="schoolYearAdmitted-error"></p>
           </div>
         </div>
         <div class="field" data-for="admissions" hidden>
