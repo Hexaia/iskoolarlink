@@ -27,7 +27,7 @@ async function release(req, res) {
   res.json({ ok: true, ...result });
 }
 
-/** POST /api/admin/grades/:gradeId/correct  { percentage | specialStatus, reason } */
+/** POST /api/admin/grades/:gradeId/correct  { grade | specialStatus, reason } */
 async function correct(req, res) {
   const result = await gradeService.correctGrade(Number(req.params.gradeId), req.body, req.user.id, req);
   res.json({ ok: true, ...result });

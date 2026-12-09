@@ -1,9 +1,9 @@
 // backend/services/gradeService.js
 // Grade encoding (administrator):
-//   1. Encode a final percentage (or INC / DRP) for each student in a class.
-//      The numerical grade comes from the ACTIVE CvSU transmutation table:
-//      the band with the highest min_percentage <= the percentage
-//      (so 96.65 -> 1.25, because the 1.00 band starts at 96.70).
+//   1. Encode the final grade itself (1.00, 1.25 ... 5.00) or INC / DRP for
+//      each student in a class (revision 10: no percentage conversion).
+//      Only the grades listed in the ACTIVE CvSU grade table are accepted.
+//      Grades encoded before revision 10 keep their old percentage.
 //   2. Drafts can be changed freely; students never see them.
 //   3. "Release" makes every draft of the class official and notifies the
 //      students. Released grades are read-only...
@@ -36,6 +36,8 @@ async function getScale(db = pool) {
     ranges: ranges.map((r) => ({
       minPercentage: Number(r.minPercentage), maxPercentage: Number(r.maxPercentage), grade: Number(r.grade),
     })),
+    // The grades that may be encoded, lowest (best) first: 1, 1.25 ... 5.
+    grades: [...new Set(ranges.map((r) => Number(r.grade)))].sort((a, b) => a - b),
     specials,
   };
 }
@@ -47,11 +49,29 @@ function transmute(percentage, ranges) {
   return band.grade;
 }
 
+/**
+ * A typed grade -> its number, if it is one of the scale's grades.
+ * Accepts "1.25", "1.5", "2" (any of them as text or number).
+ * Throws a 400 error naming the valid grades otherwise.
+ */
+function checkGrade(value, scale, field = 'grade') {
+  const text = String(value).trim();
+  const number = /^\d(\.\d{1,2})?$/.test(text) ? Number(text) : NaN;
+  if (!scale.grades.includes(number)) {
+    const list = scale.grades.map((g) => g.toFixed(2)).join(', ');
+    throw new AppError(400, `${text} is not a valid grade. Use ${list}, INC or DRP.`, { [field]: 'Not a valid grade.' });
+  }
+  return number;
+}
+
 /** "Passed" / "Failed" / the special status label, for display. */
 function remarkFor(grade) {
   if (grade.specialStatus) return grade.specialStatus === 'INC' ? 'Incomplete' : 'Dropped';
   if (grade.numericalGrade === null || grade.numericalGrade === undefined) return '';
-  return Number(grade.numericalGrade) <= 3 ? 'Passed' : 'Failed';
+  const value = Number(grade.numericalGrade);
+  if (value <= 3) return 'Passed';
+  if (value === 4) return 'Incomplete'; // CvSU: 4.00 = INC
+  return 'Failed';
 }
 
 // ---------------- class list ----------------
@@ -212,8 +232,8 @@ async function lockEntry(conn, classId, enrollmentSubjectId) {
 }
 
 /**
- * Saves draft grades. Each entry is { enrollmentSubjectId, percentage, specialStatus }:
- *   - percentage (0-100, two decimals) for an ordinary grade, or
+ * Saves draft grades. Each entry is { enrollmentSubjectId, grade, specialStatus }:
+ *   - grade, one of the scale's grades (e.g. "1.25"), for an ordinary grade, or
  *   - specialStatus 'INC' / 'DRP', or
  *   - both empty to remove a draft.
  * Released grades are never changed here (use correctGrade).
@@ -233,20 +253,29 @@ async function saveDrafts(classId, entries, adminUserId, req) {
         'SELECT id, percentage, numerical_grade, special_status, release_status FROM grades WHERE enrollment_subject_id = ? FOR UPDATE',
         [row.id]
       );
-      const hasPercentage = entry.percentage !== null && entry.percentage !== undefined && entry.percentage !== '';
       const special = entry.specialStatus || null;
+      const hasGrade = !special && entry.grade !== null && entry.grade !== undefined && entry.grade !== '';
+      let numerical = null;
+      if (hasGrade) {
+        try {
+          numerical = checkGrade(entry.grade, scale);
+        } catch {
+          details[`entries[${index}]`] = 'Not a valid grade.';
+          continue;
+        }
+      }
 
       if (existing && existing.release_status === 'released') {
         // Only flag it if the admin actually tried to change it.
-        const samePct = hasPercentage && Number(existing.percentage) === Number(entry.percentage);
+        const sameGrade = hasGrade && Number(existing.numerical_grade) === numerical && !existing.special_status;
         const sameSpecial = special && existing.special_status === special;
-        if (!samePct && !sameSpecial) {
+        if (!sameGrade && !sameSpecial) {
           details[`entries[${index}]`] = 'This grade is released. Use “Correct” to change it.';
         }
         continue;
       }
 
-      if (!hasPercentage && !special) {
+      if (!hasGrade && !special) {
         if (existing) {
           // A draft was never official, so it can be removed with its history.
           await conn.query('DELETE FROM grade_change_log WHERE grade_id = ?', [existing.id]);
@@ -256,44 +285,44 @@ async function saveDrafts(classId, entries, adminUserId, req) {
         continue;
       }
 
-      const percentage = hasPercentage ? Number(entry.percentage) : null;
-      const numerical = hasPercentage && !special ? transmute(percentage, scale.ranges) : null;
-      const finalPct = special ? null : percentage;
-
       if (!existing) {
         const [result] = await conn.query(
           `INSERT INTO grades (enrollment_subject_id, student_id, subject_id, term_id, units, percentage,
                                numerical_grade, special_status, scale_id, encoded_by, last_updated_by)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-          [row.id, row.student_id, row.subject_id, row.term_id, row.units, finalPct,
+           VALUES (?, ?, ?, ?, ?, NULL, ?, ?, ?, ?, ?)`,
+          [row.id, row.student_id, row.subject_id, row.term_id, row.units,
             numerical, special, scale.id, adminUserId, adminUserId]
         );
         await conn.query(
-          `INSERT INTO grade_change_log (grade_id, action, new_percentage, new_numerical_grade, new_special_status, changed_by)
-           VALUES (?, 'encoded', ?, ?, ?, ?)`,
-          [result.insertId, finalPct, numerical, special, adminUserId]
+          `INSERT INTO grade_change_log (grade_id, action, new_numerical_grade, new_special_status, changed_by)
+           VALUES (?, 'encoded', ?, ?, ?)`,
+          [result.insertId, numerical, special, adminUserId]
         );
         saved += 1;
       } else {
-        const unchanged = String(existing.percentage ?? '') === String(finalPct === null ? '' : finalPct.toFixed(2))
-          && (existing.special_status || null) === special;
+        const oldGrade = existing.numerical_grade === null ? null : Number(existing.numerical_grade);
+        const unchanged = oldGrade === numerical && (existing.special_status || null) === special;
         if (unchanged) continue;
         await conn.query(
-          `UPDATE grades SET percentage = ?, numerical_grade = ?, special_status = ?, scale_id = ?, last_updated_by = ?
+          `UPDATE grades SET percentage = NULL, numerical_grade = ?, special_status = ?, scale_id = ?, last_updated_by = ?
             WHERE id = ?`,
-          [finalPct, numerical, special, scale.id, adminUserId, existing.id]
+          [numerical, special, scale.id, adminUserId, existing.id]
         );
         await conn.query(
           `INSERT INTO grade_change_log (grade_id, action, old_percentage, new_percentage, old_numerical_grade,
                                          new_numerical_grade, old_special_status, new_special_status, changed_by)
-           VALUES (?, 'updated', ?, ?, ?, ?, ?, ?, ?)`,
-          [existing.id, existing.percentage, finalPct, existing.numerical_grade, numerical,
+           VALUES (?, 'updated', ?, NULL, ?, ?, ?, ?, ?)`,
+          [existing.id, existing.percentage, existing.numerical_grade, numerical,
             existing.special_status, special, adminUserId]
         );
         saved += 1;
       }
     }
 
+    if (Object.values(details).includes('Not a valid grade.')) {
+      const list = scale.grades.map((g) => g.toFixed(2)).join(', ');
+      throw new AppError(400, `Some grades are not valid. Use ${list}, INC or DRP.`, details);
+    }
     if (Object.keys(details).length) {
       throw new AppError(409, 'Some grades are already released and were not changed. Use “Correct” for those.', details);
     }
@@ -390,7 +419,7 @@ async function releaseClass(classId, adminUserId, req) {
 }
 
 /** Changes a RELEASED grade. A reason is required and kept forever. */
-async function correctGrade(gradeId, { percentage, specialStatus, reason }, adminUserId, req) {
+async function correctGrade(gradeId, { grade: typed, specialStatus, reason }, adminUserId, req) {
   return withTransaction(async (conn) => {
     const [[grade]] = await conn.query(
       `SELECT g.id, g.percentage, g.numerical_grade, g.special_status, g.release_status,
@@ -410,33 +439,40 @@ async function correctGrade(gradeId, { percentage, specialStatus, reason }, admi
 
     const scale = await getScale(conn);
     const special = specialStatus || null;
-    const finalPct = special ? null : Number(percentage);
-    const numerical = special ? null : transmute(finalPct, scale.ranges);
-    const unchanged = (grade.special_status || null) === special
-      && (special || Number(grade.percentage) === finalPct);
+    const numerical = special ? null : checkGrade(typed, scale);
+    const oldGrade = grade.numerical_grade === null ? null : Number(grade.numerical_grade);
+    const unchanged = (grade.special_status || null) === special && (special || oldGrade === numerical);
     if (unchanged) {
       throw new AppError(400, 'The corrected grade is the same as the current one.', {
-        percentage: 'Enter a different grade.',
+        grade: 'Enter a different grade.',
       });
     }
 
     await conn.query(
-      `UPDATE grades SET percentage = ?, numerical_grade = ?, special_status = ?, scale_id = ?, last_updated_by = ?
+      `UPDATE grades SET percentage = NULL, numerical_grade = ?, special_status = ?, scale_id = ?, last_updated_by = ?
         WHERE id = ?`,
-      [finalPct, numerical, special, scale.id, adminUserId, gradeId]
+      [numerical, special, scale.id, adminUserId, gradeId]
     );
     await conn.query(
       `INSERT INTO grade_change_log (grade_id, action, old_percentage, new_percentage, old_numerical_grade,
                                      new_numerical_grade, old_special_status, new_special_status, reason, changed_by)
-       VALUES (?, 'corrected', ?, ?, ?, ?, ?, ?, ?, ?)`,
-      [gradeId, grade.percentage, finalPct, grade.numerical_grade, numerical,
+       VALUES (?, 'corrected', ?, NULL, ?, ?, ?, ?, ?, ?)`,
+      [gradeId, grade.percentage, grade.numerical_grade, numerical,
         grade.special_status, special, reason, adminUserId]
     );
     await logAudit(
       {
         actorUserId: adminUserId, action: 'grades.corrected', entityType: 'grade', entityId: gradeId,
         summary: `Corrected a released grade in ${grade.subjectCode}`,
-        details: { classId: grade.classId, reason },
+        details: {
+          classId: grade.classId,
+          reason,
+          changes: [{
+            label: `${grade.subjectCode} final grade`,
+            before: grade.special_status || (oldGrade === null ? '' : oldGrade.toFixed(2)),
+            after: special || numerical.toFixed(2),
+          }],
+        },
         req,
       },
       conn
@@ -491,7 +527,8 @@ async function computeGwa(studentId, termId, db = pool) {
   if (!units) return null;
   return { gwa: Number(row.weighted) / units, units };
 }
+
 module.exports = {
-  getScale, transmute, remarkFor, listClasses, getClass, saveDrafts, releaseClass,
+  getScale, transmute, checkGrade, remarkFor, listClasses, getClass, saveDrafts, releaseClass,
   correctGrade, getGradeHistory, computeGwa,
 };

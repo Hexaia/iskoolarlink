@@ -65,7 +65,11 @@
           <form class="card dash-card" id="sheet-form" novalidate aria-labelledby="sheet-heading">
             <div class="queue-head">
               <h2 class="dash-card-title" id="sheet-heading">Final grades</h2>
-              <p class="dash-muted grade-hint">Type a percentage, or choose INC or DRP. Clear a draft to remove it.</p>
+              <p class="dash-muted grade-hint" id="grade-hint">Type the grade or its shortcut: 1 = 1.00, 11 = 1.25, 12 = 1.50, 13 = 1.75 … i = INC, d = DRP. Enter or ↓ goes to the next student. Clear a draft to remove it.</p>
+              <div class="grade-tools">
+                <button type="button" class="btn btn-secondary" id="template-button">Download template</button>
+                <button type="button" class="btn btn-secondary" id="import-button">Import CSV</button>
+              </div>
             </div>
             <div class="table-wrap">
               <table class="data-table accounts-table grade-sheet">
@@ -73,8 +77,6 @@
                   <tr>
                     <th scope="col">Student ID</th>
                     <th scope="col">Name</th>
-                    <th scope="col">Percentage</th>
-                    <th scope="col">Special</th>
                     <th scope="col">Grade</th>
                     <th scope="col">Remarks</th>
                     <th scope="col">Status</th>
@@ -93,12 +95,12 @@
             </div>
           </form>
 
-          <!-- Transmutation table -->
+          <!-- Valid grades and their shortcuts -->
           <details class="card dash-card grade-scale">
-            <summary class="dash-card-title" id="scale-title">CvSU transmutation table</summary>
+            <summary class="dash-card-title" id="scale-title">Valid grades and shortcuts</summary>
             <div class="table-wrap">
               <table class="data-table scale-table">
-                <thead><tr><th scope="col">Percentage</th><th scope="col">Grade</th></tr></thead>
+                <thead><tr><th scope="col">Grade</th><th scope="col">Type</th><th scope="col">Remark</th></tr></thead>
                 <tbody id="scale-rows"></tbody>
               </table>
             </div>
@@ -118,21 +120,13 @@
     <form id="correct-form" novalidate>
       <div class="dialog-body">
         <p class="dialog-text" id="correct-text"></p>
-        <div class="field-row">
-          <div class="field">
-            <label class="label" for="correct-percentage">New percentage</label>
-            <input class="input" id="correct-percentage" name="percentage" type="number" min="0" max="100" step="0.01"
-                   inputmode="decimal" aria-describedby="percentage-error correct-preview">
-            <p class="field-hint" id="correct-preview"></p>
-            <p class="field-error" id="percentage-error"></p>
-          </div>
-          <div class="field">
-            <label class="label" for="correct-special">Or special status</label>
-            <select class="input" id="correct-special" name="specialStatus" aria-describedby="specialStatus-error">
-              <option value="">None</option>
-            </select>
-            <p class="field-error" id="specialStatus-error"></p>
-          </div>
+        <div class="field">
+          <label class="label" for="correct-grade">New grade</label>
+          <input class="input grade-correct-input" id="correct-grade" name="grade" type="text" inputmode="decimal"
+                 maxlength="4" autocomplete="off" spellcheck="false" placeholder="e.g. 1.25 or INC"
+                 aria-describedby="correct-preview grade-error">
+          <p class="field-hint" id="correct-preview"></p>
+          <p class="field-error" id="grade-error"></p>
         </div>
         <div class="field">
           <label class="label" for="correct-reason">Reason for the correction</label>
@@ -147,6 +141,53 @@
         <button type="submit" class="btn btn-primary" id="correct-submit">Save correction</button>
       </div>
     </form>
+  </dialog>
+
+  <!-- ============ IMPORT GRADES FROM A CSV FILE ============ -->
+  <dialog class="dialog grade-import-dialog" id="import-dialog" aria-labelledby="import-title">
+    <div class="dialog-header">
+      <h2 class="dialog-title" id="import-title">Import grades</h2>
+      <button type="button" class="dialog-close" data-dialog-close aria-label="Close">×</button>
+    </div>
+
+    <!-- Step 1: choose the file -->
+    <form id="import-form" novalidate>
+      <div class="dialog-body">
+        <ol class="grade-import-steps">
+          <li><strong>Download template</strong> on the grade sheet. It lists this class's students.</li>
+          <li>Fill the <strong>grade</strong> column with full grades: 1.00, 1.25 … 5.00, INC or DRP. Leave a row blank to skip it.</li>
+          <li>In Excel: <strong>Save As → CSV UTF-8</strong>. Then choose the file below.</li>
+        </ol>
+        <div class="field">
+          <label class="label" for="import-file">CSV file</label>
+          <input class="input" id="import-file" name="file" type="file" accept=".csv,text/csv" aria-describedby="file-error">
+          <p class="field-error" id="file-error"></p>
+        </div>
+      </div>
+      <div class="dialog-actions">
+        <button type="button" class="btn btn-secondary" data-dialog-close>Cancel</button>
+        <button type="submit" class="btn btn-primary" id="check-button">Check file</button>
+      </div>
+    </form>
+
+    <!-- Step 2: what the file contains -->
+    <div id="import-preview" hidden>
+      <div class="dialog-body">
+        <p class="dialog-text" id="import-file-name"></p>
+        <ul class="grade-import-totals" id="import-totals"></ul>
+        <div class="table-wrap grade-import-wrap" tabindex="0" role="region" aria-label="Rows of the file">
+          <table class="data-table grade-import-table">
+            <thead><tr><th scope="col">Row</th><th scope="col">Student</th><th scope="col">Grade</th><th scope="col">Result</th></tr></thead>
+            <tbody id="import-rows"></tbody>
+          </table>
+        </div>
+        <p class="field-hint">Nothing is saved yet. The grades go into the sheet; check them, then press <strong>Save drafts</strong>.</p>
+      </div>
+      <div class="dialog-actions">
+        <button type="button" class="btn btn-secondary" id="import-back">Choose another file</button>
+        <button type="button" class="btn btn-primary" id="import-apply">Put into the sheet</button>
+      </div>
+    </div>
   </dialog>
 
   <!-- ============ GRADE HISTORY ============ -->

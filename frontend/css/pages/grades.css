@@ -13,11 +13,35 @@
 .grade-stat-text { font-size: 1.35rem; }
 .grade-stat-note { margin-top: 6px; font-size: var(--text-xs); }
 .grade-hint { font-size: var(--text-xs); }
+#sheet-form .queue-head { flex-wrap: wrap; align-items: center; gap: 10px 24px; }
+#sheet-form .queue-head .dash-card-title { white-space: nowrap; }
+#sheet-form .grade-hint { flex: 1 1 320px; }
+.grade-tools { display: flex; gap: 8px; margin-left: auto; }
+.grade-tools .btn { min-height: 38px; padding: 6px 14px; font-size: var(--text-sm); }
+.grade-imported td { background: #fffbea; }
 .grade-nowrap { white-space: nowrap; }
 
 .grade-sheet .input { min-height: 38px; padding: 6px 10px; font-size: var(--text-sm); }
-.grade-pct { width: 96px; }
-.grade-special { width: 84px; }
+.grade-input { width: 84px; font-variant-numeric: tabular-nums; font-weight: 600; text-transform: uppercase; }
+.grade-input[aria-invalid='true'] { border-color: var(--danger); background: var(--danger-bg); }
+.grade-cell { white-space: nowrap; }
+.grade-preview { margin-left: 8px; color: var(--green-600); font-size: var(--text-xs); font-weight: 600; }
+.grade-remark.is-invalid { color: var(--danger); font-weight: 500; }
+.grade-correct-input { max-width: 180px; text-transform: uppercase; }
+.grade-input::placeholder,
+.grade-correct-input::placeholder { text-transform: none; }
+.scale-table kbd {
+  display: inline-block;
+  min-width: 26px;
+  padding: 1px 6px;
+  border: 1px solid var(--border-strong);
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  background: var(--surface);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: var(--text-xs);
+  text-align: center;
+}
 .grade-sheet .input:disabled { background: var(--green-50); color: var(--text-muted); }
 .grade-value { min-width: 56px; color: var(--green-900); font-weight: 700; }
 .grade-remark { min-width: 96px; }
@@ -29,7 +53,7 @@
 .grade-actions p { margin-right: auto; font-size: var(--text-sm); }
 .grade-actions .btn { min-width: 160px; }
 
-/* Transmutation table */
+/* Valid grades and shortcuts card */
 .grade-scale summary { cursor: pointer; }
 .grade-scale .table-wrap { max-width: 420px; margin-top: 14px; }
 .scale-table td, .scale-table th { padding: 6px 10px; font-size: var(--text-sm); }
@@ -49,3 +73,20 @@
   .grade-actions .btn { flex: 1 1 100%; }
   .grade-actions p { flex: 1 1 100%; }
 }
+
+/* ---------- Import grades from a CSV file (10D) ---------- */
+.dialog.grade-import-dialog { width: min(720px, calc(100vw - 32px)); }
+.grade-import-steps { margin: 0 0 6px; padding-left: 20px; font-size: var(--text-sm); color: var(--text-muted); }
+.grade-import-steps li + li { margin-top: 4px; }
+.grade-import-totals { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 10px 0 12px; padding: 0; list-style: none; font-size: var(--text-sm); font-weight: 600; }
+.grade-import-totals .is-ready { color: var(--green-600); }
+.grade-import-totals .is-skipped { color: var(--badge-pending-text); }
+.grade-import-totals .is-problem { color: var(--danger); }
+.grade-import-wrap { max-height: 46vh; overflow-y: auto; border: 1px solid var(--border); border-radius: var(--radius-sm); }
+.grade-import-table th, .grade-import-table td { padding: 8px 12px; white-space: normal; }
+.grade-import-table thead th { position: sticky; top: 0; background: var(--green-50); }
+.grade-import-table td { border-top: 1px solid var(--border); }
+.import-result { font-weight: 600; }
+.import-result[data-kind='ready'] { color: var(--green-600); }
+.import-result[data-kind='skipped'] { color: var(--badge-pending-text); }
+.import-result[data-kind='problem'] { color: var(--danger); }

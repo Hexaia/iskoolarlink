@@ -15,8 +15,8 @@ const SPECIALS = ['INC', 'DRP'];
 const classIdRule = param('classId').isInt({ min: 1 }).withMessage('Invalid class.');
 const gradeIdRule = param('gradeId').isInt({ min: 1 }).withMessage('Invalid grade.');
 
-/** A percentage: 0 to 100 with at most two decimals, e.g. 87.5 or 96.65. */
-const isPercentage = (v) => /^\d{1,3}(\.\d{1,2})?$/.test(String(v)) && Number(v) >= 0 && Number(v) <= 100;
+/** Looks like a grade, e.g. 1, 1.5 or 1.25 (the service checks it is in the CvSU table). */
+const looksLikeGrade = (v) => /^\d(\.\d{1,2})?$/.test(String(v).trim());
 
 router.get(
   '/classes',
@@ -33,9 +33,9 @@ router.put(
     body('entries').isArray({ min: 1, max: 300 }).withMessage('Nothing to save.'),
     body('entries.*.enrollmentSubjectId').isInt({ min: 1 }).withMessage('Invalid student.').toInt(),
     body('entries.*.specialStatus').optional({ values: 'falsy' }).isIn(SPECIALS).withMessage('Choose INC or DRP.'),
-    body('entries.*.percentage').optional({ values: 'null' })
-      .custom((v) => v === '' || isPercentage(v))
-      .withMessage('Enter 0 to 100, with up to two decimals.'),
+    body('entries.*.grade').optional({ values: 'null' })
+      .custom((v) => v === '' || looksLikeGrade(v))
+      .withMessage('Enter a grade such as 1.25, or choose INC or DRP.'),
   ]),
   gradeController.saveDrafts
 );
@@ -47,9 +47,9 @@ router.post(
   validate([
     gradeIdRule,
     body('specialStatus').optional({ values: 'falsy' }).isIn(SPECIALS).withMessage('Choose INC or DRP.'),
-    body('percentage')
-      .custom((v, { req }) => Boolean(req.body.specialStatus) || isPercentage(v))
-      .withMessage('Enter 0 to 100, with up to two decimals.'),
+    body('grade')
+      .custom((v, { req }) => Boolean(req.body.specialStatus) || looksLikeGrade(v ?? ''))
+      .withMessage('Enter a grade such as 1.25, or choose INC or DRP.'),
     body('reason').isString().withMessage('Give the reason for the correction.').trim()
       .isLength({ min: 10 }).withMessage('Give the reason for the correction (at least 10 characters).')
       .isLength({ max: 1000 }).withMessage('Keep the reason under 1000 characters.'),

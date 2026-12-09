@@ -718,7 +718,8 @@ CREATE TABLE grade_releases (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- One final grade per registered subject.
---   Ordinary grade : percentage + numerical_grade filled, special_status NULL
+--   Ordinary grade : numerical_grade filled (typed directly since migration 011;
+--                    older grades also keep the percentage), special_status NULL
 --   INC / Dropped  : special_status filled, numerical_grade NULL
 -- student_id, subject_id, term_id and units are copied in so the record
 -- reads on its own and the GWA uses the units that applied at the time.
@@ -757,7 +758,7 @@ CREATE TABLE grades (
   CONSTRAINT fk_grades_releaser   FOREIGN KEY (released_by)    REFERENCES users (id),
   CONSTRAINT chk_grades_percentage CHECK (percentage IS NULL OR percentage BETWEEN 0 AND 100),
   CONSTRAINT chk_grades_kind CHECK (
-       (special_status IS NULL     AND percentage IS NOT NULL AND numerical_grade IS NOT NULL)
+       (special_status IS NULL     AND numerical_grade IS NOT NULL)
     OR (special_status IS NOT NULL AND numerical_grade IS NULL)),
   CONSTRAINT chk_grades_released CHECK (
     release_status = 'draft' OR (release_id IS NOT NULL AND released_by IS NOT NULL AND released_at IS NOT NULL))

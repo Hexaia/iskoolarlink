@@ -51,27 +51,30 @@ async function main() {
   }
   const classId = cls.class.id;
   console.log(`\n  Using ${cls.class.subjectCode} (${cls.class.sectionName}), student ${student.studentNumber}`);
-  check('Class sheet includes the active CvSU table', cls.scale.ranges.length === 11 && cls.scale.specials.length === 2);
+  check('Class sheet includes the CvSU grades', cls.scale.grades.length === 11 && cls.scale.specials.length === 2);
 
-  const save = (percentage, specialStatus = '') => admin.call('PUT', `/api/admin/grades/classes/${classId}`,
-    { entries: [{ enrollmentSubjectId: student.enrollmentSubjectId, percentage, specialStatus }] });
+  // Revision 10: the grade itself is sent (no percentage conversion).
+  const save = (grade, specialStatus = '') => admin.call('PUT', `/api/admin/grades/classes/${classId}`,
+    { entries: [{ enrollmentSubjectId: student.enrollmentSubjectId, grade, specialStatus }] });
   const current = async () => {
     const d = await admin.call('GET', `/api/admin/grades/classes/${classId}`);
     return d.json.students.find((x) => x.enrollmentSubjectId === student.enrollmentSubjectId);
   };
 
-  // ---------------- transmutation (CvSU table) ----------------
-  for (const [pct, expected] of [[96.65, 1.25], [96.7, 1.0], [100, 1.0], [75, 2.75], [70, 3.0], [69.9, 4.0], [50, 4.0], [49.99, 5.0], [0, 5.0]]) {
-    r = await save(pct);
+  // ---------------- direct grades (CvSU table) ----------------
+  for (const [typed, expected] of [['1.00', 1.0], ['1.25', 1.25], ['1.5', 1.5], ['2.75', 2.75], ['3', 3.0], ['4.00', 4.0], ['5.00', 5.0]]) {
+    r = await save(typed);
     const row = await current();
-    check(`${pct}% -> ${expected.toFixed(2)}`, r.status === 200 && row.numericalGrade === expected,
+    check(`${typed} is saved as ${expected.toFixed(2)}`, r.status === 200 && row.numericalGrade === expected,
       r.status === 200 ? `got ${row.numericalGrade}` : errorMessage(r));
   }
 
-  r = await save(100.5);
-  check('Over 100% is refused (400)', r.status === 400);
-  r = await save('87.555');
-  check('Three decimals are refused (400)', r.status === 400);
+  r = await save('1.30');
+  check('A grade outside the table is refused (400)', r.status === 400, errorMessage(r));
+  r = await save('3.50');
+  check('3.50 is refused (not in the table)', r.status === 400, errorMessage(r));
+  r = await save('90');
+  check('A percentage is refused (400)', r.status === 400, errorMessage(r));
   r = await save('', 'XYZ');
   check('Unknown special status is refused (400)', r.status === 400);
 
@@ -80,16 +83,16 @@ async function main() {
   check('INC is saved without a numerical grade', r.status === 200 && row.specialStatus === 'INC'
     && row.numericalGrade === null && row.remark === 'Incomplete');
 
-  r = await save(85);
+  r = await save('2.00');
   row = await current();
-  check('Draft changed back to 85% (2.00, Passed)', row.numericalGrade === 2 && row.remark === 'Passed'
-    && row.releaseStatus === 'draft');
+  check('Draft changed back to 2.00 (Passed)', row.numericalGrade === 2 && row.remark === 'Passed'
+    && row.releaseStatus === 'draft' && row.percentage === null);
 
   r = await admin.call('GET', `/api/admin/grades/${row.gradeId}/history`);
   check('Change history is kept for the draft', r.status === 200 && r.json.history.length >= 3,
     `${r.json.history ? r.json.history.length : 0} entries`);
 
-  r = await admin.call('POST', `/api/admin/grades/${row.gradeId}/correct`, { percentage: 90, reason: 'Testing a correction' });
+  r = await admin.call('POST', `/api/admin/grades/${row.gradeId}/correct`, { grade: '1.75', reason: 'Testing a correction' });
   check('A draft cannot be "corrected" (409)', r.status === 409, errorMessage(r));
 
   // ---------------- release rules (nothing is released) ----------------
