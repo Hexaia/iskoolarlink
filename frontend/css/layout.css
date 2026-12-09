@@ -120,7 +120,7 @@
   top: 0;
   z-index: 5;
   display: grid;
-  grid-template-columns: 1fr auto 1fr;
+  grid-template-columns: 1fr auto;
   align-items: center;
   min-height: 80px;
   padding: 0 32px;
@@ -144,24 +144,66 @@
 }
 .portal-topbar-info .divider { width: 1px; height: 18px; background: var(--text); opacity: 0.7; }
 
-/* The bell: a small square with the unread count (design shows "3"). */
+/* The bell: always a bell icon, with a small red badge for unread notifications. */
 .portal-bell {
   position: relative;
   display: grid;
   place-items: center;
-  min-width: 36px;
-  height: 36px;
-  padding: 0 8px;
+  width: 38px;
+  height: 38px;
+  padding: 0;
   border: 0;
-  border-radius: 6px;
+  border-radius: 50%;
   background: var(--green-100);
   color: var(--green-900);
-  font-size: var(--text-sm);
-  font-weight: 600;
   cursor: pointer;
 }
-.portal-bell:hover { background: #dbe5de; }
+.portal-bell:hover,
+.portal-bell[aria-expanded='true'] { background: #dbe5de; }
+.portal-bell:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 .portal-bell svg { width: 18px; height: 18px; }
+.portal-bell-badge {
+  position: absolute;
+  top: -3px;
+  right: -4px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border: 2px solid var(--surface);
+  border-radius: var(--radius-pill);
+  background: var(--danger);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 14px;
+  text-align: center;
+}
+
+/* Notification dropdown (opens under the bell) */
+.notif-panel {
+  position: fixed;
+  z-index: 50;
+  width: 360px;
+  max-width: calc(100vw - 32px);
+  max-height: min(480px, calc(100vh - 120px));
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-md);
+  outline: none;
+}
+.notif-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 16px 10px;
+  border-bottom: 1px solid var(--border);
+}
+.notif-panel-title { margin: 0; font-size: var(--text-md); font-weight: 600; color: var(--green-900); }
+.notif-panel .notification-list { margin: 0; padding: 14px 16px 16px; overflow-y: auto; }
+.notif-panel .notification-empty { margin: 0; }
 
 /* ======================= MAIN AREA ======================= */
 .portal-body { min-width: 0; display: flex; flex-direction: column; }
@@ -226,6 +268,15 @@
   .portal-mobilebar-name span { display: block; font-weight: 400; opacity: 0.85; text-transform: uppercase; }
   .portal-mobilebar-actions { margin-left: auto; display: flex; align-items: center; gap: 10px; }
   .portal-mobilebar .portal-bell { background: rgba(255, 255, 255, 0.12); color: #fff; }
+  .portal-mobilebar .portal-bell-badge { border-color: var(--green-900); }
+  .notif-panel {
+    left: 0 !important;
+    right: 0 !important;
+    width: auto;
+    max-width: none;
+    max-height: calc(100vh - 90px);
+    border-radius: 0 0 var(--radius-md) var(--radius-md);
+  }
   .portal-menu-button {
     display: grid;
     place-items: center;

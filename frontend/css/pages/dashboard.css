@@ -64,12 +64,32 @@
 }
 .activity-item time { flex: none; }
 
-.dept-list { display: grid; gap: 14px; margin-top: 16px; }
-.dept-row-head { display: flex; gap: 18px; font-size: var(--text-xs); }
-.dept-row-head strong { min-width: 40px; font-weight: 600; }
-.dept-bar { height: 5px; margin-top: 6px; border-radius: 3px; background: var(--green-100); overflow: hidden; }
-.dept-bar span { display: block; height: 100%; border-radius: 3px; background: var(--green-700); }
-.dept-bar.is-top span { background: var(--gold-400); }
+/* Department distribution: donut chart + legend */
+.dept-chart { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 20px 24px; margin-top: 16px; }
+.donut { position: relative; flex: none; width: 168px; height: 168px; }
+.donut-svg { display: block; width: 100%; height: 100%; }
+.donut-track { fill: none; stroke: var(--green-50); stroke-width: 6; }
+.donut-slice { fill: none; stroke-width: 6; cursor: pointer; transition: opacity 0.15s, stroke-width 0.15s; outline: none; }
+.donut.is-hovering .donut-slice { opacity: 0.35; }
+.donut.is-hovering .donut-slice.is-active { opacity: 1; stroke-width: 7; }
+.donut-slice:focus-visible { stroke-width: 7.5; }
+.donut-center {
+  position: absolute; inset: 0;
+  display: grid; place-content: center; text-align: center;
+  pointer-events: none;
+}
+.donut-center strong { font-size: var(--text-2xl); font-weight: 700; color: var(--green-900); line-height: 1.1; }
+.donut-center span { max-width: 84px; line-height: 1.3; font-size: var(--text-xs); color: var(--text-muted); }
+.donut-legend { flex: 1 1 200px; display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; font-size: var(--text-xs); }
+.donut-legend li {
+  display: grid; grid-template-columns: 10px 40px 1fr auto; gap: 8px; align-items: center;
+  padding: 4px 6px; border-radius: var(--radius-sm); color: var(--text);
+}
+.donut-legend li.is-active { background: var(--green-50); }
+.donut-dot { width: 10px; height: 10px; border-radius: 50%; }
+.donut-legend strong { font-weight: 600; }
+.donut-count { color: var(--text-muted); }
+.donut-pct { font-weight: 600; font-variant-numeric: tabular-nums; }
 
 /* ---------- Student: banner ---------- */
 .dash-banner {

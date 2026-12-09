@@ -176,17 +176,16 @@ function bellButton(count) {
   const bell = el('button', 'portal-bell');
   bell.type = 'button';
   bell.dataset.action = 'notifications';
+  bell.setAttribute('aria-haspopup', 'dialog');
+  bell.setAttribute('aria-expanded', 'false');
   updateBell(bell, count);
   return bell;
 }
 
 function updateBell(bell, count) {
-  bell.replaceChildren();
-  if (count > 0) {
-    bell.textContent = String(count);
-  } else {
-    bell.innerHTML = icon('bell');
-  }
+  // Always a bell icon; a small red badge shows the unread count (9+ above 9).
+  bell.innerHTML = icon('bell');
+  if (count > 0) bell.append(el('span', 'portal-bell-badge', count > 9 ? '9+' : String(count)));
   bell.setAttribute('aria-label', count > 0 ? `Notifications, ${count} unread` : 'Notifications, none unread');
 }
 
@@ -199,11 +198,12 @@ function buildTopbar(menu, context) {
   bar.replaceChildren();
   const info = el('div', 'portal-topbar-info');
   info.append(
+    bellButton(context.unreadNotifications),
     el('span', '', context.term ? context.term.label.replace(' · ', ' / ') : 'No current term'),
     el('span', 'divider'),
     el('span', '', displayName(context.user))
   );
-  bar.append(el('p', 'portal-topbar-title', menu.portalName), bellButton(context.unreadNotifications), info);
+  bar.append(el('p', 'portal-topbar-title', menu.portalName), info);
 }
 
 function buildMobile(menu, active, context) {
@@ -267,37 +267,72 @@ function timeAgo(isoDate) {
   return new Date(isoDate).toLocaleDateString('en-PH', { month: 'short', day: 'numeric', year: 'numeric' });
 }
 
-async function openNotifications() {
-  const dialog = el('dialog', 'dialog');
-  dialog.setAttribute('aria-labelledby', 'notifications-title');
-  const header = el('div', 'dialog-header');
-  const title = el('h2', 'dialog-title', 'Your notifications');
+// The panel drops down under the bell (a full-width sheet on phones).
+let openPanel = null; // { panel, bell, onKey, onClick }
+
+function closeNotifications({ returnFocus = true } = {}) {
+  if (!openPanel) return;
+  const { panel, bell, onKey, onClick } = openPanel;
+  openPanel = null;
+  document.removeEventListener('keydown', onKey);
+  document.removeEventListener('click', onClick, true);
+  window.removeEventListener('resize', closeNotifications);
+  panel.remove();
+  bell.setAttribute('aria-expanded', 'false');
+  if (returnFocus) bell.focus();
+}
+
+function placePanel(panel, bell) {
+  const bar = bell.closest('header');
+  const phone = window.matchMedia('(max-width: 900px)').matches;
+  const top = (bar ? bar.getBoundingClientRect().bottom : bell.getBoundingClientRect().bottom) + (phone ? 0 : 8);
+  const right = Math.max(window.innerWidth - bell.getBoundingClientRect().right - 8, 16);
+  panel.style.top = `${top}px`;
+  panel.style.right = `${right}px`;
+}
+
+async function toggleNotifications(bell) {
+  if (openPanel) {
+    const sameBell = openPanel.bell === bell;
+    closeNotifications({ returnFocus: sameBell });
+    if (sameBell) return;
+  }
+
+  const panel = el('div', 'notif-panel');
+  panel.setAttribute('role', 'dialog');
+  panel.setAttribute('aria-labelledby', 'notifications-title');
+  panel.tabIndex = -1;
+  const header = el('div', 'notif-panel-head');
+  const title = el('h2', 'notif-panel-title', 'Notifications');
   title.id = 'notifications-title';
   const close = el('button', 'dialog-close', '×');
   close.type = 'button';
-  close.dataset.dialogClose = '';
-  close.setAttribute('aria-label', 'Close');
+  close.setAttribute('aria-label', 'Close notifications');
+  close.addEventListener('click', () => closeNotifications());
   header.append(title, close);
 
-  const body = el('div', 'dialog-body');
-  body.append(el('p', 'dialog-text', 'Recent updates from your connected campus.'));
   const list = el('div', 'notification-list');
   list.append(el('p', 'notification-empty', 'Loading…'));
-  body.append(list);
+  panel.append(header, list);
+  document.body.append(panel);
+  placePanel(panel, bell);
+  bell.setAttribute('aria-expanded', 'true');
 
-  const actions = el('div', 'dialog-actions');
-  const done = el('button', 'btn btn-primary', 'Close');
-  done.type = 'button';
-  done.dataset.dialogClose = '';
-  actions.append(done);
-
-  dialog.append(header, body, actions);
-  document.body.append(dialog);
-  dialog.addEventListener('close', () => dialog.remove());
-  openStaticDialog(dialog);
+  const onKey = (event) => {
+    if (event.key === 'Escape') closeNotifications();
+  };
+  const onClick = (event) => {
+    if (!panel.contains(event.target) && !event.target.closest('.portal-bell')) closeNotifications({ returnFocus: false });
+  };
+  openPanel = { panel, bell, onKey, onClick };
+  document.addEventListener('keydown', onKey);
+  document.addEventListener('click', onClick, true);
+  window.addEventListener('resize', closeNotifications);
+  panel.focus();
 
   try {
     const { notifications } = await api.get('/api/portal/notifications');
+    if (!panel.isConnected) return; // closed while loading
     list.replaceChildren();
     if (!notifications.length) {
       list.append(el('p', 'notification-empty', 'You have no notifications yet.'));
@@ -311,7 +346,7 @@ async function openNotifications() {
     }
     if (notifications.some((n) => !n.isRead)) {
       await api.patch('/api/portal/notifications/read-all');
-      document.querySelectorAll('.portal-bell').forEach((bell) => updateBell(bell, 0));
+      document.querySelectorAll('.portal-bell').forEach((b) => updateBell(b, 0));
     }
   } catch (error) {
     list.replaceChildren(el('p', 'notification-empty', error.message));
@@ -362,7 +397,7 @@ export async function initPortal({ role, active }) {
     const target = event.target.closest('[data-action]');
     if (!target) return;
     if (target.dataset.action === 'logout') logout();
-    if (target.dataset.action === 'notifications') openNotifications();
+    if (target.dataset.action === 'notifications') toggleNotifications(target);
   });
 
   document.body.classList.remove('is-loading');

@@ -82,31 +82,120 @@ function renderActivities(rows) {
   }
 }
 
+// ---------- Department distribution: donut chart + legend ----------
+// One color per department, always in the same order (departments come
+// sorted by code), so a department keeps its color. Checked for
+// color-blind readability; the legend always shows the numbers too.
+const DEPT_COLORS = ['#24875a', '#dba21f', '#3370c4', '#d0532f', '#7a5bc4', '#2a9d9a'];
+const OTHER_COLOR = '#9aa59f'; // any 7th+ department
+const SVG_NS = 'http://www.w3.org/2000/svg';
+const RADIUS = 15.9155; // circumference = 100, so dash lengths are percentages
+
+function svg(tag, attrs) {
+  const node = document.createElementNS(SVG_NS, tag);
+  for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, value);
+  return node;
+}
+
+const studentsText = (n) => `${formatNumber(n)} student${n === 1 ? '' : 's'}`;
+const percentText = (part, total) => (total > 0 ? `${Math.round((part / total) * 100)}%` : '0%');
+
 function renderDepartments(rows) {
-  const list = document.getElementById('departments');
-  list.replaceChildren();
-  const max = Math.max(...rows.map((r) => r.students), 0);
-  for (const row of rows) {
-    const wrap = document.createElement('div');
-    const head = document.createElement('p');
-    head.className = 'dept-row-head';
+  const box = document.getElementById('departments');
+  box.replaceChildren();
+  const total = rows.reduce((sum, r) => sum + r.students, 0);
+  const colored = rows.map((row, i) => ({ ...row, color: DEPT_COLORS[i] || OTHER_COLOR }));
+
+  // The donut
+  const figure = document.createElement('div');
+  figure.className = 'donut';
+  const chart = svg('svg', { viewBox: '0 0 42 42', class: 'donut-svg' });
+  chart.setAttribute('role', 'img');
+  chart.setAttribute('aria-label', total > 0
+    ? `Students per department: ${colored.map((r) => `${r.code} ${r.students} (${percentText(r.students, total)})`).join(', ')}`
+    : 'No students yet');
+  chart.append(svg('circle', { cx: 21, cy: 21, r: RADIUS, class: 'donut-track' }));
+
+  const center = document.createElement('div');
+  center.className = 'donut-center';
+  const bigText = document.createElement('strong');
+  const smallText = document.createElement('span');
+  center.append(bigText, smallText);
+  const showTotal = () => {
+    bigText.textContent = formatNumber(total);
+    smallText.textContent = total === 1 ? 'student' : 'students';
+  };
+  const showDepartment = (row) => {
+    bigText.textContent = percentText(row.students, total);
+    smallText.textContent = `${row.code} · ${studentsText(row.students)}`;
+  };
+  showTotal();
+
+  const legend = document.createElement('ul');
+  legend.className = 'donut-legend';
+  const highlight = (code) => {
+    figure.classList.toggle('is-hovering', Boolean(code));
+    box.querySelectorAll('[data-dept]').forEach((n) => n.classList.toggle('is-active', n.dataset.dept === code));
+  };
+
+  const gap = colored.filter((r) => r.students > 0).length > 1 ? 0.8 : 0; // small white gap between slices
+  let start = 0;
+  for (const row of colored) {
+    const share = total > 0 ? (row.students / total) * 100 : 0;
+    if (share > 0) {
+      const length = Math.max(share - gap, 0.4);
+      const slice = svg('circle', {
+        cx: 21, cy: 21, r: RADIUS,
+        class: 'donut-slice',
+        stroke: row.color,
+        'stroke-dasharray': `${length} ${100 - length}`,
+        'stroke-dashoffset': String(25 - start), // start at 12 o'clock, go clockwise
+        tabindex: '0',
+        'data-dept': row.code,
+      });
+      slice.setAttribute('aria-label', `${row.name}: ${studentsText(row.students)}, ${percentText(row.students, total)}`);
+      const tip = svg('title', {});
+      tip.textContent = `${row.name}: ${studentsText(row.students)} (${percentText(row.students, total)})`;
+      slice.append(tip);
+      const enter = () => { showDepartment(row); highlight(row.code); };
+      const leave = () => { showTotal(); highlight(null); };
+      slice.addEventListener('mouseenter', enter);
+      slice.addEventListener('focus', enter);
+      slice.addEventListener('mouseleave', leave);
+      slice.addEventListener('blur', leave);
+      chart.append(slice);
+      start += share;
+    }
+
+    const item = document.createElement('li');
+    item.dataset.dept = row.code;
+    item.title = row.name;
+    const dot = document.createElement('span');
+    dot.className = 'donut-dot';
+    dot.style.background = row.color;
     const code = document.createElement('strong');
     code.textContent = row.code;
-    code.title = row.name;
     const count = document.createElement('span');
-    count.textContent = `${formatNumber(row.students)} student${row.students === 1 ? '' : 's'}`;
-    head.append(code, count);
+    count.className = 'donut-count';
+    count.textContent = studentsText(row.students);
+    const pct = document.createElement('span');
+    pct.className = 'donut-pct';
+    pct.textContent = percentText(row.students, total);
+    item.append(dot, code, count, pct);
+    item.addEventListener('mouseenter', () => { if (row.students > 0) { showDepartment(row); highlight(row.code); } });
+    item.addEventListener('mouseleave', () => { showTotal(); highlight(null); });
+    legend.append(item);
+  }
 
-    const bar = document.createElement('div');
-    bar.className = `dept-bar${max > 0 && row.students === max ? ' is-top' : ''}`;
-    bar.setAttribute('role', 'img');
-    bar.setAttribute('aria-label', `${row.name}: ${row.students} students`);
-    const fill = document.createElement('span');
-    fill.style.width = max > 0 ? `${Math.round((row.students / max) * 100)}%` : '0%';
-    bar.append(fill);
-
-    wrap.append(head, bar);
-    list.append(wrap);
+  figure.append(chart, center);
+  box.append(figure, legend);
+  if (!rows.length) {
+    const empty = document.createElement('p');
+    empty.className = 'dash-empty';
+    empty.textContent = 'No departments yet.';
+    box.append(empty);
+  } else if (total === 0) {
+    smallText.textContent = 'No students yet';
   }
 }
 
