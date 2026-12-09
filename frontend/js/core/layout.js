@@ -198,10 +198,10 @@ function buildTopbar(menu, context) {
   bar.replaceChildren();
   const info = el('div', 'portal-topbar-info');
   info.append(
-    bellButton(context.unreadNotifications),
     el('span', '', context.term ? context.term.label.replace(' · ', ' / ') : 'No current term'),
     el('span', 'divider'),
-    el('span', '', displayName(context.user))
+    el('span', '', displayName(context.user)),
+    bellButton(context.unreadNotifications)
   );
   bar.append(el('p', 'portal-topbar-title', menu.portalName), info);
 }
