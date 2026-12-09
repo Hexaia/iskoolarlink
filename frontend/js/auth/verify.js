@@ -8,9 +8,8 @@ import { showDialog } from '/js/core/dialog.js';
 import { showFieldErrors, clearFieldErrors, setBusy } from '/js/core/forms.js';
 
 const $ = (id) => document.getElementById(id);
-const params = new URLSearchParams(window.location.search);
-const portal = params.get('portal') === 'admin' ? 'admin' : 'student';
-const signInUrl = `/pages/auth/sign-in.html${portal === 'admin' ? '?portal=admin' : ''}`;
+// One sign-in page for students and administrators (revision 8).
+const signInUrl = '/pages/auth/sign-in.html';
 
 const codeForm = $('code-form');
 const recoveryForm = $('recovery-form');
@@ -46,7 +45,7 @@ function startCountdown(seconds) {
 
 function goToSignIn() {
   sessionStorage.removeItem('iskoolarlink.2fa');
-  window.location.replace(`${signInUrl}${portal === 'admin' ? '&' : '?'}expired=1`);
+  window.location.replace(`${signInUrl}?expired=1`);
 }
 
 function switchView(view) {
@@ -87,8 +86,12 @@ function handleError(error, form, field) {
 }
 
 // ---------------- the emailed code ----------------
+
 $('code').addEventListener('input', (e) => {
   e.target.value = e.target.value.replace(/\D/g, '').slice(0, 6); // digits only
+  // All 6 digits typed or pasted: sign in without a click (revision 8).
+  // The button stays as a backup; a busy button means a check is running.
+  if (e.target.value.length === 6 && !$('verify-button').disabled) codeForm.requestSubmit();
 });
 
 codeForm.addEventListener('submit', async (event) => {
@@ -168,7 +171,7 @@ $('back-link').addEventListener('click', async (event) => {
 // ---------------- start ----------------
 async function init() {
   document.querySelectorAll('[data-year]').forEach((el) => { el.textContent = String(new Date().getFullYear()); });
-  $('eyebrow').textContent = portal === 'admin' ? 'Administrator · two-step verification' : 'Student · two-step verification';
+
   $('back-link').href = signInUrl;
 
   // What the password step told us (if this tab came from there).

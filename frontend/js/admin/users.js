@@ -9,7 +9,7 @@
 import { initPortal } from '/js/core/layout.js';
 import { api } from '/js/core/api.js';
 import { showDialog, openStaticDialog } from '/js/core/dialog.js';
-import { showFieldErrors, clearFieldErrors, setBusy } from '/js/core/forms.js';
+import { showFieldErrors, clearFieldErrors, setBusy, gateSubmit } from '/js/core/forms.js';
 
 const ROLE_LABEL = { admin: 'Administrator', student: 'Student' };
 const STATUS_LABEL = { active: 'Active', invited: 'Invited', deactivated: 'Deactivated' };
@@ -97,6 +97,8 @@ function renderAccounts(data) {
     manage.addEventListener('click', () => openManage(account.id));
     action.append(manage);
 
+        // Deactivated accounts come last (the server sorts them) and look gray (revision 8).
+    if (account.status === 'deactivated') tr.classList.add('row-muted');
     tr.append(name, idCell, role, active, status, action);
     body.append(tr);
   }
@@ -172,6 +174,15 @@ function setupFilters() {
 // ---------------- invite ----------------
 const inviteDialog = document.getElementById('invite-dialog');
 const inviteForm = document.getElementById('invite-form');
+// "Send invitation" stays gray until the form is complete (revision 8).
+const inviteGate = gateSubmit(inviteForm, document.getElementById('invite-submit'), {
+  checks: [
+    ['Student ID in the format 2025-00142', () => {
+      const typed = inviteForm.elements.studentNumber.value.trim();
+      return inviteForm.elements.role.value !== 'student' || !typed || /^\d{4}-?\d{5}$/.test(typed);
+    }],
+  ],
+});
 
 /** Shows only the fields that belong to the chosen role. */
 function syncInviteRole() {
@@ -185,6 +196,7 @@ function openInvite() {
   inviteForm.reset();
   clearFieldErrors(inviteForm);
   syncInviteRole();
+  inviteGate.refresh();
   openStaticDialog(inviteDialog);
   inviteForm.elements.role.focus();
 }

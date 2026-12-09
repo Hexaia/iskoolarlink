@@ -10,7 +10,7 @@
 import { api, ApiError } from '/js/core/api.js';
 import '/js/core/fields.js'; // smart fields: student numbers, emails, names
 import { showDialog } from '/js/core/dialog.js';
-import { showFieldErrors, clearFieldErrors, setBusy, setupPasswordToggle } from '/js/core/forms.js';
+import { showFieldErrors, clearFieldErrors, setBusy, setupPasswordToggle, gateSubmit } from '/js/core/forms.js';
 
 const $ = (id) => document.getElementById(id);
 const form = $('signup-form');
@@ -265,6 +265,21 @@ async function main() {
   fillNotice();
   updateRules();
   show('form');
+    // "Continue" stays gray until everything is filled in and valid (revision 8).
+  gateSubmit(form, $('signup-button'), {
+    checks: [
+      ['who you are', () => Boolean(form.querySelector('input[name="requestType"]:checked'))],
+      ['a number in the right format', () => {
+        const type = (form.querySelector('input[name="requestType"]:checked') || {}).value;
+        const typed = $('idNumber').value.trim();
+        if (!type || !typed) return true; // already listed as missing
+        return type === 'freshman' ? /^[A-Za-z0-9][A-Za-z0-9-]{2,29}$/.test(typed) : /^\d{4}-?\d{5}$/.test(typed);
+      }],
+      ['a password that meets every rule', () => RULES.every((rule) => rule.test($('password').value))],
+      ['matching passwords', () => $('confirmPassword').value !== '' && $('confirmPassword').value === $('password').value],
+      ['agreement to the notice', () => $('agree').checked],
+    ],
+  });
 }
 
 main();

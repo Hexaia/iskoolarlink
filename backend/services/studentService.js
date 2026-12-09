@@ -63,8 +63,13 @@ async function listStudents({ search = '', departmentId, programId, status = '',
   const term = await pickTerm(termId);
   const termKey = term ? term.id : 0; // 0 matches nothing: everyone is "not applied"
 
-  const where = ['s.is_archived = ?'];
-  const params = [archived ? 1 : 0];
+  // Directory (revision 8): active students first, archived students at the
+  // bottom. The archive view shows archived only; a status filter (Enrolled,
+  // Not yet enrolled, ...) shows active students only.
+  const where = ['1 = 1'];
+  const params = [];
+  if (archived) where.push('s.is_archived = 1');
+  else if (status) where.push('s.is_archived = 0');
 
   if (search) {
     const like = `%${search.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
@@ -104,10 +109,10 @@ async function listStudents({ search = '', departmentId, programId, status = '',
     `SELECT s.id, s.student_number AS studentNumber, s.first_name AS firstName,
             s.middle_name AS middleName, s.last_name AS lastName, s.year_level AS yearLevel,
                         s.classification, d.code AS departmentCode, p.code AS programCode, p.name AS programName,
-            u.status AS accountStatus, s.archived_at AS archivedAt,
+            u.status AS accountStatus, s.archived_at AS archivedAt, s.is_archived AS isArchived,
             ${STATUS_SQL} AS status
      ${fromSql}
-      ORDER BY s.last_name, s.first_name, s.id
+      ORDER BY s.is_archived, s.last_name, s.first_name, s.id
       LIMIT ? OFFSET ?`,
     [...allParams, PAGE_SIZE, (safePage - 1) * PAGE_SIZE]
   );

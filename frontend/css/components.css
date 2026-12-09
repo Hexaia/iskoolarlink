@@ -350,3 +350,16 @@ tr.is-error .grid-index { background: var(--danger-bg); color: var(--danger); }
 .chosen-total { margin-top: 10px; color: var(--green-900); font-size: var(--text-sm); font-weight: 600; }
 .chosen-problems { margin-bottom: 12px; }
 .chosen-problems ul { margin: 0; padding-left: 18px; }
+
+
+/* ======================= GRAY UNTIL COMPLETE (create-account forms, revision 8) ======================= */
+.btn[data-blocked='true']:disabled { background: #d9dedb; border-color: transparent; color: #66706b; opacity: 1; }
+.submit-hint { margin: 8px 0 0; color: var(--text-muted); font-size: var(--text-sm); text-align: center; }
+.submit-hint:empty { display: none; }
+
+/* ======================= GRAY ROWS (deactivated accounts, archived students, revision 8) ======================= */
+tr.row-muted td,
+tr.row-muted td.col-muted,
+tr.row-muted td.col-name { background: #f3f4f3; color: #8a938e; }
+tr.row-muted td.col-name { font-weight: 500; }
+tr.row-muted .badge { opacity: 0.8; }

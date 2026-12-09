@@ -25,21 +25,24 @@ function getDummyHash() {
 }
 
 /**
- * Finds the account for the chosen tab.
- *   Student tab: email OR student number (2026-00142), role must be student
- *   Administrator tab: email only, role must be admin
+ * Finds the account from what was typed (one sign-in form for everyone,
+ * revision 8). The role is never chosen; it comes from the account:
+ *   an email               → that account, student or administrator
+ *                            (emails are unique, so there is never a mix-up)
+ *   a student number       → a student (2026-00142 or 202600142)
+ *   a control number       → a freshman applicant without a student number yet
  */
-async function findAccount(identifier, portal) {
+async function findAccount(identifier) {
   const typed = String(identifier || '').trim();
   // Students sign in with their email, their student number, or - only
   // while they don't have a student number yet (a freshman applicant) -
   // the control number they received when they passed the entrance exam.
   let where = 'u.email = ?';
   let value = normalizeEmail(typed);
-  if (portal === 'student' && isStudentNumber(typed)) {
+  if (isStudentNumber(typed)) {
     where = 's.student_number = ?';
     value = normalizeStudentNumber(typed); // "202600142" works like "2026-00142"
-  } else if (portal === 'student' && !typed.includes('@') && /^[A-Za-z0-9][A-Za-z0-9-]{2,29}$/.test(typed)) {
+  } else if (!typed.includes('@') && /^[A-Za-z0-9][A-Za-z0-9-]{2,29}$/.test(typed)) {
     where = 's.admission_number = ? AND s.student_number IS NULL';
     value = typed.toUpperCase();
   }
@@ -52,9 +55,8 @@ async function findAccount(identifier, portal) {
             s.id AS student_id, s.student_number, s.is_archived
        FROM users u
        LEFT JOIN students s ON s.user_id = u.id
-      WHERE ${where}
-        AND u.role = ?`,
-    [value, portal]
+      WHERE ${where}`,
+    [value]
   );
   return rows[0] || null;
 }
@@ -96,16 +98,16 @@ async function recordFailedAttempt(account, req) {
  * Checks the credentials. Returns the signed-in user's public details,
  * or throws an AppError with a message that is safe to show.
  */
-async function login({ identifier, password, portal, req }) {
-  const account = await findAccount(identifier, portal);
+async function login({ identifier, password, req }) {
+  const account = await findAccount(identifier);
 
   if (!account) {
     await verifyPassword(password, await getDummyHash()); // equal timing
     await logAudit({
       action: 'auth.login_failed',
       entityType: 'user',
-      summary: `Failed ${portal} sign-in: no matching account`,
-      details: { identifier: String(identifier).slice(0, 100), portal },
+            summary: 'Failed sign-in: no matching account',
+      details: { identifier: String(identifier).slice(0, 100) },
       req,
     });
     throw new AppError(401, INVALID_CREDENTIALS);

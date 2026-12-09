@@ -5,7 +5,7 @@
 import { initPortal } from '/js/core/layout.js';
 import { api } from '/js/core/api.js';
 import { showDialog } from '/js/core/dialog.js';
-import { showFieldErrors, clearFieldErrors, setBusy } from '/js/core/forms.js';
+import { showFieldErrors, clearFieldErrors, setBusy, gateSubmit } from '/js/core/forms.js';
 
 const form = document.getElementById('add-form');
 let programs = [];
@@ -98,6 +98,12 @@ form.addEventListener('submit', async (event) => {
   }
 });
 
+// "Create student record" stays gray until the form is complete (revision 8).
+// Phone numbers: the digits of a PH mobile (09…, 9…, +63 9…) or a landline.
+const digits = (name) => form.elements[name].value.replace(/\D/g, '');
+const isMobile = (d) => /^(63|0)?9\d{9}$/.test(d);
+const isPhone = (d) => isMobile(d) || /^(63|0)?[2-8]\d{7,9}$/.test(d);
+
 async function main() {
   await initPortal({ role: 'admin', active: 'students' });
   try {
@@ -105,6 +111,16 @@ async function main() {
   } catch (error) {
     await showDialog({ title: 'The form could not load.', message: error.message, confirmText: 'Close' });
   }
+  gateSubmit(form, document.getElementById('add-submit'), {
+    checks: [
+      ['Student ID in the format 2026-00142', () => {
+        const typed = form.elements.studentNumber.value.trim();
+        return !typed || /^\d{4}-?\d{5}$/.test(typed); // blank = the next number automatically
+      }],
+      ['a valid mobile number', () => isMobile(digits('contactNumber'))],
+      ['a valid emergency number', () => isPhone(digits('emergencyNumber'))],
+    ],
+  });
 }
 
 main();

@@ -8,7 +8,7 @@
 
 import { api } from '/js/core/api.js';
 import { showDialog } from '/js/core/dialog.js';
-import { showFieldErrors, clearFieldErrors, setBusy, setupPasswordToggle } from '/js/core/forms.js';
+import { showFieldErrors, clearFieldErrors, setBusy, setupPasswordToggle, gateSubmit } from '/js/core/forms.js';
 
 const MODE = document.body.dataset.mode; // 'reset' or 'invite'
 
@@ -90,6 +90,13 @@ async function checkLink() {
       document.getElementById('info-email').textContent = data.email;
     }
     show('form');
+        // "Activate account" / "Save password" stays gray until the password is valid (revision 8).
+    gateSubmit(form, submitButton, {
+      checks: [
+        ['a password that meets every rule', () => RULES.every((rule) => rule.test(passwordInput.value))],
+        ['matching passwords', () => confirmInput.value !== '' && confirmInput.value === passwordInput.value],
+      ],
+    });
     passwordInput.focus();
   } catch (error) {
     document.getElementById('invalid-message').textContent = error.message;

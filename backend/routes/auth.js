@@ -47,8 +47,8 @@ router.post(
     body('password')
       .notEmpty().withMessage('Password is required.')
       .isLength({ max: 200 }).withMessage('That password is too long.'),
-    body('portal')
-      .isIn(['student', 'admin']).withMessage('Choose Student login or Administrator login.'),
+    // One sign-in form for everyone (revision 8): the role comes from the
+    // account. An old page that still sends "portal" is simply ignored.
     body('rememberMe').optional().isBoolean().toBoolean(),
   ]),
   authController.login

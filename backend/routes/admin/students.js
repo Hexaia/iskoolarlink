@@ -85,8 +85,8 @@ router.post(
     body('email').isString().withMessage('Enter a valid email address.').trim()
       .isEmail().withMessage('Enter a valid email address.')
       .isLength({ max: 191 }).withMessage('That email is too long.'),
-        body('studentNumber').isString().withMessage('Enter a student number.').customSanitizer(normalizeStudentNumber)
-      .matches(/^\d{4}-\d{5}$/).withMessage('Use the format 2026-00142.'),
+        body('studentNumber').optional({ values: 'falsy' }).isString().customSanitizer(normalizeStudentNumber)
+      .matches(/^\d{4}-\d{5}$/).withMessage('Use the format 2026-00142, or leave it blank.'),
     ...academicRules(true),
   ]),
   studentController.create

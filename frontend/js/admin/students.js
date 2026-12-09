@@ -75,9 +75,13 @@ function render(data) {
 
   for (const s of data.students) {
     const last = el('td');
+    const archivedRow = !archive && Number(s.isArchived) === 1;
     if (archive) {
       last.textContent = formatDate(s.archivedAt);
       last.className = 'col-muted col-nowrap';
+    } else if (archivedRow) {
+      // Archived students sit at the bottom of the directory, in gray (revision 8).
+      last.append(el('span', 'badge badge-neutral', 'Archived'));
     } else {
       const [label, cls] = STATUS[s.status] || [s.status, 'badge-neutral'];
       last.append(el('span', `badge ${cls}`, label));
@@ -90,6 +94,7 @@ function render(data) {
     action.append(link);
 
     const tr = el('tr');
+        if (archivedRow) tr.classList.add('row-muted');
     tr.append(
       el('td', 'col-name col-nowrap', s.studentNumber || '—'),
       el('td', 'col-muted', fullName(s)),

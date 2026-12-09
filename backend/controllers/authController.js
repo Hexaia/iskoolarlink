@@ -35,11 +35,11 @@ const saveSession = (req) =>
   new Promise((resolve, reject) => req.session.save((err) => (err ? reject(err) : resolve())));
 const destroySession = (req) => new Promise((resolve) => req.session.destroy(() => resolve()));
 
-/** POST /api/auth/login  body: { identifier, password, portal, rememberMe } */
+/** POST /api/auth/login  body: { identifier, password, rememberMe } (the role comes from the account) */
 async function login(req, res) {
-  const { identifier, password, portal, rememberMe } = req.body;
+  const { identifier, password, rememberMe } = req.body;
 
-  const user = await authService.login({ identifier, password, portal, req });
+  const user = await authService.login({ identifier, password, req });
   const rules = await twoFactorService.getRules();
 
   // Brand-new session ID ("session fixation" protection). It holds only
@@ -77,7 +77,7 @@ async function login(req, res) {
     twoFactorRequired: true,
     twoFactor,
     csrfToken,
-    redirectTo: `${VERIFY_PAGE}${user.role === 'admin' ? '?portal=admin' : ''}`,
+    redirectTo: VERIFY_PAGE,
   });
 }
 

@@ -56,7 +56,7 @@ async function listAccounts({ search = '', role = '', status = '', page = 1 } = 
             s.student_number AS studentNumber
        FROM users u LEFT JOIN students s ON s.user_id = u.id
      ${whereSql}
-      ORDER BY u.created_at DESC, u.id DESC
+      ORDER BY FIELD(u.status, 'active', 'invited', 'deactivated'), u.created_at DESC, u.id DESC
       LIMIT ? OFFSET ?`,
     [...params, PAGE_SIZE, (safePage - 1) * PAGE_SIZE]
   );

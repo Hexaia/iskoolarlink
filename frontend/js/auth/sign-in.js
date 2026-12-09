@@ -1,6 +1,7 @@
 // frontend/js/auth/sign-in.js
 // Sign-in page behaviour:
-//   - Student / Administrator tabs (and the mobile "Switch to..." button)
+//   - one form for students and administrators (revision 8): the server
+//     recognizes the account and sends each role to its own dashboard
 //   - Show / Hide password
 //   - checks for empty fields, then signs in through the API
 //   - error dialogs from the design (INVALID, LOGINERROR)
@@ -12,70 +13,10 @@ import '/js/core/fields.js'; // smart fields: student numbers, emails, names
 import { showDialog, openStaticDialog } from '/js/core/dialog.js';
 import { showFieldErrors, clearFieldErrors, setBusy, setupPasswordToggle } from '/js/core/forms.js';
 
-// Text that changes with the chosen tab (from LOGIN STUDENT / LOGIN ADMIN).
-const PORTAL_TEXT = {
-  student: {
-    eyebrow: 'Student portal',
-    title: 'Welcome to your next chapter.',
-    subtitle: 'Sign in to access your student portal.',
-    label: 'Email, Student ID, or control number',
-    placeholder: 'Enter your email, Student ID, or control number',
-    switchLabel: 'Switch to administrator login',
-    missingIdentifier: 'Email, Student ID, or control number is required.',
-  },
-  admin: {
-    eyebrow: 'Administrator portal',
-    title: 'Welcome to your workspace.',
-    subtitle: 'Sign in to manage your connected campus.',
-    label: 'Email address',
-    placeholder: 'Enter your email address',
-    switchLabel: 'Switch to student login',
-    missingIdentifier: 'Email address is required.',
-  },
-};
-
 const form = document.getElementById('sign-in-form');
 const submitButton = document.getElementById('sign-in-button');
 const identifierInput = document.getElementById('identifier');
 const passwordInput = document.getElementById('password');
-let portal = 'student';
-
-// ---------------- Tabs ----------------
-function setPortal(next) {
-  portal = next === 'admin' ? 'admin' : 'student';
-  const text = PORTAL_TEXT[portal];
-
-  document.querySelectorAll('[data-portal-text]').forEach((el) => {
-    el.textContent = text[el.dataset.portalText];
-  });
-  identifierInput.placeholder = text.placeholder;
-  identifierInput.autocomplete = portal === 'admin' ? 'email' : 'username';
-  document.getElementById('switch-portal').textContent = text.switchLabel;
-    // Only students can sign up; administrators are invited.
-  const signupLink = document.getElementById('signup-link');
-  if (signupLink) signupLink.hidden = portal === 'admin';
-
-  document.querySelectorAll('.auth-tab').forEach((tab) => {
-    tab.setAttribute('aria-selected', String(tab.dataset.portal === portal));
-  });
-  document.title = `${portal === 'admin' ? 'Administrator sign in' : 'Sign in'} – IskoolarLink`;
-
-  // Keep the choice in the address, so a refresh or a shared link
-  // opens the same tab (…/sign-in.html?portal=admin).
-  const url = new URL(window.location.href);
-  if (portal === 'admin') url.searchParams.set('portal', 'admin');
-  else url.searchParams.delete('portal');
-  window.history.replaceState(null, '', url);
-
-  clearFieldErrors(form);
-}
-
-document.querySelectorAll('.auth-tab').forEach((tab) => {
-  tab.addEventListener('click', () => setPortal(tab.dataset.portal));
-});
-document.getElementById('switch-portal').addEventListener('click', () => {
-  setPortal(portal === 'admin' ? 'student' : 'admin');
-});
 
 // ---------------- Show / Hide password ----------------
 setupPasswordToggle(passwordInput, document.getElementById('toggle-password'));
@@ -90,13 +31,14 @@ form.addEventListener('submit', async (event) => {
 
   // Quick check in the browser (the server checks again).
   const missing = {};
-  if (!identifier) missing.identifier = PORTAL_TEXT[portal].missingIdentifier;
+  if (!identifier) missing.identifier = 'Email, Student ID, or control number is required.';
   if (!password) missing.password = 'Password is required.';
   if (Object.keys(missing).length) {
     showFieldErrors(form, missing);
     await showDialog({
       title: 'A few details are missing.',
-      message: `Enter your ${portal === 'admin' ? 'email address' : 'email, Student ID, or control number'} and password to continue.`,      errors: Object.values(missing),
+      message: 'Enter your email or Student ID and your password to continue.',
+      errors: Object.values(missing),
       confirmText: 'OK',
     });
     (missing.identifier ? identifierInput : passwordInput).focus();
@@ -108,7 +50,6 @@ form.addEventListener('submit', async (event) => {
     const data = await api.post('/api/auth/login', {
       identifier,
       password,
-      portal,
       rememberMe: document.getElementById('remember-me').checked,
     });
     // Password accepted: the code page needs what the server said.
@@ -199,35 +140,15 @@ forgotForm.addEventListener('submit', async (event) => {
   }
 });
 
-// ---------------- Short messages at the top of the form ----------------
-const notice = document.getElementById('notice');
-let noticeTimer = null;
-
-/** Shows a green message, then fades it out after a few seconds. */
-function showNotice(message, seconds = 3) {
-  notice.textContent = message;
-  notice.hidden = false;
-  notice.classList.remove('is-leaving');
-  clearTimeout(noticeTimer);
-  noticeTimer = setTimeout(hideNotice, seconds * 1000);
-}
-
-function hideNotice() {
-  if (notice.hidden) return;
-  clearTimeout(noticeTimer);
-  notice.classList.add('is-leaving');            // start the fade
-  setTimeout(() => { notice.hidden = true; }, 300); // then remove it
-}
-
-// Once the person starts using the form, the message has done its job.
-identifierInput.addEventListener('input', hideNotice);
-passwordInput.addEventListener('input', hideNotice);
-form.addEventListener('submit', hideNotice);
-
 // ---------------- When the page opens ----------------
 async function init() {
   const params = new URLSearchParams(window.location.search);
-  setPortal(params.get('portal'));
+  // Old links may still say ?portal=admin; there is only one form now.
+  if (params.has('portal')) {
+    const url = new URL(window.location.href);
+    url.searchParams.delete('portal');
+    window.history.replaceState(null, '', url);
+  }
 
   // Messages passed from other pages (?activated=1, ?reset=1, ?expired=1).
   const notices = {
@@ -237,21 +158,18 @@ async function init() {
     signedout: 'You have signed out.',
     declined: 'You signed out without accepting the User Agreement and Data Privacy Notice. You need to accept them to use IskoolarLink; contact the registrar if you have questions.',
   };
-    const key = Object.keys(notices).find((k) => params.has(k));
+  const key = Object.keys(notices).find((k) => params.has(k));
   if (key) {
-    showNotice(notices[key]);
-    // Remove ?signedout=1 (etc.) from the address, so a refresh or a
-    // bookmark doesn't show the message again.
-    const url = new URL(window.location.href);
-    Object.keys(notices).forEach((k) => url.searchParams.delete(k));
-    window.history.replaceState(null, '', url);
+    const notice = document.getElementById('notice');
+    notice.textContent = notices[key];
+    notice.hidden = false;
   }
 
   document.querySelectorAll('[data-year]').forEach((el) => {
     el.textContent = String(new Date().getFullYear());
   });
 
-    // Just activated an account or changed a password: stay on this form,
+  // Just activated an account or changed a password: stay on this form,
   // even if this browser is still signed in to another account, so the
   // person signs in to the account they just set up. Signing in replaces
   // the old session.

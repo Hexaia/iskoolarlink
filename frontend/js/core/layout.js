@@ -337,7 +337,7 @@ async function guard(role) {
     context = await api.get('/api/portal/context');
   } catch (error) {
     if (error.status === 401) {
-      window.location.replace(`/pages/auth/sign-in.html?expired=1${role === 'admin' ? '&portal=admin' : ''}`);
+      window.location.replace('/pages/auth/sign-in.html?expired=1');
       return null;
     }
     throw error;

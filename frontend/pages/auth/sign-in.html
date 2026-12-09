@@ -44,23 +44,19 @@
       <p class="auth-mobile-greeting" aria-hidden="true">Welcome back.</p>
 
       <section class="auth-card" aria-labelledby="auth-title">
-        <p class="auth-eyebrow" data-portal-text="eyebrow">Student portal</p>
-        <h1 class="auth-title" id="auth-title" data-portal-text="title">Welcome to your next chapter.</h1>
-        <p class="auth-subtitle" data-portal-text="subtitle">Sign in to access your student portal.</p>
+        <p class="auth-eyebrow">University portal</p>
+        <h1 class="auth-title" id="auth-title">Welcome to your next chapter.</h1>
+        <p class="auth-subtitle">Sign in to continue. Students and administrators use the same form.</p>
 
         <!-- Messages such as "Your account is active" appear here. -->
         <div class="alert alert-success auth-notice" id="notice" role="status" hidden></div>
 
-        <!-- Desktop: two tabs. Mobile: one "Switch to..." button. -->
-        <div class="auth-tabs" role="tablist" aria-label="Choose how to sign in">
-          <button type="button" class="auth-tab" role="tab" id="tab-student" data-portal="student" aria-selected="true">Student login</button>
-          <button type="button" class="auth-tab" role="tab" id="tab-admin" data-portal="admin" aria-selected="false">Administrator login</button>
-        </div>
-        <button type="button" class="btn btn-secondary btn-block auth-switch" id="switch-portal">Switch to administrator login</button>
+        <!-- One form for everyone (revision 8): the system recognizes
+             students and administrators from the account. -->
 
         <form id="sign-in-form" novalidate>
           <div class="field">
-            <label class="label" for="identifier" data-portal-text="label">Email address, Student ID or control number</label>
+            <label class="label" for="identifier">Email, Student ID, or control number</label>
             <input class="input" id="identifier" name="identifier" type="text"
                    autocomplete="username" autocapitalize="none" spellcheck="false"
                    placeholder="Enter your email, Student ID, or control number"
