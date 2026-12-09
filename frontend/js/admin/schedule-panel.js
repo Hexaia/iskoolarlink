@@ -18,6 +18,7 @@
 
 import { api } from '/js/core/api.js';
 import { showDialog, openStaticDialog } from '/js/core/dialog.js';
+import { snapshotForm, confirmChanges } from '/js/core/confirm-changes.js';
 import { setBusy } from '/js/core/forms.js';
 
 const DAYS = ['', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
@@ -227,6 +228,7 @@ function instructorRow(cls, canEdit) {
   const input = el('input', 'input');
   Object.assign(input, { type: 'text', name: 'instructorName', maxLength: 120, value: cls.instructorName, placeholder: 'Instructor (optional)', autocomplete: 'off' });
   input.setAttribute('aria-label', `Instructor for ${cls.code} (optional)`);
+    input.dataset.confirmLabel = `Instructor for ${cls.code}`;
   const save = el('button', 'btn btn-secondary', 'Save');
   save.type = 'submit';
   save.disabled = true;
@@ -237,13 +239,17 @@ function instructorRow(cls, canEdit) {
     note.textContent = '';
   });
   form.append(input, save, note, el('p', 'field-error'));
+    let before = snapshotForm(form);
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
+        // Ask only when an instructor name is being replaced or cleared.
+    if (cls.instructorName && !(await confirmChanges(form, before, { subject: `${cls.code} · ${cls.title || 'class'}` }))) return;
     setBusy(save, true, 'Saving...');
     try {
       const result = await api.put(`/api/admin/section-tools/classes/${cls.id}/instructor`, { instructorName: input.value.trim() || null });
       cls.instructorName = result.instructorName || '';
       input.value = cls.instructorName;
+      before = snapshotForm(form);
       note.textContent = cls.instructorName ? 'Saved.' : 'Cleared.';
       form.querySelector('.field-error').textContent = '';
     } catch (error) {

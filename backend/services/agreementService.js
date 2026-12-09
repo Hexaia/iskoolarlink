@@ -225,11 +225,15 @@ async function publish(input, adminUserId, req) {
 /** Saves the privacy contact shown to users (supplied by the school). */
 async function setPrivacyContact(value, adminUserId, req) {
   const contact = String(value || '').trim();
+    const [[old]] = await pool.query("SELECT setting_value FROM system_settings WHERE setting_key = 'privacy_contact'");
+  const was = old && old.setting_value ? String(old.setting_value).trim() : '';
   await pool.query('UPDATE system_settings SET setting_value = ?, updated_by = ? WHERE setting_key = ?',
     [contact, adminUserId, 'privacy_contact']);
   await logAudit({
     actorUserId: adminUserId, action: 'agreement.contact_updated', entityType: 'setting', entityId: null,
-    summary: contact ? `Privacy contact set to "${contact}"` : 'Privacy contact cleared', req,
+    summary: contact ? `Privacy contact set to "${contact}"` : 'Privacy contact cleared',
+    details: { changes: was === contact ? [] : [{ label: 'Privacy contact', before: was, after: contact }] },
+    req,
   });
   return contact;
 }

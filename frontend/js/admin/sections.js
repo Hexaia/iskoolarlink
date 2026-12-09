@@ -15,6 +15,7 @@
 import { initPortal } from '/js/core/layout.js';
 import { api } from '/js/core/api.js';
 import { showDialog, openStaticDialog } from '/js/core/dialog.js';
+import { snapshotForm, confirmChanges } from '/js/core/confirm-changes.js';
 import { showFieldErrors, clearFieldErrors, setBusy } from '/js/core/forms.js';
 import { openSchedule } from '/js/admin/schedule-panel.js';
 
@@ -590,6 +591,7 @@ async function submitDistribute(event) {
 // ---------------- edit ----------------
 const editDialog = document.getElementById('edit-dialog');
 const editForm = document.getElementById('edit-form');
+let before = null; // what the edit form showed when it opened (for "Save these changes?")
 
 function openEdit() {
   if (!openSection) return;
@@ -599,6 +601,7 @@ function openEdit() {
   editForm.elements.isActive.checked = openSection.isActive;
   document.getElementById('edit-title').textContent = `Edit ${openSection.name}`;
   openStaticDialog(editDialog);
+  before = snapshotForm(editForm);
   editForm.elements.editName.focus();
 }
 
@@ -617,6 +620,7 @@ async function submitEdit(event) {
     showFieldErrors(editForm, missing).focus();
     return;
   }
+  if (!(await confirmChanges(editForm, before, { subject: `Section ${openSection.name}` }))) return;
   const button = document.getElementById('edit-submit');
   setBusy(button, true, 'Saving...');
   try {

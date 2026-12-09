@@ -8,7 +8,7 @@
 
 const { pool, withTransaction } = require('../config/db');
 const AppError = require('../utils/AppError');
-const { logAudit } = require('../utils/audit');
+const { logAudit, diffFields } = require('../utils/audit');
 const { termLabel } = require('./portalService');
 
 const INSTITUTION_KEYS = {
@@ -39,6 +39,37 @@ async function writeSetting(conn, key, value, adminUserId) {
   if (result.affectedRows === 0) {
     throw new AppError(500, `The setting "${key}" is missing from the database. Re-run seed.sql.`);
   }
+}
+
+// What the Activity log shows for each card (before → after).
+const STATUS_WORD = { open: 'Open', closed: 'Closed' };
+const CALENDAR_LOG_FIELDS = [
+  ['term', 'Current term'],
+  ['enrollment_opens', 'Enrollment opens'], ['enrollment_closes', 'Enrollment closes'],
+  ['enrollment_status', 'Enrollment status', (v) => STATUS_WORD[v] || v],
+  ['default_section_capacity', 'Default section capacity'],
+  ['irregular_max_units', 'Maximum units for irregular students', (v) => (v ? `${v} units` : 'No limit')],
+];
+const INSTITUTION_LABELS = {
+  universityName: 'University name', campusName: 'Campus name', registrarOfficeName: 'Registrar’s office',
+  registrarEmail: 'Registrar email', registrarOfficeHours: 'Office hours',
+};
+const NOTIFICATION_LABELS = {
+  notifyAdminsNewApplication: 'Email administrators about new applications',
+  notifyStudentsStatusChange: 'Notify students when their status changes',
+};
+
+/** The calendar values of one term, plus which term is current. */
+async function calendarSnapshot(conn, termId) {
+  const [[current]] = await conn.query('SELECT academic_year, semester FROM academic_terms WHERE is_current = 1');
+  const [[term]] = await conn.query(
+    `SELECT DATE_FORMAT(enrollment_opens, '%Y-%m-%d') AS enrollment_opens,
+            DATE_FORMAT(enrollment_closes, '%Y-%m-%d') AS enrollment_closes, enrollment_status
+       FROM academic_terms WHERE id = ?`,
+    [termId]
+  );
+  const settings = await readSettings(['default_section_capacity', 'irregular_max_units'], conn);
+  return { term: current ? termLabel(current) : '', ...(term || {}), ...settings };
 }
 
 /** Everything the Settings page shows. */
@@ -112,6 +143,7 @@ async function updateCalendar(data, adminUserId, req) {
       created = true;
     }
 
+    const snapshotBefore = await calendarSnapshot(conn, term.id);
     const switched = !before || before.id !== term.id;
     if (switched) {
       // Only one term may be current (a unique index also enforces this).
@@ -123,7 +155,8 @@ async function updateCalendar(data, adminUserId, req) {
         WHERE id = ?`,
       [data.enrollmentOpens || null, data.enrollmentCloses || null, data.enrollmentStatus, term.id]
     );
-        await writeSetting(conn, 'irregular_max_units', data.irregularMaxUnits || '', adminUserId);
+    await writeSetting(conn, 'default_section_capacity', data.defaultSectionCapacity, adminUserId);
+    await writeSetting(conn, 'irregular_max_units', data.irregularMaxUnits || '', adminUserId);
 
     const label = termLabel(term);
     await logAudit(
@@ -136,11 +169,7 @@ async function updateCalendar(data, adminUserId, req) {
           ? `Made ${label} the current term${before ? ` (was ${termLabel(before)})` : ''}`
           : `Updated the enrollment period for ${label}`,
         details: {
-          enrollmentOpens: data.enrollmentOpens || null,
-          enrollmentCloses: data.enrollmentCloses || null,
-          enrollmentStatus: data.enrollmentStatus,
-          defaultSectionCapacity: data.defaultSectionCapacity,
-          irregularMaxUnits: data.irregularMaxUnits || null,
+          changes: diffFields(CALENDAR_LOG_FIELDS, snapshotBefore, await calendarSnapshot(conn, term.id)),
           termCreated: created,
         },
         req,
@@ -154,7 +183,13 @@ async function updateCalendar(data, adminUserId, req) {
 /** Saves the two notification switches. */
 async function updateNotifications(data, adminUserId, req) {
   return withTransaction(async (conn) => {
+    const old = await readSettings(Object.values(NOTIFICATION_KEYS), conn);
+    const changes = [];
     for (const [field, key] of Object.entries(NOTIFICATION_KEYS)) {
+      const was = old[key] === 'true';
+      if (was !== Boolean(data[field])) {
+        changes.push({ label: NOTIFICATION_LABELS[field], before: was ? 'On' : 'Off', after: data[field] ? 'On' : 'Off' });
+      }
       await writeSetting(conn, key, data[field] ? 'true' : 'false', adminUserId);
     }
     await logAudit(
@@ -164,7 +199,7 @@ async function updateNotifications(data, adminUserId, req) {
         entityType: 'settings',
         entityId: null,
         summary: 'Updated notification settings',
-        details: data,
+        details: { changes },
         req,
       },
       conn
@@ -177,10 +212,12 @@ async function updateInstitution(data, adminUserId, req) {
   return withTransaction(async (conn) => {
     const before = await readSettings(Object.values(INSTITUTION_KEYS), conn);
     const changed = [];
+    const changes = [];
     for (const [field, key] of Object.entries(INSTITUTION_KEYS)) {
       if (before[key] !== data[field]) {
         await writeSetting(conn, key, data[field], adminUserId);
         changed.push(field);
+        changes.push({ label: INSTITUTION_LABELS[field], before: before[key] || '', after: data[field] });
       }
     }
     if (changed.length) {
@@ -191,7 +228,7 @@ async function updateInstitution(data, adminUserId, req) {
           entityType: 'settings',
           entityId: null,
           summary: 'Updated institution details',
-          details: { changed },
+          details: { changed, changes },
           req,
         },
         conn

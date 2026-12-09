@@ -8,6 +8,7 @@
 import { initPortal } from '/js/core/layout.js';
 import { api } from '/js/core/api.js';
 import { showDialog, openStaticDialog } from '/js/core/dialog.js';
+import { snapshotForm, confirmChanges } from '/js/core/confirm-changes.js';
 import { showFieldErrors, clearFieldErrors, setBusy } from '/js/core/forms.js';
 
 const WORDS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve'];
@@ -17,6 +18,7 @@ const twoDigits = (n) => String(n).padStart(2, '0');
 
 let departments = [];
 let editing = null;   // the department open in the dialog
+let before = null;    // what the form showed when it opened (for "Save these changes?")
 let newCount = 0;     // numbering for "new program" rows
 
 function el(tag, className, text) {
@@ -113,6 +115,8 @@ function programRow(program) {
   box.type = 'checkbox';
   box.checked = program.isActive;
   box.dataset.role = 'active';
+  box.name = `program-${program.id}-active`;
+  box.dataset.confirmLabel = `${program.code} open for enrollment`;
   toggle.append(box, document.createTextNode('Open for enrollment'));
   foot.append(toggle, el('span', '', `${formatNumber(program.enrolled)} enrolled this term`));
   row.append(foot);
@@ -129,6 +133,7 @@ function addNewRow() {
     textField({ id: `new-${index}-code-input`, name: `new-${index}-code`, label: 'Code', maxLength: 20, placeholder: 'e.g. BSIS' }),
     textField({ id: `new-${index}-name-input`, name: `new-${index}-name`, label: 'New program name', placeholder: 'Bachelor of Science in …' })
   );
+  fields.querySelector('input[name$="-code"]').dataset.confirmLabel = 'New program code';
   const foot = el('div', 'dept-program-foot');
   const remove = el('button', 'btn-link', 'Remove');
   remove.type = 'button';
@@ -162,6 +167,7 @@ function openManage(dept) {
   document.getElementById('dept-new-list').replaceChildren();
   updateProgramsLabel();
   openStaticDialog(dialog);
+  before = snapshotForm(form);
   form.elements.name.focus();
 }
 
@@ -221,6 +227,7 @@ async function saveDepartment(event) {
     return;
   }
 
+  if (!(await confirmChanges(form, before, { subject: `${editing.code} · ${editing.name}` }))) return;
   const button = document.getElementById('dept-save');
   setBusy(button, true, 'Saving...');
   try {

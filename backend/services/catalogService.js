@@ -12,7 +12,7 @@
 
 const { pool, withTransaction } = require('../config/db');
 const AppError = require('../utils/AppError');
-const { logAudit } = require('../utils/audit');
+const { logAudit, diffFields, fmt } = require('../utils/audit');
 const { getSettings } = require('./settingsService');
 
 const PAGE_SIZE = 10;
@@ -149,6 +149,39 @@ async function createSubject(data, adminUserId, req) {
   });
 }
 
+// What the Activity log shows when a subject or room is edited (before → after).
+const SEMESTER_WORD = { first: 'First semester', second: 'Second semester', midyear: 'Midyear' };
+const ROOM_TYPE_WORD = { lecture: 'Lecture', laboratory: 'Laboratory', gymnasium: 'Gymnasium', field: 'Field', other: 'Other' };
+const SUBJECT_LOG_FIELDS = [
+  ['code', 'Code'], ['title', 'Title'], ['lec_units', 'Lecture units', fmt.number], ['lab_units', 'Laboratory units', fmt.number],
+  ['department', 'Department'], ['program', 'Program', (v) => v || 'General education'],
+  ['year_level', 'Year level', fmt.year], ['semester', 'Semester', (v) => SEMESTER_WORD[v] || v],
+  ['description', 'Description'], ['is_active', 'Active', fmt.yesNo],
+];
+const ROOM_LOG_FIELDS = [
+  ['code', 'Room code'], ['room_type', 'Room type', (v) => ROOM_TYPE_WORD[v] || v], ['name', 'Name'],
+  ['building', 'Building'], ['capacity', 'Capacity', fmt.number], ['notes', 'Notes'], ['is_active', 'Active', fmt.yesNo],
+];
+async function subjectSnapshot(conn, subjectId) {
+  const [[row]] = await conn.query(
+    `SELECT sub.code, sub.title, sub.lec_units, sub.lab_units, d.code AS department, p.code AS program,
+            sub.year_level, sub.semester, sub.description, sub.is_active
+       FROM subjects sub
+       LEFT JOIN departments d ON d.id = sub.department_id
+       LEFT JOIN programs p ON p.id = sub.program_id
+      WHERE sub.id = ?`,
+    [subjectId]
+  );
+  return row;
+}
+async function roomSnapshot(conn, roomId) {
+  const [[row]] = await conn.query(
+    'SELECT code, room_type, name, building, capacity, notes, is_active FROM rooms WHERE id = ?',
+    [roomId]
+  );
+  return row;
+}
+
 /**
  * Edits a subject. Once a subject is used by a class, its code, total units
  * and curriculum place (program/year/semester) are locked, because
@@ -178,7 +211,7 @@ async function updateSubject(subjectId, data, adminUserId, req) {
       }
       if (Object.keys(locked).length) throw new AppError(409, 'This subject is already scheduled, so some details cannot change.', locked);
     }
-
+    const snapshotBefore = await subjectSnapshot(conn, subjectId);
     await conn.query(
       `UPDATE subjects SET code = ?, title = ?, description = ?, units = ?, lec_units = ?, lab_units = ?,
               department_id = ?, program_id = ?, year_level = ?, semester = ?, is_active = ?
@@ -189,7 +222,9 @@ async function updateSubject(subjectId, data, adminUserId, req) {
     await logAudit(
       {
         actorUserId: adminUserId, action: 'subject.updated', entityType: 'subject', entityId: subjectId,
-        summary: `Updated subject ${s.code}${data.isActive ? '' : ' (switched off)'}`, req,
+              summary: `Updated subject ${s.code}${data.isActive ? '' : ' (switched off)'}`,
+        details: { changes: diffFields(SUBJECT_LOG_FIELDS, snapshotBefore, await subjectSnapshot(conn, subjectId)) },
+        req,
       },
       conn
     );
@@ -256,6 +291,7 @@ async function updateRoom(roomId, data, adminUserId, req) {
     if (!current) throw new AppError(404, 'Room not found.');
     const r = cleanRoom(data);
     await assertRoomCodeFree(conn, r.code, roomId);
+        const snapshotBefore = await roomSnapshot(conn, roomId);
     await conn.query(
       `UPDATE rooms SET code = ?, name = ?, building = ?, room_type = ?, capacity = ?, notes = ?, is_active = ?
         WHERE id = ?`,
@@ -264,7 +300,9 @@ async function updateRoom(roomId, data, adminUserId, req) {
     await logAudit(
       {
         actorUserId: adminUserId, action: 'room.updated', entityType: 'room', entityId: roomId,
-        summary: `Updated room ${r.code}${data.isActive ? '' : ' (switched off)'}`, req,
+        summary: `Updated room ${r.code}${data.isActive ? '' : ' (switched off)'}`,
+        details: { changes: diffFields(ROOM_LOG_FIELDS, snapshotBefore, await roomSnapshot(conn, roomId)) },
+        req,
       },
       conn
     );

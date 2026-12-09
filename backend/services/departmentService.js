@@ -84,12 +84,16 @@ async function updateDepartment(departmentId, changes, adminUserId, req) {
 
     const fieldErrors = {};
     const log = [];
+    const rows = []; // before → after, for the Activity log
 
     // ---- department name ----
     if (name !== department.name) {
       const [[taken]] = await conn.query('SELECT id FROM departments WHERE name = ? AND id <> ?', [name, departmentId]);
       if (taken) fieldErrors.name = 'Another department already has this name.';
-      else log.push(`renamed to "${name}"`);
+      else {
+        log.push(`renamed to "${name}"`);
+        rows.push({ label: 'Department name', before: department.name, after: name });
+      }
     }
 
     // ---- existing programs ----
@@ -144,9 +148,13 @@ async function updateDepartment(departmentId, changes, adminUserId, req) {
       const { program } = edit;
       if (edit.cleanName === program.name && isActive === Number(program.is_active)) continue;
       await conn.query('UPDATE programs SET name = ?, is_active = ? WHERE id = ?', [edit.cleanName, isActive, program.id]);
-      if (edit.cleanName !== program.name) log.push(`${program.code} renamed to "${edit.cleanName}"`);
+      if (edit.cleanName !== program.name) {
+        log.push(`${program.code} renamed to "${edit.cleanName}"`);
+        rows.push({ label: `${program.code} name`, before: program.name, after: edit.cleanName });
+      }
       if (isActive !== Number(program.is_active)) {
         log.push(`${program.code} ${isActive ? 'opened for' : 'closed to'} enrollment`);
+        rows.push({ label: `${program.code} open for enrollment`, before: isActive ? 'No' : 'Yes', after: isActive ? 'Yes' : 'No' });
       }
     }
     for (const add of additions) {
@@ -155,6 +163,7 @@ async function updateDepartment(departmentId, changes, adminUserId, req) {
         [departmentId, add.cleanCode, add.cleanName]
       );
       log.push(`added ${add.cleanCode}`);
+      rows.push({ label: 'New program', before: '', after: `${add.cleanCode} · ${add.cleanName}` });
     }
 
     if (log.length) {
@@ -162,7 +171,7 @@ async function updateDepartment(departmentId, changes, adminUserId, req) {
         {
           actorUserId: adminUserId, action: 'department.updated', entityType: 'department', entityId: departmentId,
           summary: `Updated ${department.code}: ${log.join('; ')}`.slice(0, 255),
-          details: { changes: log }, req,
+          details: { changes: rows }, req,
         },
         conn
       );

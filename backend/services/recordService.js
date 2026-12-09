@@ -11,7 +11,7 @@
 const { pool, withTransaction } = require('../config/db');
 const { normalizeStudentNumber } = require('../utils/normalize');
 const AppError = require('../utils/AppError');
-const { logAudit } = require('../utils/audit');
+const { logAudit, diffFields, fmt } = require('../utils/audit');
 const { parseCsv, toCsv } = require('../utils/csv');
 
 const MAX_ROWS = 5000;
@@ -431,6 +431,24 @@ async function addOne(kind, input, adminUserId, req) {
   });
 }
 
+// What the Activity log shows when a record is edited (before → after).
+const STATUS_WORD = { active: 'Active', on_leave: 'On leave', graduated: 'Graduated', dismissed: 'Dismissed' };
+const RESULT_WORD = { passed: 'Passed', not_passed: 'Not passed' };
+const COMMON_LOG_FIELDS = [
+  ['lastName', 'Last name'], ['firstName', 'First name'], ['middleName', 'Middle name'],
+  ['birthDate', 'Date of birth'], ['programCode', 'Program'],
+];
+const LOG_FIELDS = {
+  students: [...COMMON_LOG_FIELDS, ['yearLevel', 'Year level', fmt.year],
+    ['schoolYearAdmitted', 'School year admitted'], ['status', 'Status', (v) => STATUS_WORD[v] || v]],
+  admissions: [...COMMON_LOG_FIELDS, ['academicYear', 'Academic year'],
+    ['examResult', 'Exam result', (v) => RESULT_WORD[v] || v]],
+};
+async function logSnapshot(conn, kind, id) {
+  const [[row]] = await conn.query(`${kind === 'students' ? STUDENT_SELECT : ADMISSION_SELECT} WHERE r.id = ?`, [id]);
+  return row;
+}
+
 /** Edits one record. The number itself can't change (add a new record instead). */
 async function updateOne(kind, id, input, adminUserId, req) {
   const k = kindOf(kind);
@@ -441,10 +459,13 @@ async function updateOne(kind, id, input, adminUserId, req) {
   if (Object.keys(errors).length) throw new AppError(400, 'A few details are missing or invalid.', errors);
 
   await withTransaction(async (conn) => {
+    const snapshotBefore = await logSnapshot(conn, kind, id);
     await saveOne(conn, kind, clean, adminUserId, 'manual');
     await logAudit({
       actorUserId: adminUserId, action: 'records.updated', entityType: k.table, entityId: id,
-      summary: `Updated ${k.label} ${clean.number} (${clean.lastName}, ${clean.firstName})`, req,
+      summary: `Updated ${k.label} ${clean.number} (${clean.lastName}, ${clean.firstName})`,
+      details: { changes: diffFields(LOG_FIELDS[kind], snapshotBefore, await logSnapshot(conn, kind, id)) },
+      req,
     }, conn);
   });
 }

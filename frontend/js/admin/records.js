@@ -10,6 +10,7 @@ import { initPortal } from '/js/core/layout.js';
 import { renderStudentTabs } from '/js/admin/students-tabs.js';
 import { api } from '/js/core/api.js';
 import { showDialog, openStaticDialog } from '/js/core/dialog.js';
+import { snapshotForm, confirmChanges } from '/js/core/confirm-changes.js';
 import { showFieldErrors, clearFieldErrors, setBusy } from '/js/core/forms.js';
 import { createGrid, setupGridDialog, YEAR_CHOICES, matchYearLevel } from '/js/core/grid.js';
 
@@ -46,6 +47,7 @@ const state = { kind: 'students', q: '', filter: '', page: 1 };
 let records = [];      // the rows on screen (for Edit)
 let programs = [];     // [{ code, name }]
 let editing = null;    // record being edited, or null when adding
+let before = null;     // what the form showed when it opened (for "Save these changes?")
 let chosenFile = null; // the CSV being imported
 let preview = null;    // the last preview result
 
@@ -230,6 +232,7 @@ function openRecord(record = null) {
     }
   }
   openStaticDialog($('record-dialog'));
+  before = snapshotForm(form);
   (record ? $('rec-last') : number).focus();
 }
 
@@ -245,6 +248,11 @@ $('record-form').addEventListener('submit', async (event) => {
   if (state.kind === 'students') {
     Object.assign(body, { status: data.status, yearLevel: data.yearLevel, schoolYearAdmitted: data.schoolYearAdmitted });
   } else Object.assign(body, { examResult: data.examResult, academicYear: data.academicYear });
+
+    if (editing) {
+    const subject = `${editing.lastName}, ${editing.firstName} (${editing.number})`;
+    if (!(await confirmChanges(form, before, { subject }))) return;
+  }
 
   const button = $('record-submit');
   setBusy(button, true, 'Saving...');

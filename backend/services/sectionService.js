@@ -199,24 +199,31 @@ async function updateSection(sectionId, { name, capacity, isActive }, adminUserI
     const cleanName = String(name).trim().replace(/\s+/g, ' ');
     const active = isActive ? 1 : 0;
     const log = [];
+    const rows = []; // before → after, for the Activity log
 
     if (cleanName !== section.name) {
       await assertNameFree(conn, section.termId, cleanName, sectionId);
       log.push(`renamed to ${cleanName}`);
+      rows.push({ label: 'Section name', before: section.name, after: cleanName });
     }
     if (capacity < section.assigned) {
       throw new AppError(409, 'Capacity cannot be lower than the students already in this section.', {
         capacity: `${section.assigned} students are already assigned.`,
       });
     }
-    if (capacity !== section.capacity) log.push(`capacity ${section.capacity} → ${capacity}`);
+    if (capacity !== section.capacity) {
+      log.push(`capacity ${section.capacity} → ${capacity}`);
+      rows.push({ label: 'Capacity', before: String(section.capacity), after: String(capacity) });
+    }
     if (!active && section.isActive) {
       if (section.assigned > 0) {
         throw new AppError(409, 'A section with students cannot be closed. Move the students first.');
       }
       log.push('closed');
     }
-    if (active && !section.isActive) log.push('reopened');
+    if (Boolean(active) !== Boolean(section.isActive)) {
+      rows.push({ label: 'Open for assignments', before: section.isActive ? 'Yes' : 'No', after: active ? 'Yes' : 'No' });
+    }
 
     if (!log.length) return { changed: false };
     await conn.query(
@@ -226,7 +233,8 @@ async function updateSection(sectionId, { name, capacity, isActive }, adminUserI
     await logAudit(
       {
         actorUserId: adminUserId, action: 'section.updated', entityType: 'section', entityId: sectionId,
-        summary: `Updated section ${section.name}: ${log.join(', ')}`.slice(0, 255), req,
+        summary: `Updated section ${section.name}: ${log.join(', ')}`.slice(0, 255),
+        details: { changes: rows }, req,
       },
       conn
     );

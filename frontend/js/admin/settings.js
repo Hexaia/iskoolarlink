@@ -5,6 +5,7 @@
 import { initPortal } from '/js/core/layout.js';
 import { api } from '/js/core/api.js';
 import { showDialog, openStaticDialog } from '/js/core/dialog.js';
+import { snapshotForm, confirmChanges } from '/js/core/confirm-changes.js';
 import { showFieldErrors, clearFieldErrors, setBusy, setupPasswordToggle } from '/js/core/forms.js';
 
 const SEMESTER_LABEL = { first: 'First semester', second: 'Second semester', midyear: 'Midyear' };
@@ -13,6 +14,8 @@ const calendarForm = document.getElementById('calendar-form');
 const notifyForm = document.getElementById('notify-form');
 const institutionForm = document.getElementById('institution-form');
 let data = null; // last response from GET /api/admin/settings
+let calendarBefore = null;    // what each form showed after loading (for "Save these changes?")
+let institutionBefore = null;
 
 const termName = (year, semester) => `AY ${year.replace('-', '–')} · ${SEMESTER_LABEL[semester]}`;
 const manilaToday = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Manila' });
@@ -87,6 +90,7 @@ function renderCalendar() {
   f.defaultSectionCapacity.value = data.defaultSectionCapacity;
   f.irregularMaxUnits.value = data.irregularMaxUnits || '';
   fillTermFields();
+  calendarBefore = snapshotForm(calendarForm);
 }
 
 calendarForm.elements.academicYear.addEventListener('change', fillTermFields);
@@ -136,6 +140,8 @@ calendarForm.addEventListener('submit', async (event) => {
       cancelText: 'Cancel',
     });
     if (!yes) return;
+    } else if (!(await confirmChanges(calendarForm, calendarBefore, { subject: `Academic calendar · ${term.label || termName(body.academicYear, body.semester)}` }))) {
+    return;
   }
 
   const button = document.getElementById('calendar-submit');
@@ -195,6 +201,7 @@ notifyForm.addEventListener('change', async (event) => {
 // ---------------- institution details ----------------
 function renderInstitution() {
   for (const [name, value] of Object.entries(data.institution)) institutionForm.elements[name].value = value;
+    institutionBefore = snapshotForm(institutionForm);
 }
 
 institutionForm.addEventListener('submit', async (event) => {
@@ -208,11 +215,13 @@ institutionForm.addEventListener('submit', async (event) => {
     showFieldErrors(institutionForm, missing).focus();
     return;
   }
+  if (!(await confirmChanges(institutionForm, institutionBefore, { subject: 'Institution details' }))) return;
   const button = document.getElementById('institution-submit');
   setBusy(button, true, 'Saving...');
   try {
     const result = await api.put('/api/admin/settings/institution', body);
     data.institution = body;
+    institutionBefore = snapshotForm(institutionForm); 
     await showDialog({
       title: result.changed.length ? 'Institution details saved.' : 'Nothing to save.',
       message: result.changed.length

@@ -38,4 +38,43 @@ async function logAudit(entry, db = pool) {
   );
 }
 
-module.exports = { logAudit };
+// ---------------- "Before → After" rows for the Activity log ----------------
+// Edits store details.changes = [{ label, before, after }], all plain text,
+// so the Activity log (revision 9B) can show exactly what changed.
+// Never pass passwords, codes or file contents to these helpers.
+
+const YEAR_WORD = { 1: '1st year', 2: '2nd year', 3: '3rd year', 4: '4th year' };
+
+/** Turns a stored value into the text shown in the log ('' = blank). */
+function shown(value) {
+  if (value === null || value === undefined) return '';
+  if (typeof value === 'boolean') return value ? 'Yes' : 'No';
+  if (value instanceof Date) return value.toISOString().slice(0, 10);
+  return String(value).trim();
+}
+
+/**
+ * Compares two snapshots of the same record.
+ * @param {Array} fields - [[key, label, format?], ...]; format turns a raw value into text
+ * @param {object} before
+ * @param {object} after
+ * @returns {Array} [{ label, before, after }] for the fields that differ
+ */
+function diffFields(fields, before, after) {
+  const rows = [];
+  for (const [key, label, format] of fields) {
+    const was = shown(format ? format(before ? before[key] : null) : before && before[key]);
+    const now = shown(format ? format(after ? after[key] : null) : after && after[key]);
+    if (was !== now) rows.push({ label, before: was, after: now });
+  }
+  return rows;
+}
+
+/** Common formats for diffFields. */
+const fmt = {
+  yesNo: (v) => (v === null || v === undefined ? '' : Number(v) === 1 || v === true ? 'Yes' : 'No'),
+  year: (v) => (v ? YEAR_WORD[v] || `Year ${v}` : ''),
+  number: (v) => (v === null || v === undefined || v === '' ? '' : String(Number(v))),
+};
+
+module.exports = { logAudit, diffFields, fmt };

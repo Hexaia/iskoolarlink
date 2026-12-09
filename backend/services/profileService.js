@@ -54,7 +54,10 @@ const CONTACT_FIELDS = [
   ['emergencyRelationship', 'emergency_contact_relationship'],
   ['emergencyNumber', 'emergency_contact_number'],
 ];
-
+const CONTACT_LABELS = {
+  contactNumber: 'Contact number', homeAddress: 'Home address', emergencyName: 'Emergency contact',
+  emergencyRelationship: 'Relationship', emergencyNumber: 'Emergency number',
+};
 /** Student action: update contact details. Fields were checked by the route. */
 async function updateMyContact(user, data, req) {
   return withTransaction(async (conn) => {
@@ -73,7 +76,11 @@ async function updateMyContact(user, data, req) {
       {
         actorUserId: user.id, action: 'profile.contact_updated', entityType: 'student', entityId: user.studentId,
         summary: `${user.displayName} updated their contact details`,
-        details: { changed }, // field names only
+        details: {
+          changed,
+          changes: CONTACT_FIELDS.filter(([key]) => changed.includes(key))
+            .map(([key, column]) => ({ label: CONTACT_LABELS[key], before: current[column] || '', after: data[key] || '' })),
+        },
         req,
       },
       conn

@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Activity log – IskoolarLink Administrator</title>
+  <link rel="icon" href="/assets/images/logo-mark.svg" type="image/svg+xml">
+
+  <link rel="stylesheet" href="/css/tokens.css">
+  <link rel="stylesheet" href="/css/base.css">
+  <link rel="stylesheet" href="/css/components.css">
+  <link rel="stylesheet" href="/css/layout.css">
+  <link rel="stylesheet" href="/css/pages/dashboard.css">
+  <link rel="stylesheet" href="/css/pages/users.css">
+  <link rel="stylesheet" href="/css/pages/activity.css">
+
+  <script type="module" src="/js/admin/activity.js"></script>
+</head>
+<body class="portal is-loading" data-role="admin">
+  <div class="portal-shell">
+    <aside class="portal-sidebar" id="portal-sidebar"></aside>
+
+    <div class="portal-body">
+      <header class="portal-mobilebar" id="portal-mobilebar"></header>
+      <header class="portal-topbar" id="portal-topbar"></header>
+
+      <main class="portal-main" id="main">
+        <div class="dash">
+          <div class="page-head">
+            <div>
+              <h1 class="page-title">Activity log</h1>
+              <p class="page-subtitle">Who did what, and when. Open an entry to see exactly what changed.</p>
+            </div>
+          </div>
+
+          <section class="card dash-card" aria-label="Activity">
+            <form class="activity-filters" id="filters" role="search" novalidate>
+              <div class="activity-filter is-search">
+                <label class="label" for="filter-q">Search</label>
+                <input class="input" id="filter-q" name="q" type="search" maxlength="100"
+                       placeholder="Name or description" autocomplete="off">
+              </div>
+              <div class="activity-filter">
+                <label class="label" for="filter-category">Category</label>
+                <select class="input" id="filter-category" name="category">
+                  <option value="">All (except sign-in)</option>
+                  <option value="accounts">Accounts</option>
+                  <option value="students">Students</option>
+                  <option value="enrollment">Enrollment</option>
+                  <option value="academics">Academics</option>
+                  <option value="system">System</option>
+                  <option value="signin">Sign-in</option>
+                </select>
+              </div>
+              <div class="activity-filter">
+                <label class="label" for="filter-who">Who</label>
+                <select class="input" id="filter-who" name="who">
+                  <option value="">Anyone</option>
+                  <option value="admin">Administrators</option>
+                  <option value="student">Students</option>
+                  <option value="system">System</option>
+                </select>
+              </div>
+              <div class="activity-filter">
+                <label class="label" for="filter-from">From</label>
+                <input class="input" id="filter-from" name="from" type="date">
+              </div>
+              <div class="activity-filter">
+                <label class="label" for="filter-to">To</label>
+                <input class="input" id="filter-to" name="to" type="date">
+              </div>
+              <div class="activity-filter is-clear">
+                <button type="button" class="btn btn-secondary" id="filter-clear">Clear filters</button>
+              </div>
+            </form>
+            <p class="field-error activity-filter-error" id="filter-error" role="alert"></p>
+
+            <div class="table-wrap">
+              <table class="data-table activity-table">
+                <thead>
+                  <tr><th scope="col">When</th><th scope="col">Who</th><th scope="col">What</th><th scope="col"><span class="visually-hidden">Details</span></th></tr>
+                </thead>
+                <tbody id="entries"></tbody>
+              </table>
+            </div>
+            <p class="dash-empty" id="entries-empty" hidden>No activity matches these filters.</p>
+
+            <div class="pager">
+              <p class="pager-count" id="pager-count"></p>
+              <nav class="pager-pages" id="pager-pages" aria-label="Pages"></nav>
+            </div>
+          </section>
+        </div>
+      </main>
+    </div>
+  </div>
+</body>
+</html>

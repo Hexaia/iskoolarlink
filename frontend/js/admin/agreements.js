@@ -7,10 +7,12 @@
 import { initPortal } from '/js/core/layout.js';
 import { api } from '/js/core/api.js';
 import { showDialog, openStaticDialog } from '/js/core/dialog.js';
+import { snapshotForm, confirmChanges } from '/js/core/confirm-changes.js';
 import { showFieldErrors, clearFieldErrors, setBusy } from '/js/core/forms.js';
 
 const $ = (id) => document.getElementById(id);
 let data = null;
+let contactBefore = null; // the saved privacy contact as shown (for "Save these changes?")
 
 function el(tag, className, text) {
   const node = document.createElement(tag);
@@ -93,6 +95,7 @@ function render() {
       + 'Until then, people are not asked to accept them.'
     : '';
   $('privacy-contact').value = data.privacyContact || '';
+  contactBefore = snapshotForm($('contact-form'));
 }
 
 async function load() {
@@ -187,10 +190,14 @@ $('contact-form').addEventListener('submit', async (event) => {
   const form = event.currentTarget;
   clearFieldErrors(form);
   const status = $('contact-status');
+    // Ask before replacing a contact that was already saved.
+  if (data.privacyContact && !(await confirmChanges(form, contactBefore, { subject: 'Privacy contact' }))) return;
   const submit = $('contact-submit');
   setBusy(submit, true, 'Saving...');
   try {
     await api.put('/api/admin/agreements/contact', { privacyContact: $('privacy-contact').value });
+    data.privacyContact = $('privacy-contact').value.trim();
+    contactBefore = snapshotForm(form);
     status.textContent = 'Saved.';
     setTimeout(() => { status.textContent = ''; }, 3000);
   } catch (error) {

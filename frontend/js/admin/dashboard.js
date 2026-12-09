@@ -73,7 +73,7 @@ function renderActivities(rows) {
     const item = document.createElement('p');
     item.className = 'activity-item';
     const text = document.createElement('span');
-    text.textContent = row.summary;
+    text.textContent = row.actorName ? `${row.summary} · ${row.actorName}` : row.summary;
     const time = document.createElement('time');
     time.dateTime = row.createdAt;
     time.textContent = timeAgo(row.createdAt);

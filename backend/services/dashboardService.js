@@ -57,10 +57,11 @@ async function adminDashboard() {
     ),
     // Sign-ins and failed sign-ins are left out: they would flood the feed.
     pool.query(
-      `SELECT id, summary, action, created_at AS createdAt
-         FROM audit_logs
-        WHERE action NOT LIKE 'auth.%' AND action NOT LIKE 'password_reset.%' AND summary IS NOT NULL
-        ORDER BY created_at DESC, id DESC
+      `SELECT l.id, l.summary, l.action, l.created_at AS createdAt, u.display_name AS actorName
+         FROM audit_logs l
+         LEFT JOIN users u ON u.id = l.actor_user_id
+        WHERE l.action NOT LIKE 'auth.%' AND l.action NOT LIKE 'password_reset.%' AND l.summary IS NOT NULL
+        ORDER BY l.created_at DESC, l.id DESC
         LIMIT 6`
     ),
     pool.query(

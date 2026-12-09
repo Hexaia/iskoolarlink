@@ -13,6 +13,7 @@
 import { initPortal } from '/js/core/layout.js';
 import { api } from '/js/core/api.js';
 import { showDialog, openStaticDialog } from '/js/core/dialog.js';
+import { snapshotForm, confirmChanges } from '/js/core/confirm-changes.js';
 import { showFieldErrors, clearFieldErrors, setBusy } from '/js/core/forms.js';
 import { createGrid, setupGridDialog, YEAR_CHOICES, matchYearLevel } from '/js/core/grid.js';
 
@@ -22,6 +23,7 @@ const SEMESTER = { first: 'First', second: 'Second', midyear: 'Midyear' };
 const filters = { search: '', departmentId: '', programId: '', yearLevel: '', semester: '', page: 1 };
 let departments = [];   // from /api/admin/departments, each with its programs
 let editing = null;     // the subject open in the dialog (null = adding)
+let before = null;      // what the form showed when it opened (for "Save these changes?")
 let hours = { lecture: 1, laboratory: 3 }; // contact hours per unit (Settings)
 let view = 'list';      // 'list' or 'curriculum'
 let pageSubjects = [];  // the subjects shown on this page
@@ -365,6 +367,7 @@ function openDialog(subject = null) {
   }
   updateTotal();
   openStaticDialog(dialog);
+  before = snapshotForm(form);
   f.code.focus();
 }
 
@@ -398,6 +401,7 @@ async function saveSubject(event) {
     return;
   }
 
+  if (editing && !(await confirmChanges(form, before, { subject: `${editing.code} · ${editing.title}` }))) return;
   const button = another ? document.getElementById('subject-another') : document.getElementById('subject-submit');
   setBusy(button, true, 'Saving...');
   try {

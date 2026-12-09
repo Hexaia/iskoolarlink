@@ -66,6 +66,7 @@ const MENUS = {
       ] },
       { label: 'System', items: [
         { key: 'reports', label: 'Reports', icon: 'chart', href: '/pages/admin/reports.html' },
+        { key: 'activity', label: 'Activity log', icon: 'history', href: '/pages/admin/activity.html' },
         { key: 'users', label: 'User Management', icon: 'userCog', href: '/pages/admin/users.html' },
         { key: 'settings', label: 'Settings', icon: 'sliders', href: '/pages/admin/settings.html' },
       ] },
@@ -95,6 +96,7 @@ const ICONS = {
   logout: '<path d="M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4"/><path d="M15 16l4-4-4-4M19 12H9"/>',
   bell: '<path d="M6 9a6 6 0 1 1 12 0c0 6 2 7 2 7H4s2-1 2-7"/><path d="M10 20a2 2 0 0 0 4 0"/>',
   menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
+    history: '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/>',
 };
 
 function icon(name) {

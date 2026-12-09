@@ -6,6 +6,7 @@
 import { initPortal } from '/js/core/layout.js';
 import { api } from '/js/core/api.js';
 import { showDialog, openStaticDialog } from '/js/core/dialog.js';
+import { snapshotForm, confirmChanges } from '/js/core/confirm-changes.js';
 import { showFieldErrors, clearFieldErrors, setBusy } from '/js/core/forms.js';
 
 const STATUS = {
@@ -33,6 +34,7 @@ const MANILA = { timeZone: 'Asia/Manila' };
 const studentId = Number(new URLSearchParams(window.location.search).get('id'));
 let profile = null;   // last response from the server
 let options = null;   // departments and programs for the edit form
+let before = null;    // what the edit form showed when it opened (for "Save these changes?")
 
 function el(tag, className, text) {
   const node = document.createElement(tag);
@@ -203,6 +205,7 @@ async function openEdit() {
     : '';
 
   openStaticDialog(editDialog);
+  before = snapshotForm(editForm);
   f.firstName.focus();
 }
 
@@ -246,6 +249,9 @@ editForm.addEventListener('submit', async (event) => {
     return;
   }
 
+  const s = profile.student;
+  const subject = `${s.lastName}, ${s.firstName}${s.studentNumber ? ` (${s.studentNumber})` : ''}`;
+  if (!(await confirmChanges(editForm, before, { subject }))) return;
   const button = document.getElementById('edit-submit');
   setBusy(button, true, 'Saving...');
   try {

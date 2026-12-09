@@ -184,6 +184,7 @@ async function setInstructor(classId, name, adminUserId, req) {
     await logAudit({
       actorUserId: adminUserId, action: 'schedule.instructor_set', entityType: 'section', entityId: cls.section_id,
       summary: `${cls.sectionName}: ${cls.code} instructor ${value ? `set to ${value}` : 'cleared'}`.slice(0, 255),
+      details: { changes: [{ label: `Instructor for ${cls.code}`, before: cls.instructor_name || '', after: value || '' }] },
       req,
     }, conn);
     return { instructorName: value };

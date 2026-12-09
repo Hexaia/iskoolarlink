@@ -10,6 +10,7 @@
 import { initPortal } from '/js/core/layout.js';
 import { api } from '/js/core/api.js';
 import { showDialog, openStaticDialog } from '/js/core/dialog.js';
+import { snapshotForm, confirmChanges } from '/js/core/confirm-changes.js';
 import { showFieldErrors, clearFieldErrors, setBusy } from '/js/core/forms.js';
 
 const TYPE = { lecture: 'Lecture', laboratory: 'Laboratory', gymnasium: 'Gymnasium', field: 'Field', other: 'Other' };
@@ -18,6 +19,7 @@ const DAY_SHORT = ['', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 let rooms = [];
 let terms = [];
 let editing = null; // the room open in the dialog (null = adding)
+let before = null;  // what the form showed when it opened (for "Save these changes?")
 
 function el(tag, className, text) {
   const node = document.createElement(tag);
@@ -110,6 +112,7 @@ function openDialog(room = null) {
     renderBlocks();
   }
   if (!dialog.open) openStaticDialog(dialog);
+  before = snapshotForm(form);
   f.code.focus();
 }
 
@@ -131,12 +134,14 @@ async function saveRoom(event) {
     return;
   }
 
+  if (editing && !(await confirmChanges(form, before, { subject: editing.name ? `${editing.code} · ${editing.name}` : editing.code }))) return;
   const button = document.getElementById('room-submit');
   setBusy(button, true, 'Saving...');
   try {
     if (editing) {
       await api.patch(`/api/admin/catalog/rooms/${editing.id}`, payload);
       await loadRooms();
+      before = snapshotForm(form); // the dialog stays open, so the saved values are the new "before"
       await showDialog({ title: `${payload.code} saved.`, confirmText: 'Done' });
     } else {
       const { id } = await api.post('/api/admin/catalog/rooms', payload);

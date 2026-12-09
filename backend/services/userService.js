@@ -143,7 +143,8 @@ async function deactivateAccount(userId, reason, adminUserId, req) {
     await logAudit(
       {
         actorUserId: adminUserId, action: 'user.deactivated', entityType: 'user', entityId: userId,
-        summary: `Deactivated ${account.display_name}`, details: { reason }, req,
+        summary: `Deactivated ${account.display_name}`,
+        details: { reason, changes: [{ label: 'Account status', before: 'Active', after: 'Deactivated' }] }, req,
       },
       conn
     );
@@ -166,7 +167,8 @@ async function reactivateAccount(userId, reason, adminUserId, req) {
     await logAudit(
       {
         actorUserId: adminUserId, action: 'user.reactivated', entityType: 'user', entityId: userId,
-        summary: `Reactivated ${account.display_name}`, details: { reason }, req,
+        summary: `Reactivated ${account.display_name}`,
+        details: { reason, changes: [{ label: 'Account status', before: 'Deactivated', after: 'Active' }] }, req,
       },
       conn
     );

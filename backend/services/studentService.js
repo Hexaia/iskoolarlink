@@ -14,7 +14,7 @@
 
 const { pool, withTransaction } = require('../config/db');
 const AppError = require('../utils/AppError');
-const { logAudit } = require('../utils/audit');
+const { logAudit, diffFields, fmt } = require('../utils/audit');
 const { getCurrentTerm, termLabel } = require('./portalService');
 const { listTerms, listPrograms } = require('./sectionService');
 const { createInvitation } = require('./invitationService');
@@ -342,6 +342,29 @@ const EDIT_FIELDS = [
 ];
 const ACADEMIC = ['departmentId', 'programId', 'yearLevel'];
 
+// What the Activity log shows for "Edit information" (before → after).
+const LOG_FIELDS = [
+  ['first_name', 'First name'], ['middle_name', 'Middle name'], ['last_name', 'Last name'],
+  ['birth_date', 'Date of birth'], ['gender', 'Gender'], ['contact_number', 'Contact number'],
+  ['home_address', 'Home address'], ['emergency_contact_name', 'Emergency contact'],
+  ['emergency_contact_relationship', 'Relationship'], ['emergency_contact_number', 'Emergency number'],
+  ['department', 'Department'], ['program', 'Program'], ['year_level', 'Year level', fmt.year],
+];
+async function logSnapshot(conn, studentId) {
+  const [[row]] = await conn.query(
+    `SELECT s.first_name, s.middle_name, s.last_name, DATE_FORMAT(s.birth_date, '%Y-%m-%d') AS birth_date,
+            s.gender, s.contact_number, s.home_address, s.emergency_contact_name,
+            s.emergency_contact_relationship, s.emergency_contact_number,
+            d.code AS department, p.code AS program, s.year_level
+       FROM students s
+       LEFT JOIN departments d ON d.id = s.department_id
+       LEFT JOIN programs p ON p.id = s.program_id
+      WHERE s.id = ?`,
+    [studentId]
+  );
+  return row;
+}
+
 /** Admin action (A11 "Edit information"). Fields were checked by the route. */
 async function updateStudent(studentId, data, adminUserId, req) {
   return withTransaction(async (conn) => {
@@ -381,6 +404,7 @@ async function updateStudent(studentId, data, adminUserId, req) {
       await checkProgram(conn, next.departmentId, next.programId, { allowInactiveId: current.program_id });
     }
 
+    const snapshotBefore = await logSnapshot(conn, studentId);
     await conn.query(
       `UPDATE students SET ${EDIT_FIELDS.map(([, column]) => `${column} = ?`).join(', ')} WHERE id = ?`,
       [...EDIT_FIELDS.map(([key]) => next[key]), studentId]
@@ -395,7 +419,7 @@ async function updateStudent(studentId, data, adminUserId, req) {
         entityType: 'student',
         entityId: studentId,
         summary: `Updated the record of ${next.firstName} ${next.lastName}`,
-        details: { changed }, // field names only, not the personal values
+        details: { changed, changes: diffFields(LOG_FIELDS, snapshotBefore, await logSnapshot(conn, studentId)) },
         req,
       },
       conn
