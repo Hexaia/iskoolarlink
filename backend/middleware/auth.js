@@ -9,8 +9,9 @@ const { pool } = require('../config/db');
 const AppError = require('../utils/AppError');
 const agreementService = require('../services/agreementService');
 
-// While someone still has to accept the current Privacy Notice / User
-// Agreement, only these calls work. Everything else answers 403.
+// Until this sign-in has confirmed the User Agreement and Data Privacy
+// Notice (asked at EVERY sign-in), and while a new version is not accepted
+// yet, only these calls work. Everything else answers 403.
 const AGREEMENTS_PAGE = '/pages/auth/agreements.html';
 const ALLOWED_WHILE_PENDING = ['/api/agreements', '/api/auth/me'];
 
@@ -64,10 +65,13 @@ async function requireAuth(req, res, next) {
     classification: user.classification || null,
   };
 
-    // The User Agreement and Data Privacy Notice must be accepted before anything else.
+    // The User Agreement and Data Privacy Notice must be accepted before
+  // anything else: once per sign-in, and again for any new version.
   const path = req.originalUrl.split('?')[0];
-  if (!ALLOWED_WHILE_PENDING.some((p) => path === p || path.startsWith(`${p}/`))
-      && (await agreementService.hasPending(user.id, user.role))) {
+  const mustConfirm = req.session.agreementsConfirmed === true
+    ? await agreementService.hasPending(user.id, user.role)
+    : await agreementService.hasCurrent(user.role);
+  if (!ALLOWED_WHILE_PENDING.some((p) => path === p || path.startsWith(`${p}/`)) && mustConfirm) {
     return next(new AppError(403, 'Please read and accept the User Agreement and Data Privacy Notice to continue.', {
       agreementsRequired: true,
       redirectTo: AGREEMENTS_PAGE,

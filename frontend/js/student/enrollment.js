@@ -1,6 +1,6 @@
 // frontend/js/student/enrollment.js
 // The student's enrollment application (E01–E06), all on one page:
-//   step 1 personal information   step 2 department & program
+//   step 1 personal information   step 2 department & program (fixed for admitted freshmen)
 //   step 3 academic details       step 4 upload requirements
 //   step 5 review & submit        then the "submitted" screen (E06)
 // "Continue" saves the step on the server first, so leaving halfway keeps
@@ -138,6 +138,19 @@ function fillStep1() {
 
 function fillStep2() {
   clearFieldErrors($('step-2'));
+  // Admitted freshmen: the program is fixed by their admission (read-only).
+  const admitted = state.admittedProgram;
+  $('admitted-program').hidden = !admitted;
+  $('program-chooser').hidden = Boolean(admitted);
+  $('step-2-title').textContent = admitted ? 'Your program.' : 'Choose your path.';
+  $('step-2-lead').textContent = admitted
+    ? 'Freshmen enroll in the program on their Notice of Admission. To change programs, contact the Registrar’s Office.'
+    : 'Select a department to see its available programs.';
+  if (admitted) {
+    $('admitted-department').textContent = `${admitted.departmentCode} · ${admitted.departmentName}`;
+    $('admitted-name').textContent = `${admitted.code} · ${admitted.name}`;
+    return;
+  }
   const buttons = $('department-buttons');
   buttons.replaceChildren();
   for (const dept of state.departments) {
@@ -400,6 +413,7 @@ function fillStep5(readOnly) {
   const a = state.answers;
   const dept = state.departments.find((d) => d.id === a.departmentId);
   const program = dept && dept.programs.find((p) => p.id === a.programId);
+  const admitted = state.admittedProgram;
   const fullName = [a.firstName, a.middleName, a.lastName].filter(Boolean).join(' ');
 
   const required = state.requirements.filter(isRequired);
@@ -418,8 +432,8 @@ function fillStep5(readOnly) {
       ['Address / emergency contact', `${a.homeAddress}\n${a.emergencyName} (${a.emergencyRelationship}) · ${a.emergencyNumber}`],
     ])),
     section('Department and program', factList([
-      ['Selected department', dept ? `${dept.code} · ${dept.name}` : ''],
-      ['Selected program', program ? program.name : ''],
+      ['Selected department', admitted ? `${admitted.departmentCode} · ${admitted.departmentName}` : dept ? `${dept.code} · ${dept.name}` : ''],
+      ['Selected program', admitted ? `${admitted.name} (from your admission)` : program ? program.name : ''],
     ])),
     section('Academic information', el('p', 'dash-muted',
       state.term ? `${state.term.academicYear.replace('-', '–')} · ${state.term.semesterLabel} · ${YEAR[a.yearLevel] || '—'} · ${TYPE[a.studentType] || '—'}` : '')),

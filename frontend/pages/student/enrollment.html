@@ -127,19 +127,30 @@
 
           <!-- ===== STEP 2 · Department & program (E02) ===== -->
           <form class="card enroll-card" id="step-2" data-step-panel="2" novalidate hidden>
-            <h2 class="enroll-title">Choose your path.</h2>
-            <p class="dash-muted">Select a department to see its available programs.</p>
-            <div class="enroll-departments" id="department-buttons" role="radiogroup" aria-label="Department"></div>
-            <p class="field-error" id="departmentId-error"></p>
-            <div class="dash-banner enroll-dept-banner" id="department-banner" hidden>
-              <p class="dash-eyebrow" id="department-code"></p>
-              <p class="enroll-dept-name" id="department-name"></p>
+                        <h2 class="enroll-title" id="step-2-title">Choose your path.</h2>
+            <p class="dash-muted" id="step-2-lead">Select a department to see its available programs.</p>
+
+            <!-- Admitted freshmen: the program on their Notice of Admission, read-only. -->
+            <div id="admitted-program" hidden>
+              <div class="dash-banner enroll-dept-banner">
+                <p class="dash-eyebrow" id="admitted-department"></p>
+                <p class="enroll-dept-name" id="admitted-name"></p>
+              </div>
             </div>
-            <fieldset class="enroll-programs" id="program-list">
-              <legend class="visually-hidden">Program</legend>
-            </fieldset>
+
+            <div id="program-chooser">
+              <div class="enroll-departments" id="department-buttons" role="radiogroup" aria-label="Department"></div>
+              <p class="field-error" id="departmentId-error"></p>
+              <div class="dash-banner enroll-dept-banner" id="department-banner" hidden>
+                <p class="dash-eyebrow" id="department-code"></p>
+                <p class="enroll-dept-name" id="department-name"></p>
+              </div>
+              <fieldset class="enroll-programs" id="program-list">
+                <legend class="visually-hidden">Program</legend>
+              </fieldset>
+              <p class="field-hint">Only programs offered by your selected department are shown.</p>
+            </div>
             <p class="field-error" id="programId-error"></p>
-            <p class="field-hint">Only programs offered by your selected department are shown.</p>
           </form>
 
           <!-- ===== STEP 3 · Academic details (E03) ===== -->

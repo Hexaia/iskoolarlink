@@ -94,11 +94,13 @@ async function getPending(req) {
 }
 
 /**
- * Where a freshly signed-in person goes: first the Privacy Notice and
- * User Agreement (if a current version is not accepted yet), then their
- * recovery codes (if they have none), then their dashboard.
+ * Where a freshly signed-in person goes: first the User Agreement and
+ * Data Privacy Notice (at EVERY sign-in, until this session confirms it,
+ * and whenever a new version is not accepted yet), then their recovery
+ * codes (if they have none), then their dashboard.
  */
-async function nextPageAfterSignIn(user) {
+async function nextPageAfterSignIn(user, { confirmed = false } = {}) {
+  if (!confirmed && (await agreementService.hasCurrent(user.role))) return AGREEMENTS_PAGE;
   if ((await agreementService.pendingFor(user.id, user.role)).length) return AGREEMENTS_PAGE;
   const { total } = await twoFactorService.recoveryStatus(user.id);
   return total === 0 ? RECOVERY_PAGE : HOME_PAGE[user.role];
@@ -117,6 +119,7 @@ async function finishSignIn(req, res, pending, extra = {}) {
   req.session.userId = user.id;
   req.session.role = user.role;
   req.session.authenticatedAt = Date.now();
+  req.session.agreementsConfirmed = false; // shown again at every sign-in
   req.session.cookie.maxAge = pending.rememberMe
     ? rememberDays * 24 * 60 * 60 * 1000
     : idleMinutes * 60 * 1000;

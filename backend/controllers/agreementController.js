@@ -1,20 +1,34 @@
 // backend/controllers/agreementController.js
-// Privacy Notice and User Agreement: what a signed-in person must accept,
-// what they accepted, and (administrators) publishing new versions.
+// Privacy Notice and User Agreement: what a signed-in person must accept
+// (at every sign-in), what they accepted, and (administrators) publishing
+// new versions.
 
 const agreementService = require('../services/agreementService');
 const { nextPageAfterSignIn } = require('./authController');
 
-/** GET /api/agreements/pending - the current documents not yet accepted. */
+const saveSession = (req) =>
+  new Promise((resolve, reject) => req.session.save((err) => (err ? reject(err) : resolve())));
+
+/** Has this sign-in already confirmed the current documents? */
+const confirmedThisSignIn = (req) => req.session.agreementsConfirmed === true;
+
+/**
+ * GET /api/agreements/pending - what to accept now: every current document
+ * at sign-in (asked each time), afterwards only a new version not accepted yet.
+ */
 async function pending(req, res) {
-  const documents = await agreementService.pendingFor(req.user.id, req.user.role);
+  const documents = confirmedThisSignIn(req)
+    ? (await agreementService.pendingFor(req.user.id, req.user.role)).map((d) => ({ ...d, alreadyAccepted: false }))
+    : await agreementService.currentFor(req.user.id, req.user.role);
   res.json({ ok: true, documents, user: { displayName: req.user.displayName, role: req.user.role } });
 }
 
 /** POST /api/agreements/accept  { documentIds: [..] } */
 async function accept(req, res) {
-  await agreementService.accept(req.user, req.body.documentIds, req);
-  res.json({ ok: true, redirectTo: await nextPageAfterSignIn(req.user) });
+  await agreementService.accept(req.user, req.body.documentIds, req, { everySignIn: !confirmedThisSignIn(req) });
+  req.session.agreementsConfirmed = true;
+  await saveSession(req);
+  res.json({ ok: true, redirectTo: await nextPageAfterSignIn(req.user, { confirmed: true }) });
 }
 
 /** GET /api/agreements/mine - Settings card. */

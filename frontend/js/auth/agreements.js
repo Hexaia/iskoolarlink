@@ -1,6 +1,7 @@
 // frontend/js/auth/agreements.js
-// Shown after sign-in when the person's role has a current Privacy Notice
-// or User Agreement they have not accepted yet. Each document has its own
+// Shown after EVERY sign-in when the person's role has a current User
+// Agreement and Data Privacy Notice (and when a new version is published).
+// A document accepted before says "please confirm again". Each one has its own
 // checkbox; "Agree and Continue" records the acceptance on the server.
 // The text is the school's, shown exactly as published (plain text).
 
@@ -88,9 +89,12 @@ async function load() {
       window.location.replace('/pages/auth/recovery-codes.html');
       return;
     }
-    $('agreements-lead').textContent = `Hello ${data.user.displayName}. Please read the `
-      + `${documents.length === 1 ? 'document' : 'documents'} below. You can continue once you have accepted `
-      + `${documents.length === 1 ? 'it' : 'each one'}.`;
+    const again = documents.every((d) => d.alreadyAccepted);
+    $('agreements-lead').textContent = again
+      ? `Hello ${data.user.displayName}. You accepted this before. Please review and confirm it again to continue.`
+      : `Hello ${data.user.displayName}. Please read the `
+        + `${documents.length === 1 ? 'document' : 'documents'} below. You can continue once you have accepted `
+        + `${documents.length === 1 ? 'it' : 'each one'}.`;
     render();
     show('form');
   } catch (error) {

@@ -13,6 +13,9 @@
 //     (Transcript of Records too for transferees) and the confirmation box
 //   - each student only ever sees and changes their OWN application: the
 //     student id always comes from the session, never from the request
+//   - a freshman's program is the one on their Notice of Admission: when
+//     their record has an admitted program, step 2 is fixed to it (the
+//     registrar can change it on the Students page if they shift)
 
 const fs = require('fs');
 const { pool, withTransaction } = require('../config/db');
@@ -73,6 +76,27 @@ async function listDocuments(applicationId, db = pool) {
   return rows;
 }
 
+/**
+ * The program a freshman was admitted to, or null when the student may
+ * choose. Fixed only for applicants with a control number AND a program
+ * on their record (sign-up approval, seed script, or set by the registrar).
+ */
+async function admittedProgram(db, studentId) {
+  const [[row]] = await db.query(
+    `SELECT s.department_id AS departmentId, s.program_id AS programId,
+            p.code, p.name, p.is_active AS isActive, d.code AS departmentCode, d.name AS departmentName
+       FROM students s
+       JOIN programs p ON p.id = s.program_id
+       JOIN departments d ON d.id = s.department_id
+      WHERE s.id = ? AND s.classification = 'applicant' AND s.admission_number IS NOT NULL`,
+    [studentId]
+  );
+  if (!row) return null;
+  return { ...row, isActive: Number(row.isActive) === 1 };
+}
+
+const CLOSED_ADMITTED = 'The program you were admitted to is not open for enrollment right now. Please contact the Registrar’s Office.';
+
 /** The application of this student for the current term (or null). */
 async function findApplication(db, studentId, termId, lock = false) {
   const [[app]] = await db.query(
@@ -125,6 +149,7 @@ async function getMine(user) {
   );
   const requirements = await listRequirements();
   const documents = await listDocuments(application && application.id);
+  const admitted = await admittedProgram(pool, user.studentId);
   const { max_upload_size_mb: maxUploadMb = 10 } = await getSettings(['max_upload_size_mb']);
   
   // Irregular students choose their own classes (revision 7B).
@@ -156,8 +181,9 @@ async function getMine(user) {
       emergencyName: source.emergency_contact_name || '',
       emergencyRelationship: source.emergency_contact_relationship || '',
       emergencyNumber: source.emergency_contact_number || '',
-      departmentId: source.department_id || null,
-      programId: source.program_id || null,
+      // An admitted freshman's program is fixed (step 2 shows it read-only).
+      departmentId: admitted ? admitted.departmentId : source.department_id || null,
+      programId: admitted ? admitted.programId : source.program_id || null,
       // Starts with the year level on the student's record (official record or last
       // enrollment) until the application saves its own; the student can change it.
       yearLevel: source.year_level || student.year_level || null,
@@ -165,6 +191,7 @@ async function getMine(user) {
       confirmed,
     },
     departments: departments.map((d) => ({ ...d, programs: programs.filter((p) => p.departmentId === d.id) })),
+    admittedProgram: admitted,
     requirements,
     documents,
     maxUploadMb,
@@ -208,7 +235,15 @@ async function openForEditing(conn, user) {
 async function saveStep(user, step, data) {
   return withTransaction(async (conn) => {
     const { app } = await openForEditing(conn, user);
-
+    // An admitted freshman always applies for their admitted program
+    // (this also corrects a draft saved before the program was fixed).
+    const admitted = await admittedProgram(conn, user.studentId);
+    if (admitted) {
+      await conn.query(
+        'UPDATE enrollment_application_details SET department_id = ?, program_id = ? WHERE application_id = ?',
+        [admitted.departmentId, admitted.programId, app.id]
+      );
+    }
     if (step === 1) {
       await conn.query(
         `UPDATE enrollment_application_details
@@ -221,6 +256,15 @@ async function saveStep(user, step, data) {
           data.emergencyRelationship, data.emergencyNumber, app.id]
       );
     } else if (step === 2) {
+      const admitted = await admittedProgram(conn, user.studentId);
+      if (admitted) {
+        if (Number(data.programId) !== admitted.programId || Number(data.departmentId) !== admitted.departmentId) {
+          throw new AppError(400, `Freshmen enroll in the program on their Notice of Admission (${admitted.code}). To change programs, contact the Registrar’s Office.`, {
+            programId: `Your program is ${admitted.code}, from your admission.`,
+          });
+        }
+        if (!admitted.isActive) throw new AppError(409, CLOSED_ADMITTED);
+      }
       const [[program]] = await conn.query(
         'SELECT id FROM programs WHERE id = ? AND department_id = ? AND is_active = 1',
         [data.programId, data.departmentId]
@@ -392,7 +436,9 @@ async function submit(user, confirmed) {
     const requirements = await listRequirements(conn);
     const documents = await listDocuments(app.id, conn);
     const missing = missingItems(details, requirements, documents);
-    if (details.program_id && !program) missing.push('Your selected program is no longer open. Choose another one (step 2).');
+    if (details.program_id && !program) {
+      missing.push(admitted ? CLOSED_ADMITTED : 'Your selected program is no longer open. Choose another one (step 2).');
+    }
         // Irregular students: at least one class, and the choice must still be valid.
     if (await irregularService.isIrregular(user.studentId, conn)) {
       const [[term]] = await conn.query('SELECT term_id FROM enrollment_applications WHERE id = ?', [app.id]);

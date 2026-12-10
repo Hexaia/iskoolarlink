@@ -10,6 +10,9 @@
 // "Current" = the newest published version of each document for a role.
 // A signed-in person with a current document not yet accepted is held on
 // the Agreements page (see middleware/auth.js) until they accept.
+// The current document is also shown again at EVERY sign-in (both roles):
+// the first acceptance of a version is the permanent record (it can't be
+// changed), and each later confirmation is written to the activity log.
 
 const crypto = require('crypto');
 const { pool, withTransaction } = require('../config/db');
@@ -81,30 +84,64 @@ async function hasPending(userId, role) {
 }
 
 /**
- * Records that the person accepted exactly the current documents shown
- * to them. documentIds must be the full pending set (no more, no less).
+ * Every current document for a role, accepted before or not (shown at
+ * each sign-in). alreadyAccepted tells the page to say "confirm again".
  */
-async function accept(user, documentIds, req) {
+async function currentFor(userId, role, db = pool) {
+  const [rows] = await db.query(
+    `SELECT d.*, (a.id IS NOT NULL) AS already_accepted
+       FROM legal_documents d
+       LEFT JOIN agreement_acceptances a ON a.document_id = d.id AND a.user_id = ?
+      WHERE d.id IN (${CURRENT_IDS})`,
+    [userId, role]
+  );
+  return rows.map((r) => ({ ...toDocument(r, true), alreadyAccepted: Number(r.already_accepted) === 1 }));
+}
+
+/** Is there a published document for this role at all? */
+async function hasCurrent(role) {
+  const [[row]] = await pool.query(
+    `SELECT COUNT(*) AS n FROM legal_documents WHERE id IN (${CURRENT_IDS})`,
+    [role]
+  );
+  return Number(row.n) > 0;
+}
+
+/**
+ * Records that the person accepted exactly the documents shown to them.
+ * documentIds must be the full set (no more, no less).
+ *   everySignIn: true  -> the sign-in confirmation: all current documents.
+ *     A version accepted before keeps its first (permanent) record; this
+ *     confirmation goes to the activity log.
+ *   everySignIn: false -> only documents not accepted yet (a new version).
+ */
+async function accept(user, documentIds, req, { everySignIn = false } = {}) {
   const wanted = [...new Set((documentIds || []).map(Number))].sort((a, b) => a - b);
   await withTransaction(async (conn) => {
-    const pending = await pendingFor(user.id, user.role, conn);
-    const expected = pending.map((d) => d.id).sort((a, b) => a - b);
+    const shown = everySignIn
+      ? await currentFor(user.id, user.role, conn)
+      : (await pendingFor(user.id, user.role, conn)).map((d) => ({ ...d, alreadyAccepted: false }));
+    const expected = shown.map((d) => d.id).sort((a, b) => a - b);
     if (!expected.length) return; // nothing to accept (already done)
     if (wanted.length !== expected.length || wanted.some((id, i) => id !== expected[i])) {
       throw new AppError(409, 'The documents changed while you were reading. Please reload the page and review them again.');
     }
     const userAgent = String((req && req.get('user-agent')) || '').slice(0, 255) || null;
-    for (const doc of pending) {
+    const firstTime = shown.filter((d) => !d.alreadyAccepted);
+    for (const doc of firstTime) {
       await conn.query(
         `INSERT INTO agreement_acceptances (user_id, document_id, content_hash, ip_address, user_agent)
          VALUES (?, ?, ?, ?, ?)`,
         [user.id, doc.id, doc.contentHash, req ? req.ip : null, userAgent]
       );
     }
+    const names = shown.map((d) => `${d.label} ${d.versionLabel}`).join(' and ');
     await logAudit({
-      actorUserId: user.id, action: 'agreement.accepted', entityType: 'user', entityId: user.id,
-      summary: `Accepted ${pending.map((d) => `${d.label} ${d.versionLabel}`).join(' and ')}`,
-      details: { documents: pending.map((d) => ({ id: d.id, version: d.versionLabel, hash: d.contentHash })) },
+      actorUserId: user.id,
+      action: firstTime.length ? 'agreement.accepted' : 'agreement.confirmed',
+      entityType: 'user', entityId: user.id,
+      summary: firstTime.length ? `Accepted ${names}` : `Confirmed ${names} at sign-in`,
+      details: { documents: shown.map((d) => ({ id: d.id, version: d.versionLabel, hash: d.contentHash })) },
       req,
     }, conn);
   });
@@ -225,7 +262,7 @@ async function publish(input, adminUserId, req) {
 /** Saves the privacy contact shown to users (supplied by the school). */
 async function setPrivacyContact(value, adminUserId, req) {
   const contact = String(value || '').trim();
-    const [[old]] = await pool.query("SELECT setting_value FROM system_settings WHERE setting_key = 'privacy_contact'");
+  const [[old]] = await pool.query("SELECT setting_value FROM system_settings WHERE setting_key = 'privacy_contact'");
   const was = old && old.setting_value ? String(old.setting_value).trim() : '';
   await pool.query('UPDATE system_settings SET setting_value = ?, updated_by = ? WHERE setting_key = ?',
     [contact, adminUserId, 'privacy_contact']);
@@ -255,6 +292,8 @@ module.exports = {
   AUDIENCES,
   pendingFor,
   hasPending,
+  currentFor,
+  hasCurrent,
   accept,
   mine,
   getDocument,
