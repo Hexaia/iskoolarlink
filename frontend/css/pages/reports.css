@@ -1,7 +1,9 @@
 /* frontend/css/pages/reports.css
    Reports page (admin). Builds on dashboard.css and users.css. */
 
-.report-term { display: grid; gap: 8px; max-width: 520px; }
+.report-term { display: grid; gap: 10px; }
+.report-term-fields { display: flex; flex-wrap: wrap; gap: 12px 16px; }
+.report-term-fields .report-filter { flex: 0 1 240px; }
 .report-note { font-size: var(--text-xs); }
 
 .report-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px 20px; margin-bottom: 18px; }
@@ -15,9 +17,23 @@
 .data-table.report-table .group td { background: var(--green-50); color: var(--green-900); font-weight: 600; }
 .report-table .indent { padding-left: 28px; }
 
-.report-section { max-width: 420px; margin-bottom: 16px; }
+/* Filters and search above each report (revision 12) */
+.report-filters { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 14px; margin-bottom: 14px; }
+.report-filter { display: grid; gap: 6px; }
+.report-filter .label { font-size: var(--text-xs); }
+.report-filter .input { min-height: 40px; padding-top: 6px; padding-bottom: 6px; font-size: var(--text-sm); }
+.report-filter select { min-width: 150px; max-width: 260px; }
+.report-filter.is-wide select { min-width: 220px; max-width: 340px; }
+.report-filter.is-search { flex: 1 1 200px; }
+.report-clear { min-height: 40px; padding: 6px 14px; font-size: var(--text-sm); }
+.report-count { margin: -4px 0 12px; font-size: var(--text-sm); }
 .report-empty { font-size: var(--text-sm); }
 
 @media (max-width: 720px) {
   .dash-card .report-download { width: 100%; }
+  .report-filter,
+  .report-term-fields .report-filter { flex: 1 1 100%; }
+  .report-filter select,
+  .report-filter.is-wide select { width: 100%; max-width: none; }
+  .report-clear { width: 100%; }
 }

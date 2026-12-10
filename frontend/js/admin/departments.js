@@ -1,7 +1,7 @@
 // frontend/js/admin/departments.js
 // Departments and programs (A04):
 //   - one card per department: code, name, enrolled students, programs
-//   - "Manage DIT →" opens a dialog to rename the department, rename its
+//   - "Manage →" (read aloud as "Manage DIT") opens a dialog to rename the department, rename its
 //     programs, open/close them for enrollment, and add new programs
 // The server checks every change again and saves all of it or nothing.
 
@@ -61,8 +61,9 @@ function renderPage(data) {
     }
     if (!dept.programs.length) list.append(el('li', 'is-closed', 'No programs yet'));
 
-    const manage = el('button', 'btn btn-secondary', `Manage ${dept.code} →`);
+    const manage = el('button', 'btn btn-secondary', 'Manage →'); // the card already shows the code
     manage.type = 'button';
+    manage.setAttribute('aria-label', `Manage ${dept.code}`);
     manage.addEventListener('click', () => openManage(dept));
 
     card.append(head, list, manage);

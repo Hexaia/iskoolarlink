@@ -29,14 +29,23 @@
           <div class="page-head">
             <div>
               <h1 class="page-title">Reports</h1>
-              <p class="page-subtitle">Enrollment counts and class lists, ready to download as PDF.</p>
+              <p class="page-subtitle">Enrollment counts, class lists and enrolled students. Filter or search, then download exactly what you see as a PDF.</p>
             </div>
           </div>
 
           <!-- Term for every report -->
-          <section class="card dash-card report-term" aria-label="Report term">
-            <label class="label" for="term">School year and semester</label>
-            <select class="input" id="term" name="termId"></select>
+          <section class="card dash-card report-term" aria-labelledby="term-title">
+            <h2 class="visually-hidden" id="term-title">Term</h2>
+            <div class="report-term-fields">
+              <div class="report-filter">
+                <label class="label" for="term-year">Academic year</label>
+                <select class="input" id="term-year"></select>
+              </div>
+              <div class="report-filter">
+                <label class="label" for="term-semester">Semester</label>
+                <select class="input" id="term-semester"></select>
+              </div>
+            </div>
             <p class="dash-muted report-note">Enrollees are students whose application was approved for the term, whether or not they have a section yet.</p>
           </section>
 
@@ -49,6 +58,18 @@
               </div>
               <a class="btn btn-secondary report-download" id="dept-pdf" href="#" download>↓ Download PDF</a>
             </div>
+            <form class="report-filters" id="dept-filters" role="search" aria-label="Filter enrollees per department" novalidate>
+              <div class="report-filter">
+                <label class="label" for="dept-year">Year level</label>
+                <select class="input" id="dept-year" name="yearLevel" data-year-select></select>
+              </div>
+              <div class="report-filter is-search">
+                <label class="label" for="dept-q">Search</label>
+                <input class="input" id="dept-q" name="q" type="search" maxlength="100" placeholder="Department name or code" autocomplete="off">
+              </div>
+              <button type="reset" class="btn btn-secondary report-clear">Clear filters</button>
+            </form>
+            <p class="dash-muted report-count" id="dept-count" hidden></p>
             <div class="table-wrap">
               <table class="data-table accounts-table report-table">
                 <thead>
@@ -76,6 +97,22 @@
               </div>
               <a class="btn btn-secondary report-download" id="prog-pdf" href="#" download>↓ Download PDF</a>
             </div>
+            <form class="report-filters" id="prog-filters" role="search" aria-label="Filter enrollees per program" novalidate>
+              <div class="report-filter">
+                <label class="label" for="prog-dept">Department</label>
+                <select class="input" id="prog-dept" name="departmentId" data-department-select></select>
+              </div>
+              <div class="report-filter">
+                <label class="label" for="prog-year">Year level</label>
+                <select class="input" id="prog-year" name="yearLevel" data-year-select></select>
+              </div>
+              <div class="report-filter is-search">
+                <label class="label" for="prog-q">Search</label>
+                <input class="input" id="prog-q" name="q" type="search" maxlength="100" placeholder="Program name or code" autocomplete="off">
+              </div>
+              <button type="reset" class="btn btn-secondary report-clear">Clear filters</button>
+            </form>
+            <p class="dash-muted report-count" id="prog-count" hidden></p>
             <div class="table-wrap">
               <table class="data-table accounts-table report-table">
                 <thead><tr id="prog-head"></tr></thead>
@@ -94,8 +131,30 @@
               </div>
               <a class="btn btn-secondary report-download" id="sec-pdf" href="#" download hidden>↓ Download PDF</a>
             </div>
-            <label class="visually-hidden" for="section">Section</label>
-            <select class="input report-section" id="section" name="sectionId"></select>
+            <form class="report-filters" id="sec-filters" role="search" aria-label="Choose a section and search its class list" novalidate>
+              <div class="report-filter">
+                <label class="label" for="sec-dept">Department</label>
+                <select class="input" id="sec-dept" name="departmentId" data-department-select></select>
+              </div>
+              <div class="report-filter">
+                <label class="label" for="sec-prog">Program</label>
+                <select class="input" id="sec-prog" name="programId"></select>
+              </div>
+              <div class="report-filter">
+                <label class="label" for="sec-year">Year level</label>
+                <select class="input" id="sec-year" name="yearLevel" data-year-select></select>
+              </div>
+              <div class="report-filter is-wide">
+                <label class="label" for="section">Section</label>
+                <select class="input" id="section" name="sectionId"></select>
+              </div>
+              <div class="report-filter is-search">
+                <label class="label" for="sec-q">Search the list</label>
+                <input class="input" id="sec-q" name="q" type="search" maxlength="100" placeholder="Student name or number" autocomplete="off">
+              </div>
+              <button type="reset" class="btn btn-secondary report-clear">Clear filters</button>
+            </form>
+            <p class="dash-muted report-count" id="sec-count" hidden></p>
             <p class="dash-muted report-empty" id="sec-empty" hidden></p>
             <div class="table-wrap" id="sec-wrap" hidden>
               <table class="data-table accounts-table report-table">
@@ -110,6 +169,63 @@
                 </thead>
                 <tbody id="sec-rows"></tbody>
               </table>
+            </div>
+          </section>
+
+          <!-- 4. Enrolled students (revision 12) -->
+          <section class="card dash-card" aria-labelledby="stud-title">
+            <div class="report-head">
+              <div>
+                <h2 class="dash-card-title" id="stud-title">Enrolled students</h2>
+                <p class="dash-muted report-sub">Every enrollee of the term, A–Z. Search to find one quickly.</p>
+              </div>
+              <a class="btn btn-secondary report-download" id="stud-pdf" href="#" download>↓ Download PDF</a>
+            </div>
+            <form class="report-filters" id="stud-filters" role="search" aria-label="Filter enrolled students" novalidate>
+              <div class="report-filter">
+                <label class="label" for="stud-dept">Department</label>
+                <select class="input" id="stud-dept" name="departmentId" data-department-select></select>
+              </div>
+              <div class="report-filter">
+                <label class="label" for="stud-prog">Program</label>
+                <select class="input" id="stud-prog" name="programId"></select>
+              </div>
+              <div class="report-filter">
+                <label class="label" for="stud-year">Year level</label>
+                <select class="input" id="stud-year" name="yearLevel" data-year-select></select>
+              </div>
+              <div class="report-filter">
+                <label class="label" for="stud-status">Section</label>
+                <select class="input" id="stud-status" name="sectionStatus">
+                  <option value="">Any</option>
+                  <option value="with">With a section</option>
+                  <option value="without">Waiting for a section</option>
+                </select>
+              </div>
+              <div class="report-filter is-search">
+                <label class="label" for="stud-q">Search</label>
+                <input class="input" id="stud-q" name="q" type="search" maxlength="100" placeholder="Student name or number" autocomplete="off">
+              </div>
+              <button type="reset" class="btn btn-secondary report-clear">Clear filters</button>
+            </form>
+            <div class="table-wrap">
+              <table class="data-table accounts-table report-table">
+                <thead>
+                  <tr>
+                    <th scope="col" class="num">No.</th>
+                    <th scope="col">Student no.</th>
+                    <th scope="col">Name</th>
+                    <th scope="col">Program</th>
+                    <th scope="col">Year</th>
+                    <th scope="col">Section</th>
+                  </tr>
+                </thead>
+                <tbody id="stud-rows"></tbody>
+              </table>
+            </div>
+            <div class="pager">
+              <p class="pager-count" id="stud-count"></p>
+              <nav class="pager-pages" id="stud-pages" aria-label="Pages of enrolled students"></nav>
             </div>
           </section>
         </div>

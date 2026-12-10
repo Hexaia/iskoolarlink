@@ -103,7 +103,9 @@ function showStep(n, { readOnly = false } = {}) {
     if (s === n) li.setAttribute('aria-current', 'step');
     else li.removeAttribute('aria-current');
   });
-  if (state.term) $('enroll-subtitle').textContent = `${state.term.label}  /  Step ${n} of 5`;
+  // A submitted application is no longer "a step", so only the term is shown.
+  const sent = readOnly && state.application && state.application.status !== 'draft';
+  if (state.term) $('enroll-subtitle').textContent = sent ? state.term.label : `${state.term.label}  /  Step ${n} of 5`;
 
   if (n === 1) fillStep1();
   if (n === 2) fillStep2();
@@ -442,7 +444,37 @@ function fillStep5(readOnly) {
   $('confirmed').checked = a.confirmed;
   $('confirm-row').hidden = readOnly;
   $('edit-info').hidden = readOnly;
-  clearFieldErrors($('step-5'));
+    clearFieldErrors($('step-5'));
+  setReviewHeading(readOnly);
+}
+
+/**
+ * The review's heading: "One final look before you submit." while filling in,
+ * "Your submitted application" (with when and the reference) once it is sent,
+ * and "Your saved answers" for a draft that can't be changed right now.
+ */
+function setReviewHeading(readOnly) {
+  const panel = $('step-5');
+  const heading = panel.querySelector('.enroll-title');
+  let meta = panel.querySelector('.enroll-review-meta');
+  if (!meta) {
+    meta = el('p', 'dash-muted enroll-review-meta');
+    panel.querySelector('.enroll-review-head').after(meta);
+  }
+  const app = state.application;
+  const sent = readOnly && app && app.status !== 'draft';
+  if (sent) {
+    heading.textContent = 'Your submitted application';
+    meta.textContent = [app.submittedAt ? `Submitted ${formatDateTime(app.submittedAt)}` : '', app.referenceNo]
+      .filter(Boolean).join(' · ');
+  } else if (readOnly) {
+    heading.textContent = 'Your saved answers';
+    meta.textContent = 'Not submitted yet.';
+  } else {
+    heading.textContent = 'One final look before you submit.';
+    meta.textContent = '';
+  }
+  meta.hidden = !meta.textContent;
 }
 
 async function submit(button) {
