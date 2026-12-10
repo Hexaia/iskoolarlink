@@ -16,6 +16,8 @@
 //   - a freshman's program is the one on their Notice of Admission: when
 //     their record has an admitted program, step 2 is fixed to it (the
 //     registrar can change it on the Students page if they shift)
+//   - an incoming freshman (applicant with a control number) always
+//     enrolls as a New Student in 1st year: step 3 is fixed too
 
 const fs = require('fs');
 const { pool, withTransaction } = require('../config/db');
@@ -95,6 +97,16 @@ async function admittedProgram(db, studentId) {
   return { ...row, isActive: Number(row.isActive) === 1 };
 }
 
+/** Incoming freshman = applicant with a control number (always 1st year, New Student). */
+async function isFreshman(db, studentId) {
+  const [[row]] = await db.query(
+    `SELECT id FROM students
+      WHERE id = ? AND classification = 'applicant' AND admission_number IS NOT NULL`,
+    [studentId]
+  );
+  return Boolean(row);
+}
+
 const CLOSED_ADMITTED = 'The program you were admitted to is not open for enrollment right now. Please contact the Registrar’s Office.';
 
 /** The application of this student for the current term (or null). */
@@ -150,8 +162,9 @@ async function getMine(user) {
   const requirements = await listRequirements();
   const documents = await listDocuments(application && application.id);
   const admitted = await admittedProgram(pool, user.studentId);
+  const freshman = await isFreshman(pool, user.studentId);
   const { max_upload_size_mb: maxUploadMb = 10 } = await getSettings(['max_upload_size_mb']);
-  
+
   // Irregular students choose their own classes (revision 7B).
   const irregular = Number(student.is_irregular) === 1;
   let classChoices = null;
@@ -186,12 +199,14 @@ async function getMine(user) {
       programId: admitted ? admitted.programId : source.program_id || null,
       // Starts with the year level on the student's record (official record or last
       // enrollment) until the application saves its own; the student can change it.
-      yearLevel: source.year_level || student.year_level || null,
-      studentType: source.student_type || null,
+      // An incoming freshman is always 1st year, New Student (step 3 is read-only).
+      yearLevel: freshman ? 1 : source.year_level || student.year_level || null,
+      studentType: freshman ? 'new' : source.student_type || null,
       confirmed,
     },
     departments: departments.map((d) => ({ ...d, programs: programs.filter((p) => p.departmentId === d.id) })),
     admittedProgram: admitted,
+    freshman,
     requirements,
     documents,
     maxUploadMb,
@@ -235,15 +250,7 @@ async function openForEditing(conn, user) {
 async function saveStep(user, step, data) {
   return withTransaction(async (conn) => {
     const { app } = await openForEditing(conn, user);
-    // An admitted freshman always applies for their admitted program
-    // (this also corrects a draft saved before the program was fixed).
-    const admitted = await admittedProgram(conn, user.studentId);
-    if (admitted) {
-      await conn.query(
-        'UPDATE enrollment_application_details SET department_id = ?, program_id = ? WHERE application_id = ?',
-        [admitted.departmentId, admitted.programId, app.id]
-      );
-    }
+
     if (step === 1) {
       await conn.query(
         `UPDATE enrollment_application_details
@@ -280,6 +287,11 @@ async function saveStep(user, step, data) {
         [data.departmentId, data.programId, app.id]
       );
     } else if (step === 3) {
+      if ((await isFreshman(conn, user.studentId)) && (Number(data.yearLevel) !== 1 || data.studentType !== 'new')) {
+        throw new AppError(400, 'Incoming freshmen enroll as a New Student in 1st year.', {
+          studentType: 'Freshmen enroll as a New Student.',
+        });
+      }
       await conn.query(
         `UPDATE enrollment_application_details
             SET year_level = ?, student_type = ?, confirmed_accurate = 0 WHERE application_id = ?`,
@@ -295,6 +307,7 @@ async function saveStep(user, step, data) {
     return { applicationId: app.id, currentStep: reached };
   });
 }
+
 /**
  * Irregular students only: saves the chosen classes (replacing the old
  * choice). Every rule is checked here; a choice with problems is refused.
@@ -334,14 +347,15 @@ async function classOfferings(user, filters) {
   if (!term) throw new AppError(409, 'There is no current academic term yet.');
   return irregularService.offerings(term.id, filters);
 }
+
 /** Uploads (or replaces) the file for one requirement. */
 async function uploadDocument(user, requirementId, buffer, originalName) {
   const { max_upload_size_mb: maxMb = 10 } = await getSettings(['max_upload_size_mb']);
   if (!buffer || buffer.length === 0) throw new AppError(400, 'The file is empty.');
   if (buffer.length > maxMb * 1024 * 1024) throw new AppError(413, `The file is larger than ${maxMb} MB.`);
-  const type = fileStorage.detectType(buffer);
-    // Enrollment requirements are PDF only (revision 5). The type comes from
+  // Enrollment requirements are PDF only (revision 5). The type comes from
   // the file's first bytes, so a photo renamed to ".pdf" is refused too.
+  const type = fileStorage.detectType(buffer);
   if (!type || type.mime !== 'application/pdf') {
     throw new AppError(415, 'Only PDF files are accepted. If you have a photo of your document, save it as a PDF first (for example with your phone’s scanner app, or Print → Save as PDF).');
   }
@@ -429,6 +443,22 @@ async function submit(user, confirmed) {
   }
   const result = await withTransaction(async (conn) => {
     const { app } = await openForEditing(conn, user);
+    // An admitted freshman always applies for their admitted program
+    // (this also corrects a draft saved before the program was fixed).
+    const admitted = await admittedProgram(conn, user.studentId);
+    if (admitted) {
+      await conn.query(
+        'UPDATE enrollment_application_details SET department_id = ?, program_id = ? WHERE application_id = ?',
+        [admitted.departmentId, admitted.programId, app.id]
+      );
+    }
+    // An incoming freshman is always 1st year, New Student.
+    if (await isFreshman(conn, user.studentId)) {
+      await conn.query(
+        "UPDATE enrollment_application_details SET year_level = 1, student_type = 'new' WHERE application_id = ?",
+        [app.id]
+      );
+    }
     const [[details]] = await conn.query('SELECT * FROM enrollment_application_details WHERE application_id = ?', [app.id]);
 
     // The selected program may have been closed since step 2.
@@ -439,7 +469,7 @@ async function submit(user, confirmed) {
     if (details.program_id && !program) {
       missing.push(admitted ? CLOSED_ADMITTED : 'Your selected program is no longer open. Choose another one (step 2).');
     }
-        // Irregular students: at least one class, and the choice must still be valid.
+    // Irregular students: at least one class, and the choice must still be valid.
     if (await irregularService.isIrregular(user.studentId, conn)) {
       const [[term]] = await conn.query('SELECT term_id FROM enrollment_applications WHERE id = ?', [app.id]);
       const ids = await irregularService.choiceIds(conn, app.id);
@@ -485,7 +515,7 @@ async function submit(user, confirmed) {
     );
     return { referenceNo: reference, firstTime };
   });
-    await emailAdminsNewApplication({
+  await emailAdminsNewApplication({
     referenceNo: result.referenceNo,
     studentName: user.displayName,
     resubmitted: !result.firstTime,

@@ -1,7 +1,7 @@
 // frontend/js/student/enrollment.js
 // The student's enrollment application (E01–E06), all on one page:
 //   step 1 personal information   step 2 department & program (fixed for admitted freshmen)
-//   step 3 academic details       step 4 upload requirements
+//   step 3 academic details (fixed for freshmen)  step 4 upload requirements
 //   step 5 review & submit        then the "submitted" screen (E06)
 // "Continue" saves the step on the server first, so leaving halfway keeps
 // the answers ("Save and exit"). Every rule is checked again by the server.
@@ -195,6 +195,14 @@ function fillStep3() {
   $('semester').replaceChildren(new Option(term ? term.semesterLabel : '—'));
   form.elements.yearLevel.value = state.answers.yearLevel || '';
     form.querySelectorAll('input[name="studentType"]').forEach((r) => { r.checked = r.value === state.answers.studentType; });
+      // Incoming freshmen: always 1st year, New Student (read-only).
+  if (state.freshman) {
+    form.elements.yearLevel.disabled = true;
+    form.querySelectorAll('input[name="studentType"]').forEach((r) => { r.disabled = true; });
+  }
+  $('step-3-lead').textContent = state.freshman
+    ? 'As an incoming freshman, you enroll as a New Student in 1st year.'
+    : 'Choose the year level and student type for this application.';
   fillClasses();
 }
 /** Irregular students: the chosen classes and the "Choose classes" button (revision 7B). */
