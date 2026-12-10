@@ -32,10 +32,13 @@ function formatSize(bytes) {
 }
 const formatDay = (iso) => new Date(iso).toLocaleDateString('en-PH', { ...MANILA, month: 'long', day: 'numeric' });
 
-/** Same rule as the server: required always, transferee-only for transferees. */
+/** Same rule as the server: by student type (new, transferee, continuing). */
 function isRequired(requirement) {
+  const type = data.answers.studentType;
   if (requirement.rule === 'required') return true;
-  if (requirement.rule === 'transferee') return data.answers.studentType === 'transferee';
+  if (requirement.rule === 'new_students') return type === 'new' || type === 'transferee';
+  if (requirement.rule === 'freshman') return type === 'new';
+  if (requirement.rule === 'transferee') return type === 'transferee';
   return false;
 }
 const documentFor = (requirementId) => data.documents.find((d) => d.requirementId === requirementId) || null;
@@ -145,7 +148,8 @@ function remarksFor(requirement, doc, required) {
   if (doc && doc.status === 'pending_verification') return `Registrar remarks: Uploaded ${formatDay(doc.uploadedAt)}. Awaiting review.`;
   if (doc && doc.status === 'verified') return 'Registrar remarks: Your document is complete and readable.';
   if (required) return 'Not uploaded yet.';
-  if (requirement.rule === 'transferee') return 'Registrar remarks: Only required for transferees.';
+  if (requirement.rule === 'freshman') return 'Registrar remarks: Only required for incoming freshmen.';
+  if (requirement.rule === 'new_students') return 'Registrar remarks: Only required for new students and transferees.';
   return 'Registrar remarks: The registrar will notify you if needed.';
 }
 
@@ -165,7 +169,7 @@ function renderList() {
     info.append(el('h2', 'doc-name', r.name));
     if (doc) info.append(el('p', 'doc-file', `${doc.originalName} · ${formatSize(doc.sizeBytes)}`));
     else if (required) info.append(el('p', 'doc-file', r.description || 'Required'));
-    else info.append(el('p', 'doc-file', r.rule === 'transferee' ? 'Not applicable for new students' : 'No additional documents requested'));
+    else info.append(el('p', 'doc-file', r.rule === 'on_request' ? 'No additional documents requested' : 'Not applicable to you'));
     info.append(el('p', `doc-remarks${status === 'needs_resubmission' ? ' is-alert' : ''}`, remarksFor(r, doc, required)));
 
     const side = el('div', 'doc-side');

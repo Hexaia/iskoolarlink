@@ -269,6 +269,7 @@ async function approve(applicationId, adminUserId, req) {
         unverified: unverified.map((r) => r.name),   
       });
     }    
+    
     // Irregular students: their chosen classes are checked again, with the
     // sections locked so a seat can't be given away twice (revision 7B).
     const irregular = await irregularService.isIrregular(app.student_id, conn);
@@ -468,6 +469,8 @@ async function listDocuments({ termId, status, requirementId, departmentId, sear
        JOIN enrollment_application_details det ON det.application_id = a.id
        JOIN document_requirements r
          ON r.is_active = 1 AND (r.requirement_rule = 'required'
+            OR (r.requirement_rule = 'new_students' AND det.student_type IN ('new', 'transferee'))
+            OR (r.requirement_rule = 'freshman' AND det.student_type = 'new')
             OR (r.requirement_rule = 'transferee' AND det.student_type = 'transferee'))
        LEFT JOIN enrollment_documents d
          ON d.application_id = a.id AND d.requirement_id = r.id AND d.is_current = 1

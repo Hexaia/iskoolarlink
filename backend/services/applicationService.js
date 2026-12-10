@@ -52,6 +52,8 @@ function windowState(term) {
 /** Which requirements must be uploaded for this student type. */
 function isRequired(requirement, studentType) {
   if (requirement.rule === 'required') return true;
+  if (requirement.rule === 'new_students') return studentType === 'new' || studentType === 'transferee';
+  if (requirement.rule === 'freshman') return studentType === 'new';
   if (requirement.rule === 'transferee') return studentType === 'transferee';
   return false;
 }

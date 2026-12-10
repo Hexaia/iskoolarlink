@@ -296,8 +296,14 @@ let uploadTarget = null; // the requirement a file is being chosen for
 function documentFor(requirementId) {
   return state.documents.find((d) => d.requirementId === requirementId);
 }
+/** Same rule as the server: by student type (new, transferee, continuing). */
 function isRequired(r) {
-  return r.rule === 'required' || (r.rule === 'transferee' && state.answers.studentType === 'transferee');
+  const type = state.answers.studentType;
+  if (r.rule === 'required') return true;
+  if (r.rule === 'new_students') return type === 'new' || type === 'transferee';
+  if (r.rule === 'freshman') return type === 'new';
+  if (r.rule === 'transferee') return type === 'transferee';
+  return false;
 }
 
 function fillStep4() {

@@ -113,7 +113,7 @@ function render() {
     if (!doc) {
       const row = el('div', 'review-doc is-muted');
       row.append(el('span', 'review-doc-name',
-        `${r.name} · ${r.required ? 'Not uploaded (required)' : r.rule === 'transferee' ? 'Not applicable' : 'No additional requirements'}`));
+      `${r.name} · ${r.required ? 'Not uploaded (required)' : r.rule !== 'on_request' ? 'Not applicable' : 'No additional requirements'}`));
       list.append(row);
       continue;
     }
