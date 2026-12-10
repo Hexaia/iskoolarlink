@@ -314,6 +314,9 @@ function fillStep4() {
   for (const r of state.requirements) {
     const doc = documentFor(r.id);
     const required = isRequired(r);
+        // Documents that don't apply to this student are not shown (unless a file
+    // was already uploaded). "Other" stays: the registrar may ask for it.
+    if (!required && !doc && r.rule !== 'on_request') continue;
     const row = el('div', `enroll-doc${!required && !doc ? ' is-optional' : ''}`);
 
     const info = el('div');

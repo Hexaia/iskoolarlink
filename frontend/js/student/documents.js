@@ -159,6 +159,9 @@ function renderList() {
   for (const r of data.requirements) {
     const doc = documentFor(r.id);
     const required = isRequired(r);
+    // Documents that don't apply to this student are not shown (unless a file
+    // was already uploaded). "Other" stays: the registrar may ask for it.
+    if (!required && !doc && r.rule !== 'on_request') continue;
     let status = 'not_required';
     if (doc) status = doc.status;
     else if (required) status = 'missing';
