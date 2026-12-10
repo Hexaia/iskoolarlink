@@ -34,9 +34,16 @@ async function listSubjects({ search = '', departmentId, programId, yearLevel, s
     where.push('(sub.code LIKE ? OR sub.title LIKE ?)');
     params.push(like, like);
   }
-  if (departmentId) { where.push('sub.department_id = ?'); params.push(departmentId); }
+  // With a program chosen, the program decides (its general education courses
+  // belong to another department), so the department filter is not applied.
+  if (departmentId && !(programId && programId !== 'ge')) { where.push('sub.department_id = ?'); params.push(departmentId); }
   if (programId === 'ge') where.push('sub.program_id IS NULL');
-  else if (programId) { where.push('sub.program_id = ?'); params.push(programId); }
+  else if (programId) {
+    // A program's courses: its own, those shared in its department, and general education.
+    where.push(`(sub.program_id = ? OR (sub.program_id IS NULL AND (sub.is_general_education = 1
+      OR sub.department_id = (SELECT p.department_id FROM programs p WHERE p.id = ?))))`);
+    params.push(programId, programId);
+  }
   if (yearLevel) { where.push('sub.year_level = ?'); params.push(yearLevel); }
   if (semester) { where.push('sub.semester = ?'); params.push(semester); }
   const whereSql = where.length ? `WHERE ${where.join(' AND ')}` : '';
