@@ -47,8 +47,7 @@ const formatUnits = (u) => (Number.isInteger(u) ? String(u) : u.toFixed(1));
 function fillFilterPrograms() {
   const select = document.getElementById('filter-program');
   const keep = select.value;
-  select.replaceChildren(option('', 'All programs'), option('ge', 'General education'));
-  departments
+  select.replaceChildren(option('', 'All programs'));  departments
     .filter((d) => !filters.departmentId || String(d.id) === filters.departmentId)
     .forEach((d) => d.programs.forEach((p) => select.append(option(p.id, p.code))));
   select.value = [...select.options].some((o) => o.value === keep) ? keep : '';
