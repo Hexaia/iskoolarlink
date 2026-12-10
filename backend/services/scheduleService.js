@@ -71,7 +71,7 @@ async function getSchedule(sectionId) {
     `SELECT sub.id, sub.code, sub.title, sub.units, (sub.program_id IS NULL) AS isGe
        FROM subjects sub
       WHERE sub.is_active = 1 AND sub.year_level = ? AND sub.semester = ?
-        AND (sub.program_id = ? OR (sub.program_id IS NULL AND sub.department_id = ?))
+        AND (sub.program_id = ? OR (sub.program_id IS NULL AND (sub.department_id = ? OR sub.is_general_education = 1)))
         AND sub.id NOT IN (SELECT subject_id FROM classes WHERE section_id = ?)
       ORDER BY sub.code`,
     [section.yearLevel, section.semester, section.programId, section.departmentId, sectionId]

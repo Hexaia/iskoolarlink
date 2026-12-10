@@ -33,7 +33,7 @@ async function curriculum(programId, { includeInactive = false } = {}) {
     `SELECT id, code, title, units, lec_units, lab_units, program_id AS programId,
             year_level AS yearLevel, semester, is_active AS isActive
        FROM subjects
-      WHERE (program_id = ? OR (program_id IS NULL AND department_id = ?))
+      WHERE (program_id = ? OR (program_id IS NULL AND (department_id = ? OR is_general_education = 1)))
         ${includeInactive ? '' : 'AND is_active = 1'}
       ORDER BY year_level, FIELD(semester, 'first', 'second', 'midyear'), code`,
     [program.id, program.departmentId]

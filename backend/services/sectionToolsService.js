@@ -30,7 +30,7 @@ async function fittingSubjects(db, { programId, departmentId, yearLevel, semeste
     `SELECT id, code, title, units, (program_id IS NULL) AS isGe
        FROM subjects
       WHERE is_active = 1 AND year_level = ? AND semester = ?
-        AND (program_id = ? OR (program_id IS NULL AND department_id = ?))
+        AND (program_id = ? OR (program_id IS NULL AND (department_id = ? OR is_general_education = 1)))
       ORDER BY code`,
     [yearLevel, semester, programId, departmentId]
   );
